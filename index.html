@@ -55,7 +55,7 @@
                     const targetKey = isKitchen ? "kitchen" : "office";
                     const linkHtml = `<a href="${link.url}" class="gateway-link ${extraClass}" data-reel="${targetKey}" data-door="${targetKey}">${link.label}</a>`;
                     return index < config.links.length - 1
-                        ? `${linkHtml}<span class="gateway-divider" aria-hidden="true">/</span>`
+                        ? `${linkHtml}<span class="gateway-divider" aria-hidden="true">|</span>`
                         : linkHtml;
                 }).join("");
             }
