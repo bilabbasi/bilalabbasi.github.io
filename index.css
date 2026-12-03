@@ -487,16 +487,26 @@ body {
 }
 
 /* Office bio renders Markdown from office/bio.md */
+.office-content .info-column {
+    max-width: 610px;
+}
+
 .office-content .bio-paragraph {
     white-space: normal;
+    font-size: 0.98rem;
+    line-height: 1.52;
 }
 
 .office-content .bio-paragraph > * + * {
-    margin-top: 1em;
+    margin-top: 0.85em;
 }
 
 .office-content .bio-paragraph > * + .bio-contact-line {
-    margin-top: 1.55em;
+    margin-top: 1.15em;
+}
+
+.office-content .external-links {
+    margin-top: 8px;
 }
 
 .office-content .bio-paragraph ul,
