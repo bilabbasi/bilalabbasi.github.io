@@ -46,16 +46,24 @@
             }
 
             // Render navigation links dynamically from configuration
+            const navContainer = document.getElementById("gateway-nav");
             const linksContainer = document.getElementById("gateway-links");
+            const secondaryLinksContainer = document.getElementById("gateway-secondary-links");
             if (linksContainer && config.links && config.links.length > 0) {
                 linksContainer.innerHTML = config.links.map((link, index) => {
                     const isKitchen = link.url.includes("kitchen");
                     const extraClass = isKitchen ? "gateway-link-kitchen" : "gateway-link-office";
-                    const targetKey = isKitchen ? "kitchen" : "office";
+                    const targetKey = link.target || (isKitchen ? "kitchen" : "office");
                     const linkHtml = `<a href="${link.url}" class="gateway-link ${extraClass}" data-reel="${targetKey}" data-door="${targetKey}">${link.label}</a>`;
                     return index < config.links.length - 1
                         ? `${linkHtml}<span class="gateway-divider" aria-hidden="true">|</span>`
                         : linkHtml;
+                }).join("");
+            }
+            if (secondaryLinksContainer && config.secondaryLinks && config.secondaryLinks.length > 0) {
+                secondaryLinksContainer.innerHTML = config.secondaryLinks.map(link => {
+                    const targetKey = link.target || "runner";
+                    return `<a href="${link.url}" class="gateway-link gateway-link-secondary gateway-link-${targetKey}" data-reel="${targetKey}" data-door="${targetKey}">${link.label}</a>`;
                 }).join("");
             }
 
@@ -73,10 +81,13 @@
             });
             const kitchenColor = itemColors.cook || (config.reel && config.reel.colors && config.reel.colors.kitchen) || "#b83b14";
             const officeColor = itemColors.scientist || (config.reel && config.reel.colors && config.reel.colors.office) || "#2b4162";
+            const runnerColor = itemColors.runner || "#15803d";
             document.documentElement.style.setProperty("--gateway-kitchen-color", kitchenColor);
             document.documentElement.style.setProperty("--gateway-office-color", officeColor);
+            document.documentElement.style.setProperty("--gateway-runner-color", runnerColor);
 
             const N = items.length;
+            const runnerIndex = items.findIndex(it => it.id === "runner" || it.target === "runner");
             const cookIndex = items.findIndex(it => it.id === "cook" || it.target === "kitchen");
             const scientistIndex = items.findIndex(it => it.id === "scientist" || it.target === "office");
 
@@ -123,22 +134,26 @@
                 } else if (state === "office") {
                     const idx = (scientistIndex >= 0 ? scientistIndex : 2);
                     return (N + idx) * H;
+                } else if (state === "runner") {
+                    const idx = (runnerIndex >= 0 ? runnerIndex : 0);
+                    return (N + idx) * H;
                 } else {
                     return (N + activeIndex) * H;
                 }
             }
 
-            // Preview query param for headless verification (?state=office, ?state=kitchen, ?state=resting, ?item=cyclist, etc.)
+            // Preview query param for headless verification (?state=office, ?state=kitchen, ?state=runner, ?state=resting, ?item=cyclist, etc.)
             const urlParams = new URLSearchParams(window.location.search);
             const previewState = urlParams.get("state");
             const previewItem = urlParams.get("item");
 
-            let activeIndex = 0;
+            let activeIndex = scientistIndex >= 0 ? scientistIndex : 0;
             let initialTarget = "resting";
-            if (previewState && (previewState === "office" || previewState === "kitchen" || previewState === "resting")) {
+            if (previewState && (previewState === "office" || previewState === "kitchen" || previewState === "runner" || previewState === "resting")) {
                 initialTarget = previewState;
                 if (previewState === "kitchen" && cookIndex >= 0) activeIndex = cookIndex;
                 if (previewState === "office" && scientistIndex >= 0) activeIndex = scientistIndex;
+                if (previewState === "runner" && runnerIndex >= 0) activeIndex = runnerIndex;
             }
 
             let currentState = initialTarget;
@@ -242,6 +257,8 @@
                             el.style.color = kitchenColor;
                         } else if (absD < 0.35 && itemId === "scientist" && currentState === "office") {
                             el.style.color = officeColor;
+                        } else if (absD < 0.35 && itemId === "runner" && currentState === "runner") {
+                            el.style.color = runnerColor;
                         } else if (absD < 0.45) {
                             el.style.color = "var(--text-title, #1e293b)";
                         } else {
@@ -315,7 +332,7 @@
                     cardEl.setAttribute("data-state", newState);
                 }
 
-                if (newState === "office" || newState === "kitchen") {
+                if (newState === "office" || newState === "kitchen" || newState === "runner") {
                     const targetT = getTargetOffset(newState);
                     animateTo(targetT, 560, null, true, true);
                 } else {
@@ -500,8 +517,9 @@
             // Begins exit fade 350ms before navigation so the title stays highlighted on screen for the hold duration
             const EXIT_FADE_DELAY_MS = Math.max(200, NAVIGATION_DELAY_MS - 350);
 
-            if (linksContainer) {
-                linksContainer.addEventListener("click", (event) => {
+            const linkDelegateRoot = navContainer || linksContainer;
+            if (linkDelegateRoot) {
+                linkDelegateRoot.addEventListener("click", (event) => {
                     const link = event.target.closest("a[data-reel], a[data-door]");
                     if (!link) return;
 
@@ -539,7 +557,7 @@
                 });
 
                 // Wire hover listeners with a 100ms grace period on mouseleave to avoid flicker
-                linksContainer.addEventListener("mouseover", (event) => {
+                linkDelegateRoot.addEventListener("mouseover", (event) => {
                     if (isNavigating) return;
                     const link = event.target.closest("a[data-reel], a[data-door]");
                     if (link) {
@@ -549,7 +567,7 @@
                     }
                 });
 
-                linksContainer.addEventListener("mouseleave", () => {
+                linkDelegateRoot.addEventListener("mouseleave", () => {
                     if (isNavigating) return;
                     isLinkHovered = false;
                     leaveTimer = setTimeout(() => {
@@ -558,7 +576,7 @@
                 });
 
                 // Mirror hover behavior for keyboard focus
-                linksContainer.addEventListener("focusin", (event) => {
+                linkDelegateRoot.addEventListener("focusin", (event) => {
                     if (isNavigating) return;
                     const link = event.target.closest("a[data-reel], a[data-door]");
                     if (link) {
@@ -568,10 +586,10 @@
                     }
                 });
 
-                linksContainer.addEventListener("focusout", () => {
+                linkDelegateRoot.addEventListener("focusout", () => {
                     if (isNavigating) return;
                     leaveTimer = setTimeout(() => {
-                        if (!linksContainer.contains(document.activeElement)) {
+                        if (!linkDelegateRoot.contains(document.activeElement)) {
                             isLinkHovered = false;
                             setReelState("resting");
                         }
@@ -628,12 +646,19 @@
                 </span>
             </h1>
             <div class="gateway-divider-line" aria-hidden="true"></div>
-            <nav class="gateway-links" id="gateway-links" aria-label="Choose a space">
-                <a href="office/" class="gateway-link gateway-link-office" data-reel="office"
-                    data-door="office">office</a>
-                <span class="gateway-divider" aria-hidden="true">|</span>
-                <a href="kitchen/" class="gateway-link gateway-link-kitchen" data-reel="kitchen"
-                    data-door="kitchen">kitchen</a>
+            <nav class="gateway-nav" id="gateway-nav" aria-label="Choose a space">
+                <div class="gateway-links" id="gateway-links">
+                    <a href="office/" class="gateway-link gateway-link-office" data-reel="office"
+                        data-door="office">office</a>
+                    <span class="gateway-divider" aria-hidden="true">|</span>
+                    <a href="kitchen/" class="gateway-link gateway-link-kitchen" data-reel="kitchen"
+                        data-door="kitchen">kitchen</a>
+                </div>
+                <div class="gateway-secondary-links" id="gateway-secondary-links">
+                    <a href="https://2027tcslondonmarathon.enthuse.com/pf/bilal-abbasi"
+                        class="gateway-link gateway-link-secondary gateway-link-runner" data-reel="runner"
+                        data-door="runner">London Marathon 2027</a>
+                </div>
             </nav>
         </main>
 

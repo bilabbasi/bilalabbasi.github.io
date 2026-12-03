@@ -1203,6 +1203,10 @@ body {
     color: var(--gateway-kitchen-color, #b83b14);
 }
 
+.gateway-card[data-state="runner"] .gateway-name-accent {
+    color: var(--gateway-runner-color, #15803d);
+}
+
 /* =========================================================================
    TIGHT VERTICAL CYLINDRICAL BARREL REEL
    ========================================================================= */
@@ -1365,12 +1369,42 @@ body {
     border-bottom-color: var(--gateway-office-color, #3d68a8);
 }
 
+.gateway-link.gateway-link-runner {
+    color: var(--gateway-runner-color, #15803d);
+    border-bottom-color: rgba(21, 128, 61, 0.35);
+}
+
+.gateway-link.gateway-link-runner:hover,
+.gateway-link.gateway-link-runner:focus-visible,
+.gateway-link.gateway-link-runner.is-selected {
+    color: var(--gateway-runner-color, #15803d);
+    border-bottom-color: var(--gateway-runner-color, #15803d);
+}
+
 .gateway-divider {
     color: var(--text-muted);
     opacity: 0.42;
     font-size: 0.95rem;
     font-weight: 300;
     user-select: none;
+}
+
+.gateway-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.gateway-secondary-links {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+.gateway-link-secondary {
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
 }
 
 .gateway-footer {
@@ -1475,6 +1509,14 @@ body {
 
     .gateway-link {
         font-size: 1.08rem;
+    }
+
+    .gateway-secondary-links {
+        margin-top: 16px;
+    }
+
+    .gateway-link-secondary {
+        font-size: 1.02rem;
     }
 }
 

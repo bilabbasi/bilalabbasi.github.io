@@ -44,6 +44,8 @@ assert(configJs.includes('reel:'), 'config.js must include reel settings');
 assert(configJs.includes('scientist'), 'config.js must configure scientist');
 assert(configJs.includes('cook'), 'config.js must configure cook');
 assert(configJs.includes('runner'), 'config.js must configure runner');
+assert(configJs.includes('London Marathon 2027'), 'config.js must configure London Marathon 2027 secondary link');
+assert(configJs.includes('https://2027tcslondonmarathon.enthuse.com/pf/bilal-abbasi'), 'config.js must configure London Marathon 2027 URL');
 assert(configJs.includes('reader'), 'config.js must configure reader');
 assert(configJs.includes('son'), 'config.js must configure son');
 assert(configJs.includes('husband'), 'config.js must configure husband');

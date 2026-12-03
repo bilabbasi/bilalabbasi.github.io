@@ -24,6 +24,15 @@ const GATEWAY_CONFIG = {
         }
     ],
 
+    // Secondary link(s) displayed beneath the primary office | kitchen row
+    secondaryLinks: [
+        {
+            label: "London Marathon 2027",
+            url: "https://2027tcslondonmarathon.enthuse.com/pf/bilal-abbasi",
+            target: "runner"        // Associates link with "the runner" reel state
+        }
+    ],
+
     // Faded flat reel (descriptor stack) positioned beneath "hi, i'm bilal,".
     // - In resting state: all options are visible in faded grey, with the midline
     //   between "the cook" and "the scientist" centered on the second line.
@@ -46,7 +55,7 @@ const GATEWAY_CONFIG = {
         // - color: hex color used when this item is active/locked
         // - atmospheric: true = easter egg descriptor (renders in dark charcoal #1e293b when centered)
         items: [
-            { id: "runner", label: "the runner", atmospheric: true },
+            { id: "runner", label: "the runner", target: "runner", color: "#15803d" },
             { id: "cook", label: "the cook", target: "kitchen", color: "#b83b14" },
             { id: "scientist", label: "the scientist", target: "office", color: "#3d68a8" },
             { id: "reader", label: "the reader", atmospheric: true },
