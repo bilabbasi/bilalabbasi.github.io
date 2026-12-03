@@ -57,9 +57,10 @@ const INGREDIENT_CATALOG = {
         "whole": "../../ingredients/images/garlic/whole.png",
         "minced": "../../ingredients/images/garlic/minced.png",
         "diced": "../../ingredients/images/garlic/diced.png",
+        "sliced": "../../ingredients/images/garlic/sliced.png",
         "paste": "../../ingredients/images/garlic/paste.png"
       },
-      "default_form": "minced"
+      "default_form": "diced"
     },
     "onion": {
       "key": "onion",
@@ -91,6 +92,7 @@ const INGREDIENT_CATALOG = {
       "forms": {
         "whole": "../../ingredients/images/ginger/whole.png",
         "minced": "../../ingredients/images/ginger/minced.png",
+        "diced": "../../ingredients/images/ginger/diced.png",
         "paste": "../../ingredients/images/ginger/paste.png"
       },
       "default_form": "paste"
@@ -110,6 +112,15 @@ const INGREDIENT_CATALOG = {
       "ur": "چنا دال",
       "forms": {
         "dry": "../../ingredients/images/chana_daal/dry.png"
+      },
+      "default_form": "dry"
+    },
+    "urad_daal": {
+      "key": "urad_daal",
+      "en": "Urad Daal",
+      "ur": "اڑد دال",
+      "forms": {
+        "dry": "../../ingredients/images/urad_daal/dry.png"
       },
       "default_form": "dry"
     },
@@ -137,9 +148,10 @@ const INGREDIENT_CATALOG = {
       "ur": "ہری مرچ",
       "forms": {
         "whole": "../../ingredients/images/green_chilli/whole.png",
-        "sliced": "../../ingredients/images/green_chilli/sliced.png"
+        "sliced": "../../ingredients/images/green_chilli/sliced.png",
+        "paste": "../../ingredients/images/green_chilli/paste.png"
       },
-      "default_form": "whole"
+      "default_form": "sliced"
     },
     "olive_oil": {
       "key": "olive_oil",
@@ -230,6 +242,87 @@ const INGREDIENT_CATALOG = {
         "diced": "../../ingredients/images/potato/diced.png"
       },
       "default_form": "diced"
+    },
+    "rice": {
+      "key": "rice",
+      "en": "Rice",
+      "ur": "چاول",
+      "forms": {
+        "cooked": "../../ingredients/images/rice/cooked.png"
+      },
+      "default_form": "cooked"
+    },
+    "cilantro": {
+      "key": "cilantro",
+      "en": "Cilantro",
+      "ur": "ہرا دھنیا",
+      "forms": {
+        "fresh": "../../ingredients/images/cilantro/fresh.png"
+      },
+      "default_form": "fresh"
+    },
+    "mint": {
+      "key": "mint",
+      "en": "Mint",
+      "ur": "پودینہ",
+      "forms": {
+        "fresh": "../../ingredients/images/mint/fresh.png"
+      },
+      "default_form": "fresh"
+    },
+    "cashews": {
+      "key": "cashews",
+      "en": "Cashews",
+      "ur": "کاجو",
+      "forms": {
+        "whole": "../../ingredients/images/cashews/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "pistachio": {
+      "key": "pistachio",
+      "en": "Pistachio",
+      "ur": "پستہ",
+      "forms": {
+        "whole": "../../ingredients/images/pistachio/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "gram_flour": {
+      "key": "gram_flour",
+      "en": "Gram Flour",
+      "ur": "بیسن",
+      "forms": {
+        "powder": "../../ingredients/images/gram_flour/powder.png"
+      },
+      "default_form": "powder"
+    },
+    "flour": {
+      "key": "flour",
+      "en": "Flour",
+      "ur": "آٹا",
+      "forms": {
+        "powder": "../../ingredients/images/flour/powder.png"
+      },
+      "default_form": "powder"
+    },
+    "naan": {
+      "key": "naan",
+      "en": "Naan",
+      "ur": "نان",
+      "forms": {
+        "whole": "../../ingredients/images/naan/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "roti": {
+      "key": "roti",
+      "en": "Roti",
+      "ur": "روٹی",
+      "forms": {
+        "whole": "../../ingredients/images/roti/whole.png"
+      },
+      "default_form": "whole"
     }
   },
   "tools": {
@@ -245,11 +338,41 @@ const INGREDIENT_CATALOG = {
       "ur": "سوس پین",
       "image": "../../ingredients/images/tools/saucepan.png"
     },
+    "tadka_pan": {
+      "key": "tadka_pan",
+      "en": "Tadka Pan",
+      "ur": "تڑکا پین",
+      "image": "../../ingredients/images/tools/tadka_pan.png"
+    },
     "karahi": {
       "key": "karahi",
       "en": "Karahi",
       "ur": "کڑاہی",
       "image": "../../ingredients/images/tools/karahi.png"
+    },
+    "kafgir": {
+      "key": "kafgir",
+      "en": "Kafgir",
+      "ur": "کفگیر",
+      "image": "../../ingredients/images/tools/kafgir.png"
+    },
+    "mortar_and_pestle": {
+      "key": "mortar_and_pestle",
+      "en": "Mortar and Pestle",
+      "ur": "ہاون دستہ",
+      "image": "../../ingredients/images/tools/mortar_and_pestle.png"
+    },
+    "blender": {
+      "key": "blender",
+      "en": "Blender",
+      "ur": "بلینڈر",
+      "image": "../../ingredients/images/tools/blender.png"
+    },
+    "hand_blender": {
+      "key": "hand_blender",
+      "en": "Hand Blender",
+      "ur": "ہینڈ بلینڈر",
+      "image": "../../ingredients/images/tools/hand_blender.png"
     },
     "bowl": {
       "key": "bowl",
@@ -259,19 +382,35 @@ const INGREDIENT_CATALOG = {
     }
   },
   "existingAssets": [
-    "../../ingredients/images/coriander_powder/powder.png",
+    "../../ingredients/images/cashews/whole.png",
+    "../../ingredients/images/chana_daal/dry.png",
+    "../../ingredients/images/cilantro/fresh.png",
+    "../../ingredients/images/flour/powder.png",
     "../../ingredients/images/garlic/diced.png",
-    "../../ingredients/images/garlic/minced.png",
     "../../ingredients/images/garlic/paste.png",
-    "../../ingredients/images/ginger/minced.png",
+    "../../ingredients/images/garlic/sliced.png",
+    "../../ingredients/images/ginger/diced.png",
     "../../ingredients/images/ginger/paste.png",
+    "../../ingredients/images/gram_flour/powder.png",
+    "../../ingredients/images/green_chilli/paste.png",
     "../../ingredients/images/green_chilli/sliced.png",
+    "../../ingredients/images/mint/fresh.png",
+    "../../ingredients/images/naan/whole.png",
     "../../ingredients/images/onion/diced.png",
     "../../ingredients/images/onion/sliced.png",
+    "../../ingredients/images/pistachio/whole.png",
     "../../ingredients/images/potato/diced.png",
+    "../../ingredients/images/rice/cooked.png",
+    "../../ingredients/images/roti/whole.png",
     "../../ingredients/images/tomato/chopped.png",
+    "../../ingredients/images/tools/blender.png",
+    "../../ingredients/images/tools/hand_blender.png",
+    "../../ingredients/images/tools/kafgir.png",
     "../../ingredients/images/tools/karahi.png",
+    "../../ingredients/images/tools/mortar_and_pestle.png",
     "../../ingredients/images/tools/pressure_cooker.png",
-    "../../ingredients/images/tools/saucepan.png"
+    "../../ingredients/images/tools/tadka_pan.png",
+    "../../ingredients/images/toor_daal/dry.png",
+    "../../ingredients/images/urad_daal/dry.png"
   ]
 };

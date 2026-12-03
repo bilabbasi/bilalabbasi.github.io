@@ -8,12 +8,12 @@ ingredients:
     items:
       - "2 medium Potatoes, diced (آلو)"
       - "2 medium Tomatoes, chopped (ٹماٹر)"
-      - "2 tsp Coriander Powder, split (دھنیا پاؤڈر)"
+      - "2 tsp Green Chilli Paste, split (ہری مرچ)"
   - section: "Aromatics & Tarka (مصالحہ اور تڑکا)"
     items:
       - "1 medium Yellow Onion, split: 1/2 sliced, 1/2 diced (پیاز)"
-      - "2 tsp Garlic Paste + 6 Garlic cloves (4 minced, 2 diced) (لہسن)"
-      - "1 tsp Ginger Paste + 1 piece Ginger, minced (ادرک)"
+      - "2 tsp Garlic Paste + 6 Garlic cloves (4 diced, 2 sliced) (لہسن)"
+      - "1 tsp Ginger Paste + 1 piece Ginger, diced (ادرک)"
       - "3 Green Chillies, sliced, split across steps (ہری مرچ)"
 
 steps:
@@ -27,14 +27,14 @@ steps:
         form: chopped
         amount: 2
         unit: medium
-      - name: coriander_powder
-        form: powder
+      - name: green_chilli
+        form: paste
         amount: 1.5
         unit: tsp
     tools:
       - pressure_cooker
     items:
-      - "Combine the diced potatoes, chopped tomatoes, and 1.5 tsp coriander powder in the pressure cooker until tender."
+      - "Combine the diced potatoes, chopped tomatoes, and 1.5 tsp green chilli paste in the pressure cooker until tender."
 
   - section: "Build the Karahi Base"
     ingredients:
@@ -66,33 +66,33 @@ steps:
         amount: 0.5
         unit: medium
       - name: garlic
-        form: minced
+        form: diced
         amount: 4
         unit: cloves
       - name: ginger
-        form: minced
+        form: diced
         amount: 1
         unit: piece
     tools:
-      - saucepan
+      - tadka_pan
     items:
-      - "In the small saucepan, sizzle diced onion, minced garlic, and minced ginger until golden brown."
+      - "In the tadka pan, sizzle diced onion, diced garlic, and diced ginger until golden brown."
 
   - section: "Crisp Garlic Finish"
     ingredients:
       - name: garlic
-        form: diced
+        form: sliced
         amount: 2
         unit: cloves
       - name: green_chilli
         form: sliced
         amount: 1
         unit: whole
-      - name: coriander_powder
-        form: powder
+      - name: green_chilli
+        form: paste
         amount: 0.5
         unit: tsp
     tools:
       - karahi
     items:
-      - "Return everything to the karahi and finish with crisp diced garlic, the remaining sliced green chilli, and a dusting of coriander powder."
+      - "Return everything to the karahi and finish with crisp sliced garlic, the remaining sliced green chilli, and the remaining green chilli paste."

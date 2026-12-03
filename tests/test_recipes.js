@@ -110,20 +110,20 @@ const completeRecipe = {
             tools: ['karahi'],
             ingredients: [
                 { name: 'potato', form: 'diced', amount: 2, unit: 'medium' },
-                { name: 'coriander_powder', form: 'powder', amount: 1.5, unit: 'tsp' }
+                { name: 'green_chilli', form: 'paste', amount: 1.5, unit: 'tsp' }
             ]
         },
         {
-            tools: ['saucepan'],
+            tools: ['tadka_pan'],
             ingredients: [
-                { name: 'coriander_powder', form: 'powder', amount: 0.5, unit: 'tsp' }
+                { name: 'green_chilli', form: 'paste', amount: 0.5, unit: 'tsp' }
             ]
         }
     ]
 };
 const completeCollected = Floating.collectRecipeItems(completeRecipe, p => p);
 const completeById = Object.fromEntries(completeCollected.map(it => [it.id, it]));
-assert.strictEqual(completeById['ing:coriander_powder:powder'].totalQtyEn, '2 tsp', 'Decimal amounts 1.5 + 0.5 must sum to 2 tsp');
+assert.strictEqual(completeById['ing:green_chilli:paste'].totalQtyEn, '2 tsp', 'Decimal amounts 1.5 + 0.5 must sum to 2 tsp');
 assert.strictEqual(Floating.hasCompleteAssets(completeCollected, completeRecipe), true, 'Recipe with all existing PNGs and per-step items must enable floating stage');
 
 const heroStageHtml = Floating.renderFloatingStageHtml(completeCollected, { isStepStage: false, seedKey: 'test' });
