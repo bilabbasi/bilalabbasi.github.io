@@ -54,7 +54,7 @@
                     const targetKey = isKitchen ? "kitchen" : "office";
                     const linkHtml = `<a href="${link.url}" class="gateway-link ${extraClass}" data-reel="${targetKey}" data-door="${targetKey}">${link.label}</a>`;
                     return index < config.links.length - 1
-                        ? `${linkHtml}<span class="gateway-divider" aria-hidden="true">/</span>`
+                        ? `${linkHtml}<span class="gateway-divider" aria-hidden="true">|</span>`
                         : linkHtml;
                 }).join("");
             }
@@ -631,7 +631,7 @@
             <nav class="gateway-links" id="gateway-links" aria-label="Choose a space">
                 <a href="office/" class="gateway-link gateway-link-office" data-reel="office"
                     data-door="office">office</a>
-                <span class="gateway-divider" aria-hidden="true">/</span>
+                <span class="gateway-divider" aria-hidden="true">|</span>
                 <a href="kitchen/" class="gateway-link gateway-link-kitchen" data-reel="kitchen"
                     data-door="kitchen">kitchen</a>
             </nav>
