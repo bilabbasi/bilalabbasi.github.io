@@ -27,6 +27,10 @@
     <!-- Markdown Parser Library: Vendored locally -->
     <script src="../assets/marked.min.js"></script>
 
+    <!-- Ingredient Catalog: Powers the revolving ingredient showcase -->
+    <script src="ingredients/catalog.js"></script>
+    <script src="js/revolving-ingredients.js" defer></script>
+
     <!-- Navigation & Dynamic Content Controller: Automatically loads headers, menus, and ink interactions -->
     <script src="../nav.js" defer></script>
 
@@ -102,6 +106,65 @@
             height: auto;
             object-fit: contain;
             display: block;
+        }
+
+        /* Titleless revolving door of hand-drawn ingredient sketches */
+        .wip-sketch .ingredient-revolver {
+            position: relative;
+            width: 100%;
+            height: clamp(160px, 30vh, 272px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .wip-sketch .revolver-img {
+            position: absolute;
+            max-width: 68%;
+            max-height: 86%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+            filter: contrast(1.02);
+            opacity: 0;
+            transform: translateX(26px) scale(0.95);
+            pointer-events: none;
+            user-select: none;
+            will-change: transform, opacity;
+            transition:
+                opacity var(--revolver-duration, 720ms) cubic-bezier(0.22, 1, 0.36, 1),
+                transform var(--revolver-duration, 720ms) cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .wip-sketch .revolver-img.is-entering {
+            opacity: 0;
+            transform: translateX(26px) scale(0.95);
+        }
+
+        .wip-sketch .revolver-img.is-active {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+        }
+
+        .wip-sketch .revolver-img.is-exiting {
+            opacity: 0;
+            transform: translateX(-26px) scale(0.95);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .wip-sketch .revolver-img {
+                transition: none;
+                transform: none;
+            }
+
+            .wip-sketch .revolver-img.is-entering,
+            .wip-sketch .revolver-img.is-exiting {
+                transform: none;
+            }
         }
 
         .wip-status {
@@ -196,6 +259,10 @@
                 max-height: clamp(160px, 32vh, 240px) !important;
             }
 
+            .wip-sketch .ingredient-revolver {
+                height: clamp(128px, 26vh, 192px) !important;
+            }
+
             .wip-status {
                 margin-top: clamp(10px, 1.8vh, 16px) !important;
                 gap: 8px !important;
@@ -232,8 +299,8 @@
             </div>
 
             <div class="sketch-container wip-sketch">
-                <img src="../assets/kitchen_wip_3.png"
-                    alt="Hand-drawn watercolor illustration of mortar and pestle with spices" class="sketch-img">
+                <div class="ingredient-revolver" id="ingredient-revolver" role="img"
+                    aria-label="Hand-drawn watercolor illustrations of kitchen ingredients"></div>
             </div>
 
             <div class="wip-status">
