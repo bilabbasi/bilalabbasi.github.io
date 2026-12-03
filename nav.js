@@ -1459,7 +1459,36 @@
 
         ensureInkFilterDefs();
 
+        const cfgModes = (typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.recipeModes) || {};
+        const shortMode = {
+            label: (cfgModes.short && cfgModes.short.label) || "tl;dr",
+            caption: (cfgModes.short && cfgModes.short.caption) || "straight to point, one page does it all"
+        };
+        const longMode = {
+            label: (cfgModes.long && cfgModes.long.label) || "the journey",
+            caption: (cfgModes.long && cfgModes.long.caption) || "less clutter, step-by-step, and just prettier"
+        };
+        const hash = (typeof window !== "undefined" && window.location && window.location.hash) || "";
+        const initialLongMode = hash === "#long" || hash === "#step-by-step";
+
         header.innerHTML = `
+        <div class="recipe-nav-mode-switch" id="recipe-nav-mode-switch" role="group" aria-label="Switch recipe view">
+            <button type="button" class="recipe-nav-mode-btn${!initialLongMode ? " is-active" : ""}" data-mode="short" aria-pressed="${!initialLongMode}" aria-label="${shortMode.label}: ${shortMode.caption}" title="${shortMode.caption}">
+                <span class="recipe-nav-mode-label">${shortMode.label}</span>
+                <svg class="recipe-nav-mode-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="2" y="2.5" width="4.75" height="11" rx="1"></rect>
+                    <rect x="9.25" y="2.5" width="4.75" height="11" rx="1"></rect>
+                </svg>
+            </button>
+            <span class="recipe-nav-mode-sep" aria-hidden="true">|</span>
+            <button type="button" class="recipe-nav-mode-btn${initialLongMode ? " is-active" : ""}" data-mode="long" aria-pressed="${initialLongMode}" aria-label="${longMode.label}: ${longMode.caption}" title="${longMode.caption}">
+                <span class="recipe-nav-mode-label">${longMode.label}</span>
+                <svg class="recipe-nav-mode-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="2" y="2.5" width="12" height="6" rx="1"></rect>
+                    <rect x="2" y="10.5" width="12" height="3" rx="0.8" opacity="0.55"></rect>
+                </svg>
+            </button>
+        </div>
         <nav class="nav-container" aria-label="Breadcrumb">
             <ul class="nav-links has-indicator">
                 <li class="nav-item"><a href="${effectiveBackUrl}" id="kitchen-tab">${backLabel}</a></li>
@@ -1468,6 +1497,20 @@
                 <span class="nav-indicator" aria-hidden="true"></span>
             </ul>
         </nav>`.trim();
+
+        const modeSwitch = header.querySelector("#recipe-nav-mode-switch");
+        if (modeSwitch && modeSwitch.addEventListener) {
+            modeSwitch.addEventListener("click", (e) => {
+                const btn = e.target && e.target.closest ? e.target.closest(".recipe-nav-mode-btn") : null;
+                if (!btn || btn.classList.contains("is-active")) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const mode = btn.getAttribute("data-mode");
+                if (mode && typeof window !== "undefined" && typeof window.selectRecipeMode === "function") {
+                    window.selectRecipeMode(mode, true, true, true);
+                }
+            });
+        }
 
         const topLink = header.querySelector("#recipe-top-tab");
         if (topLink) {

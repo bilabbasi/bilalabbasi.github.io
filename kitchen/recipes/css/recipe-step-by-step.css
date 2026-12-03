@@ -488,6 +488,9 @@
 }
 
 @media (max-width: 900px) {
+    .step-by-step-section {
+        scroll-margin-top: 48px;
+    }
 
     /* Adjust Step-by-Step for Mobile: Stack sticky image on top, scroll steps below */
     .split-steps-container {
@@ -500,6 +503,7 @@
     .ingredients-centered-page {
         height: auto;
         min-height: 100vh;
+        scroll-margin-top: 48px;
         padding: 40px 24px 20px 24px;
         justify-content: flex-start;
     }

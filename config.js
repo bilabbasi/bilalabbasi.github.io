@@ -227,6 +227,22 @@ const KITCHEN_CONFIG = {
     },
 
     // -------------------------------------------------------------------------
+    // Recipe View Modes ("short" = compact overview, "long" = guided walkthrough)
+    // -------------------------------------------------------------------------
+    // Edit labels and hover captions here; propagates automatically to the
+    // recipe cover and the scroll-revealed sticky navbar switcher.
+    recipeModes: {
+        short: {
+            label: "tl;dr",
+            caption: "everything, everywhere, all at once"
+        },
+        long: {
+            label: "the journey",
+            caption: "the scenic, less cluttered, and less distracted route"
+        }
+    },
+
+    // -------------------------------------------------------------------------
     // FLOATING INGREDIENT LENS & STEP TRANSITIONS
     // -------------------------------------------------------------------------
     // Controls the Apple Watch-style hover lens on desktop, layout spacing,

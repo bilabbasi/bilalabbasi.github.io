@@ -23,9 +23,8 @@
     background-color: var(--bg-main);
     position: relative;
     z-index: 1;
-    padding-top: 80px;
-    padding-bottom: 120px;
-    /* Generous bottom spacing for footer and to guarantee smooth full scroll */
+    padding-top: 32px;
+    padding-bottom: 64px;
     justify-content: space-between;
     flex-shrink: 0;
     /* Prevent flex shrinking to respect min-height */
@@ -43,7 +42,7 @@
     color: var(--text-title);
     letter-spacing: -1px;
     text-transform: lowercase;
-    margin-bottom: 48px;
+    margin-bottom: 28px;
 }
 
 /* 2-column responsive grid layout */
@@ -121,7 +120,7 @@
     scroll-behavior: smooth;
     /* Smooth scroll slide transitions when clicking buttons */
     width: 100%;
-    max-height: max(420px, calc(100vh - 340px));
+    max-height: max(420px, calc(100vh - 275px));
     height: auto;
 }
 
@@ -132,7 +131,7 @@
 
 /* Ingredients list container scrolling on desktop */
 #ingredients-list-container {
-    max-height: max(420px, calc(100vh - 340px));
+    max-height: max(420px, calc(100vh - 275px));
     height: auto;
     overflow-y: auto;
     /* Enable scroll */
@@ -356,7 +355,7 @@
     }
 
     .menu-section {
-        padding-top: 60px;
+        padding-top: 28px;
     }
 }
 

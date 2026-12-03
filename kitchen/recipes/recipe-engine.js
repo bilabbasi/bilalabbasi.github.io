@@ -7,6 +7,25 @@
     let currentRecipeTitle = "";
     const checkedIngredientIndices = new Set();
 
+    function getRecipeModesConfig() {
+        const cfg = (typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.recipeModes) || {};
+        return {
+            short: {
+                label: (cfg.short && cfg.short.label) || "tl;dr",
+                caption: (cfg.short && cfg.short.caption) || "straight to point, one page does it all"
+            },
+            long: {
+                label: (cfg.long && cfg.long.label) || "the journey",
+                caption: (cfg.long && cfg.long.caption) || "less clutter, step-by-step, and just prettier"
+            }
+        };
+    }
+
+    function normalizeRecipeMode(mode) {
+        if (mode === "long" || mode === "step-by-step") return "long";
+        return "short";
+    }
+
     // Helper function to dynamically load nav.js if not already present
     function ensureNavComponent() {
         const navbarEl = document.querySelector("header.navbar");
@@ -33,6 +52,9 @@
             const nb = document.querySelector("header.navbar");
             if (nb && currentRecipeTitle && typeof window.renderRecipeNavbar === "function") {
                 window.renderRecipeNavbar(nb, currentRecipeTitle, "../../");
+                const isLong = document.getElementById('step-by-step')?.style.display === 'block';
+                syncNavbarModeButtons(isLong ? 'long' : 'short');
+                updateNavbarScrollState();
             }
         };
         document.head.appendChild(s);
@@ -44,8 +66,9 @@
             return; // Already present
         }
 
-        let initialMode = window.location.hash === '#step-by-step' ? 'step-by-step' : 'side-by-side';
-        const isStepMode = initialMode === 'step-by-step';
+        const hash = window.location.hash;
+        const isLongMode = hash === '#long' || hash === '#step-by-step';
+        const modes = getRecipeModesConfig();
 
         const markup = `
         <div class="app-wrapper">
@@ -81,25 +104,32 @@
                     </div>
                 </main>
 
-                <!-- Scroll indicators pointing to the recipe layouts below -->
-                <div class="recipe-indicators" role="group" aria-label="Recipe layout view">
-                    <button type="button" class="scroll-indicator ${!isStepMode ? 'active' : ''}" id="indicator-side-by-side" aria-pressed="${!isStepMode}" onclick="selectRecipeMode('side-by-side')">
-                        <span class="scroll-text">side by side</span>
-                        <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-                    <button type="button" class="scroll-indicator ${isStepMode ? 'active' : ''}" id="indicator-step-by-step" aria-pressed="${isStepMode}" onclick="selectRecipeMode('step-by-step')">
-                        <span class="scroll-text">step by step</span>
-                        <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
+                <!-- Mode selectors pointing to the short/long recipe layouts below (both start neutral) -->
+                <div class="recipe-indicators" id="recipe-indicators" role="group" aria-label="Recipe layout view">
+                    <div class="recipe-indicators-row">
+                        <button type="button" class="scroll-indicator" id="indicator-short" data-mode="short" data-caption="${modes.short.caption}" aria-pressed="false" onclick="selectRecipeMode('short')">
+                            <span class="scroll-text">${modes.short.label}</span>
+                            <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                        <span class="recipe-indicators-divider" aria-hidden="true">|</span>
+                        <button type="button" class="scroll-indicator" id="indicator-long" data-mode="long" data-caption="${modes.long.caption}" aria-pressed="false" onclick="selectRecipeMode('long')">
+                            <span class="scroll-text">${modes.long.label}</span>
+                            <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="recipe-mode-caption" id="recipe-mode-caption" aria-live="polite">
+                        <span class="recipe-mode-caption-item" data-caption-mode="short">${modes.short.caption}</span>
+                        <span class="recipe-mode-caption-item" data-caption-mode="long">${modes.long.caption}</span>
+                    </div>
                 </div>
             </section>
 
-            <!-- Menu Section (Second Page / Side-by-Side View) -->
-            <section class="menu-section" id="menu" style="${isStepMode ? 'display: none;' : ''}">
+            <!-- Menu Section (Second Page / Short View) -->
+            <section class="menu-section" id="menu" style="${isLongMode ? 'display: none;' : ''}">
                 <h2 class="menu-title">the recipe</h2>
 
                 <div class="mobile-menu-tabs" id="mobile-menu-tabs" role="tablist" aria-label="Recipe sections">
@@ -140,8 +170,8 @@
                 </footer>
             </section>
 
-            <!-- Step-by-Step Section (Alternative View / Page-per-Step Scroll View) -->
-            <section class="step-by-step-section" id="step-by-step" style="${isStepMode ? 'display: block;' : 'display: none;'}">
+            <!-- Step-by-Step Section (Alternative View / Long Walkthrough View) -->
+            <section class="step-by-step-section" id="step-by-step" style="${isLongMode ? 'display: block;' : 'display: none;'}">
                 <!-- Centered Ingredients Page -->
                 <div class="step-page ingredients-centered-page" id="step-page-ingredients" data-step="0">
                     <div class="centered-ingredients-content">
@@ -483,36 +513,102 @@
         initInteractions();
     }
 
-    // View mode toggling
-    window.selectRecipeMode = function (mode, shouldScroll = true) {
+    // Sync the scroll-revealed navbar mode switcher active state
+    function syncNavbarModeButtons(mode) {
+        const normalized = normalizeRecipeMode(mode);
+        const btns = document.querySelectorAll('#recipe-nav-mode-switch .recipe-nav-mode-btn');
+        btns.forEach(btn => {
+            const isActive = btn.getAttribute('data-mode') === normalized;
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+    }
+
+    // Reveal the subtle bottom hairline on scroll and the navbar mode switcher once past the hero cover
+    function updateNavbarScrollState() {
+        const navbarEl = document.querySelector('header.navbar');
+        if (!navbarEl) return;
+        const isScrolled = window.scrollY > 12;
+        navbarEl.classList.toggle('is-scrolled', isScrolled);
+
+        const heroEl = document.querySelector('.hero-section');
+        if (!heroEl) {
+            navbarEl.classList.remove('is-in-recipe');
+            return;
+        }
+        const navH = window.innerWidth <= 900 ? 48 : 60;
+        const pastCover = heroEl.getBoundingClientRect().bottom <= navH + 80;
+        navbarEl.classList.toggle('is-in-recipe', pastCover);
+    }
+
+    // Scroll directly to the top of a recipe section without letting WebKit scroll-snap clamp back to the hero cover
+    function scrollToRecipeSection(sectionEl, instant = false) {
+        if (!sectionEl) return;
+        const navH = window.innerWidth <= 900 ? 48 : 60;
+        const getTargetY = () => Math.max(0, Math.round(sectionEl.getBoundingClientRect().top + window.scrollY - navH));
+
+        if (!instant) {
+            window.scrollTo({ top: getTargetY(), behavior: 'smooth' });
+            return;
+        }
+
+        const htmlEl = document.documentElement;
+        const prevSnap = htmlEl.style.scrollSnapType;
+        const prevBehavior = htmlEl.style.scrollBehavior;
+        htmlEl.style.scrollSnapType = 'none';
+        htmlEl.style.scrollBehavior = 'auto';
+
+        const pin = () => {
+            window.scrollTo(0, getTargetY());
+            updateNavbarScrollState();
+        };
+        pin();
+        requestAnimationFrame(() => {
+            pin();
+            requestAnimationFrame(() => {
+                htmlEl.style.scrollSnapType = prevSnap;
+                htmlEl.style.scrollBehavior = prevBehavior;
+                updateNavbarScrollState();
+            });
+        });
+    }
+
+    // View mode toggling ("short" = compact overview, "long" = guided walkthrough)
+    window.selectRecipeMode = function (mode, shouldScroll = true, highlightCover = true, instantSwap = false) {
+        const normalized = normalizeRecipeMode(mode);
         const sideBySideSection = document.getElementById('menu');
         const stepByStepSection = document.getElementById('step-by-step');
-        const indSide = document.getElementById('indicator-side-by-side');
-        const indStep = document.getElementById('indicator-step-by-step');
+        const indShort = document.getElementById('indicator-short');
+        const indLong = document.getElementById('indicator-long');
 
         if (!sideBySideSection || !stepByStepSection) return;
 
-        if (mode === 'side-by-side') {
+        syncNavbarModeButtons(normalized);
+
+        if (normalized === 'short') {
+            // Reveal incoming section BEFORE hiding outgoing section so mobile WebKit never clamps scrollY back to 0
             sideBySideSection.style.display = 'block';
             stepByStepSection.style.display = 'none';
 
-            if (indSide) {
-                indSide.classList.add('active');
-                indSide.setAttribute('aria-pressed', 'true');
-            }
-            if (indStep) {
-                indStep.classList.remove('active');
-                indStep.setAttribute('aria-pressed', 'false');
+            if (highlightCover) {
+                if (indShort) {
+                    indShort.classList.add('active');
+                    indShort.setAttribute('aria-pressed', 'true');
+                }
+                if (indLong) {
+                    indLong.classList.remove('active');
+                    indLong.setAttribute('aria-pressed', 'false');
+                }
             }
 
             try {
-                if (window.location.hash === '#step-by-step') {
-                    history.replaceState(null, '', window.location.pathname + window.location.search + '#side-by-side');
+                if (window.location.hash === '#long' || window.location.hash === '#step-by-step') {
+                    history.replaceState(null, '', window.location.pathname + window.location.search + '#short');
                 }
             } catch (e) {}
 
             if (shouldScroll) {
-                sideBySideSection.scrollIntoView({ behavior: 'smooth' });
+                scrollToRecipeSection(sideBySideSection, instantSwap);
             }
             syncIngredientCheckedState(document.getElementById('ingredients-list-container'));
             syncMobileMenuTabs();
@@ -523,33 +619,36 @@
                 syncCheckedIngredientStrikes();
             }, 300);
             updateQalamProgress();
-        } else if (mode === 'step-by-step') {
-            sideBySideSection.style.display = 'none';
+        } else if (normalized === 'long') {
+            populateCenteredIngredients();
+            // Reveal incoming section BEFORE hiding outgoing section so mobile WebKit never clamps scrollY back to 0
             stepByStepSection.style.display = 'block';
+            sideBySideSection.style.display = 'none';
             const stepStage = document.querySelector('#sketch-layers .floating-stage');
             if (stepStage && window.RecipeFloatingStage) {
                 window.RecipeFloatingStage.layoutFloatingStage(stepStage, { activeOnly: Boolean(stepStage.querySelector('.floating-item.is-inactive')) });
             }
 
-            if (indSide) {
-                indSide.classList.remove('active');
-                indSide.setAttribute('aria-pressed', 'false');
-            }
-            if (indStep) {
-                indStep.classList.add('active');
-                indStep.setAttribute('aria-pressed', 'true');
+            if (highlightCover) {
+                if (indShort) {
+                    indShort.classList.remove('active');
+                    indShort.setAttribute('aria-pressed', 'false');
+                }
+                if (indLong) {
+                    indLong.classList.add('active');
+                    indLong.setAttribute('aria-pressed', 'true');
+                }
             }
 
             try {
-                if (window.location.hash !== '#step-by-step') {
-                    history.replaceState(null, '', window.location.pathname + window.location.search + '#step-by-step');
+                if (window.location.hash !== '#long') {
+                    history.replaceState(null, '', window.location.pathname + window.location.search + '#long');
                 }
             } catch (e) {}
 
-            populateCenteredIngredients();
             requestAnimationFrame(() => syncCheckedIngredientStrikes());
             if (shouldScroll) {
-                stepByStepSection.scrollIntoView({ behavior: 'smooth' });
+                scrollToRecipeSection(stepByStepSection, instantSwap);
             }
             updateQalamProgress();
         }
@@ -738,22 +837,58 @@
 
         updateScrollButtonVisibility();
 
-        const initialMode = window.location.hash === '#step-by-step' ? 'step-by-step' : 'side-by-side';
+        const hash = window.location.hash;
+        const initialMode = (hash === '#long' || hash === '#step-by-step') ? 'long' : 'short';
 
-        if (initialMode === 'step-by-step') {
-            window.selectRecipeMode('step-by-step', false);
-        } else {
-            const indSide = document.getElementById('indicator-side-by-side');
-            if (indSide) indSide.classList.add('active');
+        if (initialMode === 'long') {
+            window.selectRecipeMode('long', false, false);
+        }
+
+        // Hover / keyboard focus captions underneath the cover mode buttons
+        const indicatorsGroup = document.getElementById('recipe-indicators');
+        const modeCaptionEl = document.getElementById('recipe-mode-caption');
+        if (indicatorsGroup && modeCaptionEl && !indicatorsGroup.dataset.captionBound) {
+            indicatorsGroup.dataset.captionBound = "true";
+            let hideCaptionTimer = null;
+            const captionItems = Array.from(modeCaptionEl.querySelectorAll('.recipe-mode-caption-item'));
+
+            const showCaption = (btn) => {
+                if (hideCaptionTimer) {
+                    clearTimeout(hideCaptionTimer);
+                    hideCaptionTimer = null;
+                }
+                const mode = btn ? btn.getAttribute('data-mode') : '';
+                if (!mode) return;
+                captionItems.forEach(el => {
+                    el.classList.toggle('is-active', el.getAttribute('data-caption-mode') === mode);
+                });
+                indicatorsGroup.classList.add('is-previewing');
+            };
+
+            const scheduleHideCaption = () => {
+                if (hideCaptionTimer) clearTimeout(hideCaptionTimer);
+                hideCaptionTimer = setTimeout(() => {
+                    hideCaptionTimer = null;
+                    indicatorsGroup.classList.remove('is-previewing');
+                    captionItems.forEach(el => el.classList.remove('is-active'));
+                }, 90);
+            };
+
+            indicatorsGroup.querySelectorAll('.scroll-indicator').forEach(btn => {
+                btn.addEventListener('mouseenter', () => showCaption(btn));
+                btn.addEventListener('mouseleave', scheduleHideCaption);
+                btn.addEventListener('focus', () => showCaption(btn));
+                btn.addEventListener('blur', scheduleHideCaption);
+            });
         }
 
         if (!window.recipeModeListenerAdded) {
             window.recipeModeListenerAdded = true;
             window.addEventListener('hashchange', () => {
-                if (window.location.hash === '#step-by-step') {
-                    window.selectRecipeMode('step-by-step', true);
-                } else if (window.location.hash === '#side-by-side' || window.location.hash === '#menu') {
-                    window.selectRecipeMode('side-by-side', true);
+                if (window.location.hash === '#long' || window.location.hash === '#step-by-step') {
+                    window.selectRecipeMode('long', true);
+                } else if (window.location.hash === '#short' || window.location.hash === '#side-by-side' || window.location.hash === '#menu') {
+                    window.selectRecipeMode('short', true);
                 }
             });
         }
@@ -857,6 +992,8 @@
 
         // Urdu Qalam Progress Bar
         setupQalamProgressBar();
+        syncNavbarModeButtons(initialMode);
+        updateNavbarScrollState();
 
         // IntersectionObserver for step-by-step slides
         if (stepObserver) {
@@ -970,6 +1107,7 @@
         updateQalamProgress();
         syncMobileMenuTabs();
         syncCheckedIngredientStrikes();
+        updateNavbarScrollState();
         if (window.RecipeFloatingStage) {
             document.querySelectorAll('.floating-stage').forEach(stage => {
                 window.RecipeFloatingStage.layoutFloatingStage(stage, { activeOnly: Boolean(stage.querySelector('.floating-item.is-inactive')) });
@@ -979,6 +1117,7 @@
 
     window.addEventListener('scroll', () => {
         updateQalamProgress();
+        updateNavbarScrollState();
     }, { passive: true });
 
     // Main initialization on DOM load

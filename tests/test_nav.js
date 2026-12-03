@@ -476,6 +476,9 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     assert.ok(header.innerHTML.includes('← the kitchen'), 'Contains "← the kitchen" back link');
     assert.ok(header.innerHTML.includes('ammi’s yellow daal'), 'Contains recipe title link');
     assert.ok(header.innerHTML.includes('recipe-top-link active'), 'Recipe title link has recipe-top-link active classes');
+    assert.ok(header.innerHTML.includes('id="recipe-nav-mode-switch"'), 'Contains scroll-revealed recipe mode switcher');
+    assert.ok(header.innerHTML.includes('data-mode="short"') && header.innerHTML.includes('data-mode="long"'), 'Contains short and long mode buttons');
+    assert.ok(header.innerHTML.includes('tl;dr') && header.innerHTML.includes('the journey'), 'Renders mode labels from KITCHEN_CONFIG.recipeModes');
 
     // Verify idempotency: repeated calls for the same recipe must not overwrite innerHTML
     const originalHtml = header.innerHTML;

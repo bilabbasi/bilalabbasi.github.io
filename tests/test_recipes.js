@@ -15,9 +15,13 @@ const recipesDir = path.join(rootDir, 'kitchen', 'recipes');
 // 1. Verify recipe-engine.js uses semantic buttons for mode toggles & collapsible sections
 const engineJs = fs.readFileSync(path.join(recipesDir, 'recipe-engine.js'), 'utf8');
 assert.match(engineJs, /<button type="button" class="scroll-indicator/, 'Recipe mode toggles must be semantic <button> elements');
-assert.match(engineJs, /aria-pressed="\$\{!isStepMode\}"/, 'Mode toggles must expose aria-pressed state');
+assert.match(engineJs, /aria-pressed="false"/, 'Mode toggles must start neutral with aria-pressed="false"');
+assert.match(engineJs, /id="recipe-mode-caption"/, 'Cover mode indicators must include hover caption slot');
 assert.match(engineJs, /<button type="button" class="recipe-section-toggle" aria-expanded="true">/, 'Collapsible recipe headings must use semantic <button> with aria-expanded');
 assert.doesNotMatch(engineJs, /updateRecipeNavbarState/, 'Scroll handler must not rebuild recipe navbar on scroll');
+
+const configJs = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');
+assert.match(configJs, /recipeModes:\s*\{[\s\S]*short:\s*\{[\s\S]*label:[\s\S]*caption:[\s\S]*long:\s*\{[\s\S]*label:[\s\S]*caption:/, 'config.js must define KITCHEN_CONFIG.recipeModes with short and long labels/captions');
 
 // 2. Verify nav.js has no duplicate renderRecipeNavbar / setRecipeNavbarMode definitions
 const navJs = fs.readFileSync(path.join(rootDir, 'nav.js'), 'utf8');
