@@ -80,19 +80,87 @@
             return Promise.race([Promise.allSettled(tasks), timeout]);
         }
 
+        function startBackLabelReel() {
+            const backLink = document.getElementById('wip-back-link');
+            const track = document.getElementById('wip-back-reel-track');
+            if (!backLink || !track) return;
+
+            const enLabel = track.querySelector('.wip-back-label.is-en');
+            const urLabel = track.querySelector('.wip-back-label.is-ur');
+
+            function syncUnderlineMetrics(lang) {
+                const target = lang === 'ur' ? urLabel : enLabel;
+                if (target) {
+                    const widthPx = Math.ceil(target.getBoundingClientRect().width);
+                    if (widthPx > 0) {
+                        backLink.style.setProperty('--underline-w', `${widthPx}px`);
+                    }
+                }
+                // Urdu Nastaliq descenders sit lower than English Inter, so drop the stroke closer to the bottom edge
+                backLink.style.setProperty('--underline-y', lang === 'ur' ? '1px' : '7px');
+            }
+
+            syncUnderlineMetrics('en');
+
+            const rowHeight = 38;
+            if (new URLSearchParams(window.location.search).get('back') === 'ur') {
+                track.style.transition = 'none';
+                track.style.transform = `translate3d(0, ${-rowHeight}px, 0)`;
+                syncUnderlineMetrics('ur');
+                return;
+            }
+            if (reducedMotion) return;
+
+            let step = 0;
+
+            window.setInterval(() => {
+                if (document.hidden) return;
+                step += 1;
+                const activeLang = (step === 1) ? 'ur' : 'en';
+                syncUnderlineMetrics(activeLang);
+                track.style.transition = 'transform 620ms cubic-bezier(0.34, 1.45, 0.64, 1)';
+                track.style.transform = `translate3d(0, ${-step * rowHeight}px, 0)`;
+
+                if (step === 2) {
+                    window.setTimeout(() => {
+                        track.style.transition = 'none';
+                        track.style.transform = 'translate3d(0, 0, 0)';
+                        step = 0;
+                    }, 640);
+                }
+            }, 2600);
+        }
+
+        function revealBackLink(delayMs) {
+            const backLink = document.getElementById('wip-back-link');
+            if (!backLink) return;
+            if (window.location.protocol === 'file:') {
+                backLink.setAttribute('href', '../index.html');
+            }
+            if (!reducedMotion && delayMs > 0) {
+                backLink.style.transitionDelay = `${delayMs}ms`;
+            }
+            backLink.classList.add('is-visible');
+            startBackLabelReel();
+        }
+
         function revealVisibleItems() {
             if (hasScheduledReveal) return;
             hasScheduledReveal = true;
             const visible = shuffle(items.filter(it => it.el.style.display !== 'none'));
             decodeAllVisible(visible).then(() => {
                 requestAnimationFrame(() => {
+                    let maxDelayMs = 0;
                     visible.forEach((item, idx) => {
                         if (!reducedMotion) {
                             const wave = Math.floor(idx / itemsPerWave);
-                            item.el.style.transitionDelay = `${wave * waveStepMs}ms`;
+                            const delay = wave * waveStepMs;
+                            if (delay > maxDelayMs) maxDelayMs = delay;
+                            item.el.style.transitionDelay = `${delay}ms`;
                         }
                         item.el.classList.add('is-visible');
                     });
+                    revealBackLink(reducedMotion ? 0 : maxDelayMs + Math.round(fadeDurationMs * 0.35));
                 });
             });
         }
