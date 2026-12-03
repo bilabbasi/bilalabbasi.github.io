@@ -74,12 +74,12 @@
             position: absolute;
             object-fit: contain;
             opacity: 0;
-            transform: translate3d(0, 8px, 0) rotate(var(--scatter-rot, 0deg)) scale(calc(var(--scatter-scale, 1) * 0.92));
+            transform: translate3d(0, 6px, 0) rotate(var(--scatter-rot, 0deg)) scale(var(--scatter-scale, 1));
             user-select: none;
             pointer-events: none;
             transition:
-                opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-                transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+                opacity var(--scatter-fade-ms, 950ms) cubic-bezier(0.22, 1, 0.36, 1),
+                transform var(--scatter-transform-ms, 980ms) cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .scatter-img.is-visible {
@@ -265,6 +265,15 @@
 
             .wip-status-ur {
                 font-size: 1.2em !important;
+            }
+
+            .scatter-img {
+                transform: rotate(var(--scatter-rot, 0deg)) scale(var(--scatter-scale, 1));
+                transition: opacity var(--scatter-fade-ms, 950ms) cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            .scatter-img.is-visible {
+                transform: rotate(var(--scatter-rot, 0deg)) scale(var(--scatter-scale, 1));
             }
 
             .footer {

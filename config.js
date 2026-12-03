@@ -214,6 +214,18 @@ const KITCHEN_CONFIG = {
     },
 
     // -------------------------------------------------------------------------
+    // SCATTERED INGREDIENT HALO TIMING (WIP /kitchen/ page)
+    // -------------------------------------------------------------------------
+    // Increase fadeDurationMs or waveStepMs (or lower itemsPerWave) to slow
+    // down how the ingredients populate around the centered text.
+    heroShowcase: {
+        fadeDurationMs: 1550,        // Fade-in duration (ms) for each ingredient
+        waveStepMs: 200,            // Delay (ms) between each wave of ingredients
+        itemsPerWave: 2,            // Number of ingredients revealed per wave (1 = one-by-one)
+        includeTools: true          // Include kitchen tools (karahi, tadka pan, kafgir, etc.)
+    },
+
+    // -------------------------------------------------------------------------
     // RECIPES LIST & MENU DIRECTORY
     // -------------------------------------------------------------------------
     // This list powers the recipe menu grid on the kitchen home page.

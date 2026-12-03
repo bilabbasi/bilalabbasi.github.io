@@ -44,46 +44,56 @@
         if (!stage || !card) return;
 
         const cfg = (typeof KITCHEN_CONFIG !== 'undefined' && KITCHEN_CONFIG.heroShowcase) || {};
+        const fadeDurationMs = cfg.fadeDurationMs ?? 950;
+        const waveStepMs = cfg.waveStepMs ?? 140;
+        const itemsPerWave = Math.max(1, cfg.itemsPerWave ?? 3);
         const includeTools = cfg.includeTools ?? true;
         const assets = shuffle(collectShowcaseAssets(includeTools));
         if (assets.length === 0) return;
+
+        stage.style.setProperty('--scatter-fade-ms', `${fadeDurationMs}ms`);
+        stage.style.setProperty('--scatter-transform-ms', `${Math.round(fadeDurationMs * 1.04)}ms`);
 
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const items = [];
         let hasScheduledReveal = false;
 
-        function scheduleItemReveal(item, delayMs) {
-            const img = item.el;
-            if (!reducedMotion) {
-                img.style.transitionDelay = `${delayMs}ms`;
-            }
-            const show = () => {
-                requestAnimationFrame(() => img.classList.add('is-visible'));
-            };
-            if (img.complete && img.naturalWidth > 0) {
-                if (typeof img.decode === 'function') {
-                    img.decode().then(show, show);
-                } else {
-                    show();
+        function decodeAllVisible(visible) {
+            const tasks = visible.map(item => {
+                const img = item.el;
+                if (img.complete && img.naturalWidth > 0) {
+                    return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
                 }
-            } else {
-                img.addEventListener('load', () => {
-                    if (typeof img.decode === 'function') {
-                        img.decode().then(show, show);
-                    } else {
-                        show();
-                    }
-                }, { once: true });
-                img.addEventListener('error', show, { once: true });
-            }
+                return new Promise(resolve => {
+                    const done = () => {
+                        if (typeof img.decode === 'function') {
+                            img.decode().then(resolve, resolve);
+                        } else {
+                            resolve();
+                        }
+                    };
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', resolve, { once: true });
+                });
+            });
+            const timeout = new Promise(resolve => window.setTimeout(resolve, 1000));
+            return Promise.race([Promise.allSettled(tasks), timeout]);
         }
 
         function revealVisibleItems() {
             if (hasScheduledReveal) return;
             hasScheduledReveal = true;
             const visible = shuffle(items.filter(it => it.el.style.display !== 'none'));
-            visible.forEach((item, idx) => {
-                scheduleItemReveal(item, Math.min(idx * 24, 540));
+            decodeAllVisible(visible).then(() => {
+                requestAnimationFrame(() => {
+                    visible.forEach((item, idx) => {
+                        if (!reducedMotion) {
+                            const wave = Math.floor(idx / itemsPerWave);
+                            item.el.style.transitionDelay = `${wave * waveStepMs}ms`;
+                        }
+                        item.el.classList.add('is-visible');
+                    });
+                });
             });
         }
 
