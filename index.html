@@ -577,7 +577,8 @@
                 curtainDropDuration: 420,
                 curtainRetractDuration: 280,
                 enterDuration: 520,
-                enterScale: 0.96
+                enterScale: 0.96,
+                mobileDurationScale: 1.2
             }, (config && config.portalTransition) || {});
 
             // Allow optional ?mode=handoff|curtain|zoom query param for quick A/B previewing
@@ -586,22 +587,46 @@
                 ? previewMode
                 : (portalCfg.mode || "zoom");
 
-            document.documentElement.style.setProperty("--portal-isolate-duration", `${portalCfg.isolateDuration}ms`);
-            document.documentElement.style.setProperty("--portal-glide-duration", `${portalCfg.centerGlideDuration}ms`);
-            document.documentElement.style.setProperty("--portal-expand-duration", `${portalCfg.expandDuration}ms`);
-            document.documentElement.style.setProperty("--portal-expand-scale", String(portalCfg.expandScale));
-            document.documentElement.style.setProperty("--portal-expand-easing", portalCfg.expandEasing);
-            document.documentElement.style.setProperty("--portal-handoff-fade-duration", `${portalCfg.handoffFadeDuration}ms`);
-            document.documentElement.style.setProperty("--portal-curtain-drop-duration", `${portalCfg.curtainDropDuration}ms`);
-            document.documentElement.style.setProperty("--portal-curtain-retract-duration", `${portalCfg.curtainRetractDuration}ms`);
+            function getScaledPortalTimings() {
+                const isMobile = window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
+                const scale = (isMobile && typeof portalCfg.mobileDurationScale === "number" && portalCfg.mobileDurationScale > 0)
+                    ? portalCfg.mobileDurationScale
+                    : 1;
+                const s = (ms) => Math.round(ms * scale);
+                return {
+                    lockRollDuration: s(portalCfg.lockRollDuration),
+                    lockHold: s(portalCfg.lockHold),
+                    isolateDuration: s(portalCfg.isolateDuration),
+                    centerGlideDuration: s(portalCfg.centerGlideDuration),
+                    isolateHold: s(portalCfg.isolateHold),
+                    expandDuration: s(portalCfg.expandDuration),
+                    handoffFadeDuration: s(portalCfg.handoffFadeDuration),
+                    curtainDropDuration: s(portalCfg.curtainDropDuration),
+                    curtainRetractDuration: s(portalCfg.curtainRetractDuration),
+                    enterDuration: s(portalCfg.enterDuration)
+                };
+            }
 
-            function navigateWithPortalHandoff(targetKey, targetHref, mode) {
+            function syncPortalCssVars(timings) {
+                document.documentElement.style.setProperty("--portal-isolate-duration", `${timings.isolateDuration}ms`);
+                document.documentElement.style.setProperty("--portal-glide-duration", `${timings.centerGlideDuration}ms`);
+                document.documentElement.style.setProperty("--portal-expand-duration", `${timings.expandDuration}ms`);
+                document.documentElement.style.setProperty("--portal-expand-scale", String(portalCfg.expandScale));
+                document.documentElement.style.setProperty("--portal-expand-easing", portalCfg.expandEasing);
+                document.documentElement.style.setProperty("--portal-handoff-fade-duration", `${timings.handoffFadeDuration}ms`);
+                document.documentElement.style.setProperty("--portal-curtain-drop-duration", `${timings.curtainDropDuration}ms`);
+                document.documentElement.style.setProperty("--portal-curtain-retract-duration", `${timings.curtainRetractDuration}ms`);
+            }
+
+            syncPortalCssVars(getScaledPortalTimings());
+
+            function navigateWithPortalHandoff(targetKey, targetHref, mode, enterDuration) {
                 try {
                     sessionStorage.setItem("gateway-portal-enter", JSON.stringify({
                         target: targetKey,
                         mode,
                         ts: Date.now(),
-                        enterDuration: portalCfg.enterDuration,
+                        enterDuration: typeof enterDuration === "number" ? enterDuration : portalCfg.enterDuration,
                         enterScale: portalCfg.enterScale
                     }));
                 } catch (_) {}
@@ -631,6 +656,9 @@
                     return;
                 }
 
+                const t = getScaledPortalTimings();
+                syncPortalCssVars(t);
+
                 const matchedItem = items.find(it => it.target === targetKey);
                 const itemId = matchedItem
                     ? matchedItem.id
@@ -655,7 +683,7 @@
                     portal.className = "gateway-portal";
                     portal.setAttribute("aria-hidden", "true");
 
-                    const settleDelayMs = Math.max(portalCfg.isolateDuration, portalCfg.centerGlideDuration) + portalCfg.isolateHold;
+                    const settleDelayMs = Math.max(t.isolateDuration, t.centerGlideDuration) + t.isolateHold;
 
                     if (activePortalMode === "handoff") {
                         // Mode 1: Spatial Handoff — glide isolated phrase directly to the hero subtitle anchor
@@ -698,8 +726,8 @@
                         }, settleDelayMs);
 
                         scheduleNavTimer(() => {
-                            navigateWithPortalHandoff(targetKey, targetHref, "handoff");
-                        }, settleDelayMs + portalCfg.handoffFadeDuration);
+                            navigateWithPortalHandoff(targetKey, targetHref, "handoff", t.enterDuration);
+                        }, settleDelayMs + t.handoffFadeDuration);
                         return;
                     }
 
@@ -767,15 +795,15 @@
                             phrase.style.transform = `translate3d(-50%, ${dropTop.toFixed(2)}px, 0)`;
                         }, settleDelayMs);
 
-                        const retractStartMs = settleDelayMs + Math.round(portalCfg.curtainDropDuration * 0.72);
+                        const retractStartMs = settleDelayMs + Math.round(t.curtainDropDuration * 0.72);
                         scheduleNavTimer(() => {
                             portal.classList.add("is-curtain-retracting");
                             line.style.transform = `translate3d(0, ${horizonY.toFixed(2)}px, 0) scaleX(0)`;
                         }, retractStartMs);
 
                         scheduleNavTimer(() => {
-                            navigateWithPortalHandoff(targetKey, targetHref, "curtain");
-                        }, retractStartMs + portalCfg.curtainRetractDuration);
+                            navigateWithPortalHandoff(targetKey, targetHref, "curtain", t.enterDuration);
+                        }, retractStartMs + t.curtainRetractDuration);
                         return;
                     }
 
@@ -816,14 +844,14 @@
 
                     // Hand off to destination page right as the phrase dissolves to pure canvas
                     scheduleNavTimer(() => {
-                        navigateWithPortalHandoff(targetKey, targetHref, "zoom");
-                    }, settleDelayMs + portalCfg.expandDuration);
+                        navigateWithPortalHandoff(targetKey, targetHref, "zoom", t.enterDuration);
+                    }, settleDelayMs + t.expandDuration);
                 };
 
                 // Lock target phrase cleanly before isolating (fast if already centered, brisk roll if not)
                 setReelState(targetKey, () => {
-                    scheduleNavTimer(startTransition, portalCfg.lockHold);
-                }, portalCfg.lockRollDuration);
+                    scheduleNavTimer(startTransition, t.lockHold);
+                }, t.lockRollDuration);
             }
 
             const linkDelegateRoot = navContainer || linksContainer;
