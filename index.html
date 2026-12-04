@@ -297,7 +297,7 @@
                 animRafId = requestAnimationFrame(step);
             }
 
-            function setReelState(newState) {
+            function setReelState(newState, onComplete = null, durationOverride = null) {
                 if (!newState || newState === "idle") {
                     newState = "resting";
                 }
@@ -317,9 +317,23 @@
 
                 if (newState === "office" || newState === "kitchen") {
                     const targetT = getTargetOffset(newState);
-                    animateTo(targetT, 560, null, true, true);
+                    const H = getItemHeight();
+                    const C = N * H;
+                    const delta = C > 0
+                        ? ((targetT - currentT) % C + C * 1.5) % C - 0.5 * C
+                        : 0;
+                    if (Math.abs(delta) < 1.5) {
+                        cancelAnimation();
+                        cancelMomentum();
+                        currentT = targetT;
+                        renderTrack();
+                        if (onComplete) onComplete();
+                    } else {
+                        animateTo(targetT, durationOverride || 560, onComplete, true, true);
+                    }
                 } else {
                     renderTrack();
+                    if (onComplete) onComplete();
                 }
             }
 
@@ -493,12 +507,307 @@
 
             // Wire click listeners: provide choreographed transition (revolver roll -> hold highlight -> smooth exit fade -> navigation)
             let isNavigating = false;
+            let navTimers = [];
             // Total time before changing pages (default 900ms). Can also be set via config.navigationDelay in config.js
             const NAVIGATION_DELAY_MS = (config.navigationDelay && typeof config.navigationDelay === "number")
                 ? config.navigationDelay
                 : 900;
             // Begins exit fade 350ms before navigation so the title stays highlighted on screen for the hold duration
             const EXIT_FADE_DELAY_MS = Math.max(200, NAVIGATION_DELAY_MS - 350);
+
+            function scheduleNavTimer(fn, ms) {
+                const id = setTimeout(fn, ms);
+                navTimers.push(id);
+                return id;
+            }
+
+            function clearNavTimers() {
+                navTimers.forEach(clearTimeout);
+                navTimers = [];
+            }
+
+            function findCenteredReelItem(itemId) {
+                if (!trackEl || !reelEl) return null;
+                const reelRect = reelEl.getBoundingClientRect();
+                const reelCenterY = reelRect.top + reelRect.height / 2;
+                const candidates = trackEl.querySelectorAll(`.reel-item[data-item-id="${itemId}"]`);
+                let best = null;
+                let bestDist = Infinity;
+                candidates.forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    const dist = Math.abs((r.top + r.height / 2) - reelCenterY);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        best = el;
+                    }
+                });
+                return best;
+            }
+
+            const portalCfg = Object.assign({
+                enabled: true,
+                mode: "handoff",
+                targets: ["office"],
+                lockRollDuration: 380,
+                lockHold: 80,
+                isolateDuration: 280,
+                centerGlideDuration: 620,
+                isolateHold: 40,
+                expandDuration: 860,
+                expandScale: 3.4,
+                expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
+                handoffFadeDuration: 260,
+                curtainDropDuration: 420,
+                curtainRetractDuration: 280,
+                enterDuration: 520,
+                enterScale: 0.96
+            }, (config && config.portalTransition) || {});
+
+            // Allow optional ?mode=handoff|curtain|zoom query param for quick A/B previewing
+            const previewMode = urlParams.get("mode");
+            const activePortalMode = (previewMode === "zoom" || previewMode === "handoff" || previewMode === "curtain")
+                ? previewMode
+                : (portalCfg.mode || "zoom");
+
+            document.documentElement.style.setProperty("--portal-isolate-duration", `${portalCfg.isolateDuration}ms`);
+            document.documentElement.style.setProperty("--portal-glide-duration", `${portalCfg.centerGlideDuration}ms`);
+            document.documentElement.style.setProperty("--portal-expand-duration", `${portalCfg.expandDuration}ms`);
+            document.documentElement.style.setProperty("--portal-expand-scale", String(portalCfg.expandScale));
+            document.documentElement.style.setProperty("--portal-expand-easing", portalCfg.expandEasing);
+            document.documentElement.style.setProperty("--portal-handoff-fade-duration", `${portalCfg.handoffFadeDuration}ms`);
+            document.documentElement.style.setProperty("--portal-curtain-drop-duration", `${portalCfg.curtainDropDuration}ms`);
+            document.documentElement.style.setProperty("--portal-curtain-retract-duration", `${portalCfg.curtainRetractDuration}ms`);
+
+            function navigateWithPortalHandoff(targetKey, targetHref, mode) {
+                try {
+                    sessionStorage.setItem("gateway-portal-enter", JSON.stringify({
+                        target: targetKey,
+                        mode,
+                        ts: Date.now(),
+                        enterDuration: portalCfg.enterDuration,
+                        enterScale: portalCfg.enterScale
+                    }));
+                } catch (_) {}
+                window.location.href = targetHref;
+            }
+
+            function getOfficeSubtitleAnchor(currentFontPx) {
+                const vw = window.innerWidth;
+                const wrapperLeft = Math.max(0, (vw - 1440) / 2);
+                if (vw > 1024) {
+                    const subPx = Math.min(44, Math.max(34.4, vw * 0.0305));
+                    return { x: wrapperLeft + 80, y: 242, scale: subPx / currentFontPx };
+                }
+                if (vw > 900) {
+                    return { x: 40, y: 227, scale: 35.2 / currentFontPx };
+                }
+                if (vw > 480) {
+                    return { x: 20, y: 127, scale: 35.2 / currentFontPx };
+                }
+                return { x: 18, y: 102, scale: 28.8 / currentFontPx };
+            }
+
+            function runPortalExpandTransition(targetKey, targetHref) {
+                stopAutoplay();
+                if (prefersReducedMotion) {
+                    window.location.href = targetHref;
+                    return;
+                }
+
+                const matchedItem = items.find(it => it.target === targetKey);
+                const itemId = matchedItem
+                    ? matchedItem.id
+                    : (targetKey === "kitchen" ? "cook" : targetKey === "runner" ? "runner" : "scientist");
+                const phraseColor = (matchedItem && matchedItem.color)
+                    || (targetKey === "kitchen" ? kitchenColor : officeColor);
+
+                const startTransition = () => {
+                    const activeItem = findCenteredReelItem(itemId);
+                    const card = document.querySelector(".gateway-card");
+                    const footer = document.querySelector(".gateway-footer");
+
+                    if (!activeItem || !reelEl) {
+                        window.location.href = targetHref;
+                        return;
+                    }
+
+                    const rect = activeItem.getBoundingClientRect();
+                    const styles = window.getComputedStyle(activeItem);
+
+                    const portal = document.createElement("div");
+                    portal.className = "gateway-portal";
+                    portal.setAttribute("aria-hidden", "true");
+
+                    const settleDelayMs = Math.max(portalCfg.isolateDuration, portalCfg.centerGlideDuration) + portalCfg.isolateHold;
+
+                    if (activePortalMode === "handoff") {
+                        // Mode 1: Spatial Handoff — glide isolated phrase directly to the hero subtitle anchor
+                        const phrase = document.createElement("span");
+                        phrase.className = "gateway-handoff-phrase";
+                        phrase.textContent = activeItem.textContent;
+                        phrase.style.fontFamily = styles.fontFamily;
+                        phrase.style.fontSize = styles.fontSize;
+                        phrase.style.fontWeight = styles.fontWeight;
+                        phrase.style.letterSpacing = styles.letterSpacing;
+                        phrase.style.lineHeight = "1.2";
+                        phrase.style.color = phraseColor;
+
+                        portal.appendChild(phrase);
+                        document.body.appendChild(portal);
+
+                        const pW = phrase.offsetWidth;
+                        const pH = phrase.offsetHeight;
+                        const startX = (rect.left + rect.width / 2) - (pW / 2);
+                        const startY = (rect.top + rect.height / 2) - (pH / 2);
+                        const currentFontPx = parseFloat(styles.fontSize) || 56;
+                        const anchor = getOfficeSubtitleAnchor(currentFontPx);
+
+                        phrase.style.transition = "none";
+                        phrase.style.transform = `translate3d(${startX.toFixed(2)}px, ${startY.toFixed(2)}px, 0) scale(1)`;
+                        void phrase.offsetWidth;
+                        phrase.style.transition = "";
+
+                        reelEl.style.visibility = "hidden";
+                        if (card) card.classList.add("is-isolating");
+                        if (footer) footer.classList.add("is-exiting");
+
+                        requestAnimationFrame(() => {
+                            phrase.style.transform = `translate3d(${anchor.x.toFixed(2)}px, ${anchor.y.toFixed(2)}px, 0) scale(${anchor.scale.toFixed(4)})`;
+                            phrase.style.color = "var(--text-subtitle, #4b5563)";
+                        });
+
+                        scheduleNavTimer(() => {
+                            portal.classList.add("is-handoff-fading");
+                        }, settleDelayMs);
+
+                        scheduleNavTimer(() => {
+                            navigateWithPortalHandoff(targetKey, targetHref, "handoff");
+                        }, settleDelayMs + portalCfg.handoffFadeDuration);
+                        return;
+                    }
+
+                    if (activePortalMode === "curtain") {
+                        // Mode 2: Hairline Curtain — promote the existing .gateway-divider-line seamlessly
+                        const dividerEl = document.querySelector(".gateway-divider-line");
+                        const dividerRect = dividerEl ? dividerEl.getBoundingClientRect() : null;
+
+                        const mask = document.createElement("div");
+                        mask.className = "gateway-curtain-mask";
+
+                        const phrase = document.createElement("span");
+                        phrase.className = "gateway-curtain-phrase";
+                        phrase.textContent = activeItem.textContent;
+                        phrase.style.fontFamily = styles.fontFamily;
+                        phrase.style.fontSize = styles.fontSize;
+                        phrase.style.fontWeight = styles.fontWeight;
+                        phrase.style.letterSpacing = styles.letterSpacing;
+                        phrase.style.lineHeight = "1.2";
+                        phrase.style.color = phraseColor;
+
+                        const line = document.createElement("div");
+                        line.className = "gateway-curtain-line";
+
+                        mask.appendChild(phrase);
+                        portal.appendChild(mask);
+                        portal.appendChild(line);
+                        document.body.appendChild(portal);
+
+                        const phraseH = phrase.offsetHeight || rect.height;
+                        const startPhraseTop = (rect.top + rect.height / 2) - (phraseH / 2);
+                        const settledPhraseTop = (window.innerHeight / 2) - (phraseH / 2);
+                        const horizonY = Math.round(settledPhraseTop + phraseH + 12);
+                        const startLineY = dividerRect ? dividerRect.top : horizonY;
+                        const startLineWidth = dividerRect ? dividerRect.width : 44;
+                        const initialScaleX = Math.min(1, startLineWidth / Math.max(1, window.innerWidth));
+
+                        mask.style.height = `${horizonY}px`;
+
+                        phrase.style.transition = "none";
+                        phrase.style.transform = `translate3d(-50%, ${startPhraseTop.toFixed(2)}px, 0)`;
+
+                        line.style.transition = "none";
+                        line.style.transform = `translate3d(0, ${startLineY.toFixed(2)}px, 0) scaleX(${initialScaleX.toFixed(4)})`;
+
+                        void line.offsetWidth;
+                        phrase.style.transition = "";
+                        line.style.transition = "";
+
+                        // Hide original reel and divider on the exact same frame so there is only ever one line
+                        reelEl.style.visibility = "hidden";
+                        if (dividerEl) dividerEl.style.visibility = "hidden";
+                        if (card) card.classList.add("is-isolating");
+                        if (footer) footer.classList.add("is-exiting");
+
+                        requestAnimationFrame(() => {
+                            phrase.style.transform = `translate3d(-50%, ${settledPhraseTop.toFixed(2)}px, 0)`;
+                            line.style.transform = `translate3d(0, ${horizonY.toFixed(2)}px, 0) scaleX(1)`;
+                            line.style.backgroundColor = "rgba(30, 41, 59, 0.22)";
+                        });
+
+                        scheduleNavTimer(() => {
+                            portal.classList.add("is-curtain-dropping");
+                            const dropTop = horizonY + 12;
+                            phrase.style.transform = `translate3d(-50%, ${dropTop.toFixed(2)}px, 0)`;
+                        }, settleDelayMs);
+
+                        const retractStartMs = settleDelayMs + Math.round(portalCfg.curtainDropDuration * 0.72);
+                        scheduleNavTimer(() => {
+                            portal.classList.add("is-curtain-retracting");
+                            line.style.transform = `translate3d(0, ${horizonY.toFixed(2)}px, 0) scaleX(0)`;
+                        }, retractStartMs);
+
+                        scheduleNavTimer(() => {
+                            navigateWithPortalHandoff(targetKey, targetHref, "curtain");
+                        }, retractStartMs + portalCfg.curtainRetractDuration);
+                        return;
+                    }
+
+                    // Default Mode ("zoom"): Isolate at center, then expand outward & dissolve
+                    const phrase = document.createElement("span");
+                    phrase.className = "gateway-portal-phrase";
+                    phrase.textContent = activeItem.textContent;
+                    const dx = (rect.left + rect.width / 2) - (window.innerWidth / 2);
+                    const dy = (rect.top + rect.height / 2) - (window.innerHeight / 2);
+                    phrase.style.transform = `translate3d(calc(-50% + ${dx.toFixed(2)}px), calc(-50% + ${dy.toFixed(2)}px), 0) scale(1)`;
+                    phrase.style.fontFamily = styles.fontFamily;
+                    phrase.style.fontSize = styles.fontSize;
+                    phrase.style.fontWeight = styles.fontWeight;
+                    phrase.style.letterSpacing = styles.letterSpacing;
+                    phrase.style.lineHeight = styles.lineHeight;
+                    phrase.style.color = phraseColor;
+
+                    portal.appendChild(phrase);
+                    document.body.appendChild(portal);
+
+                    // Commit the starting offset before transitioning to viewport center
+                    void phrase.offsetWidth;
+
+                    // Swap the in-flow reel phrase cleanly for the isolated fixed phrase
+                    reelEl.style.visibility = "hidden";
+                    if (card) card.classList.add("is-isolating");
+                    if (footer) footer.classList.add("is-exiting");
+
+                    // Glide smoothly to exact viewport center over centerGlideDuration
+                    requestAnimationFrame(() => {
+                        phrase.style.transform = "translate3d(-50%, -50%, 0) scale(1)";
+                    });
+
+                    // Hold briefly in isolation, then expand cleanly into the next page
+                    scheduleNavTimer(() => {
+                        portal.classList.add("is-expanding");
+                    }, settleDelayMs);
+
+                    // Hand off to destination page right as the phrase dissolves to pure canvas
+                    scheduleNavTimer(() => {
+                        navigateWithPortalHandoff(targetKey, targetHref, "zoom");
+                    }, settleDelayMs + portalCfg.expandDuration);
+                };
+
+                // Lock target phrase cleanly before isolating (fast if already centered, brisk roll if not)
+                setReelState(targetKey, () => {
+                    scheduleNavTimer(startTransition, portalCfg.lockHold);
+                }, portalCfg.lockRollDuration);
+            }
 
             if (linksContainer) {
                 linksContainer.addEventListener("click", (event) => {
@@ -517,23 +826,28 @@
                     const targetKey = link.getAttribute("data-reel") || link.getAttribute("data-door");
                     const targetHref = link.getAttribute("href");
 
-                    // 1. Immediately trigger the revolver to the target state
-                    setReelState(targetKey);
-
-                    // 2. Add active class for immediate tactile feedback
+                    // Add active class for immediate tactile feedback
                     document.querySelectorAll(".gateway-link").forEach(l => l.classList.remove("is-selected"));
                     link.classList.add("is-selected");
 
-                    // 3. Initiate graceful exit dissolve once the descriptor locks into position
-                    setTimeout(() => {
+                    if (portalCfg.enabled && Array.isArray(portalCfg.targets) && portalCfg.targets.includes(targetKey)) {
+                        runPortalExpandTransition(targetKey, targetHref);
+                        return;
+                    }
+
+                    // 1. Immediately trigger the revolver to the target state
+                    setReelState(targetKey);
+
+                    // 2. Initiate graceful exit dissolve once the descriptor locks into position
+                    scheduleNavTimer(() => {
                         const card = document.querySelector(".gateway-card");
                         const footer = document.querySelector(".gateway-footer");
                         if (card) card.classList.add("is-exiting");
                         if (footer) footer.classList.add("is-exiting");
                     }, EXIT_FADE_DELAY_MS);
 
-                    // 4. Navigate as exit transition completes
-                    setTimeout(() => {
+                    // 3. Navigate as exit transition completes
+                    scheduleNavTimer(() => {
                         window.location.href = targetHref;
                     }, NAVIGATION_DELAY_MS);
                 });
@@ -587,13 +901,22 @@
 
             function resetGatewayState() {
                 isNavigating = false;
+                clearNavTimers();
+                document.querySelectorAll(".gateway-portal").forEach(el => el.remove());
+                if (reelEl) reelEl.style.visibility = "";
+                const dividerEl = document.querySelector(".gateway-divider-line");
+                if (dividerEl) dividerEl.style.visibility = "";
                 const card = document.querySelector(".gateway-card");
                 const footer = document.querySelector(".gateway-footer");
-                if (card) card.classList.remove("is-exiting");
+                if (card) {
+                    card.classList.remove("is-exiting");
+                    card.classList.remove("is-isolating");
+                }
                 if (footer) footer.classList.remove("is-exiting");
                 document.querySelectorAll(".gateway-link").forEach(l => l.classList.remove("is-selected"));
                 if (!previewState && !previewItem) {
                     setReelState("resting");
+                    startAutoplay();
                 }
             }
 
