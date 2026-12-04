@@ -55,15 +55,15 @@ const GATEWAY_CONFIG = {
         // - color: hex color used when this item is active/locked
         // - atmospheric: true = easter egg descriptor (renders in dark charcoal #1e293b when centered)
         items: [
-            { id: "runner", label: "the runner", target: "runner", color: "#15803d" },
-            { id: "cook", label: "the cook", target: "kitchen", color: "#b83b14" },
             { id: "scientist", label: "the scientist", target: "office", color: "#3d68a8" },
             { id: "reader", label: "the reader", atmospheric: true },
             { id: "son", label: "the son", atmospheric: true },
             { id: "husband", label: "the husband", atmospheric: true },
+            { id: "cook", label: "the cook", target: "kitchen", color: "#b83b14" },
             { id: "cyclist", label: "the cyclist", atmospheric: true },
             { id: "gamer", label: "the gamer", atmospheric: true },
             { id: "friend", label: "the friend", atmospheric: true },
+            { id: "runner", label: "the runner", target: "runner", color: "#15803d" },
             { id: "brother", label: "the brother", atmospheric: true },
             { id: "foodie", label: "the foodie", atmospheric: true }
         ],
@@ -84,6 +84,26 @@ const GATEWAY_CONFIG = {
     // How long (in milliseconds) the highlighted title stays on screen before transitioning pages.
     // e.g. 900 = balanced hold; 1400 = longer hold so visitors clearly read the title; 500 = fast
     navigationDelay: 1100,
+
+    // Isolate-and-expand portal transition (set enabled: false to fall back to the original fade)
+    portalTransition: {
+        enabled: true,                 // Master on/off switch (false = original fade transition)
+        mode: "curtain",               // "handoff" (#1 Spatial Handoff) | "curtain" (#2 Hairline Curtain) | "zoom" (original expand)
+        targets: ["office", "kitchen"], // Link targets using the transition
+        lockRollDuration: 380,         // ms: reel roll speed if the clicked phrase isn't centered yet
+        lockHold: 80,                  // ms: brief beat after locking before surrounding elements fade
+        isolateDuration: 280,          // ms: fade-out duration for surrounding gateway elements
+        centerGlideDuration: 620,      // ms: glide duration for the isolated phrase (center in zoom/curtain, hero anchor in handoff)
+        isolateHold: 40,               // ms: poise pause after gliding before the exit beat
+        expandDuration: 860,           // ms: zoom-out dissolve duration (zoom mode) / drop+retract duration (curtain mode)
+        expandScale: 3.4,              // final scale multiplier of the expanding phrase (zoom mode)
+        expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
+        handoffFadeDuration: 260,      // ms: final dissolve duration once phrase settles at hero anchor (handoff mode)
+        curtainDropDuration: 420,      // ms: phrase tuck-behind-hairline duration (curtain mode)
+        curtainRetractDuration: 280,   // ms: hairline retract duration after phrase tucks away (curtain mode)
+        enterDuration: 520,            // ms: destination page arrival duration
+        enterScale: 0.96               // destination page starting scale before settling to 1 (zoom mode)
+    },
 
     // Backward compatibility for existing door references
     door: {
