@@ -92,7 +92,8 @@ const GATEWAY_CONFIG = {
         curtainDropDuration: 420,      // ms: phrase tuck-behind-hairline duration (curtain mode)
         curtainRetractDuration: 280,   // ms: hairline retract duration after phrase tucks away (curtain mode)
         enterDuration: 520,            // ms: destination page arrival duration
-        enterScale: 0.96               // destination page starting scale before settling to 1 (zoom mode)
+        enterScale: 0.96,              // destination page starting scale before settling to 1 (zoom mode)
+        mobileDurationScale: 1.2       // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
     }
 };
 
