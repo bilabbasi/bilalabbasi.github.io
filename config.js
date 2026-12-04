@@ -89,7 +89,7 @@ const GATEWAY_CONFIG = {
     portalTransition: {
         enabled: true,                 // Master on/off switch (false = original fade transition)
         mode: "curtain",               // "handoff" (#1 Spatial Handoff) | "curtain" (#2 Hairline Curtain) | "zoom" (original expand)
-        targets: ["office", "kitchen"], // Link targets using the transition
+        targets: ["office", "kitchen", "runner"], // Link targets using the transition
         lockRollDuration: 380,         // ms: reel roll speed if the clicked phrase isn't centered yet
         lockHold: 80,                  // ms: brief beat after locking before surrounding elements fade
         isolateDuration: 280,          // ms: fade-out duration for surrounding gateway elements
