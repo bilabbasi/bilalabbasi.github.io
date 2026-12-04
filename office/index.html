@@ -20,6 +20,31 @@
     <!-- Stylesheet: Controls how the website looks (colors, fonts, sizes) -->
     <link rel="stylesheet" href="../index.css">
 
+    <!-- Match incoming gateway transition before first paint -->
+    <script>
+        try {
+            const raw = sessionStorage.getItem("gateway-portal-enter");
+            if (raw) {
+                sessionStorage.removeItem("gateway-portal-enter");
+                const payload = JSON.parse(raw);
+                if (payload && payload.target === "office" && (Date.now() - payload.ts) < 3000) {
+                    if (typeof payload.enterDuration === "number") {
+                        document.documentElement.style.setProperty("--portal-enter-duration", `${payload.enterDuration}ms`);
+                    }
+                    if (typeof payload.enterScale === "number") {
+                        document.documentElement.style.setProperty("--portal-enter-scale", String(payload.enterScale));
+                    }
+                    const modeClass = payload.mode === "handoff"
+                        ? "portal-enter-handoff"
+                        : payload.mode === "curtain"
+                            ? "portal-enter-curtain"
+                            : "portal-enter";
+                    document.documentElement.classList.add(modeClass);
+                }
+            }
+        } catch (_) {}
+    </script>
+
     <!-- Markdown Parser Library: Vendored locally -->
     <script src="../assets/marked.min.js"></script>
 

@@ -21,6 +21,31 @@
     <link rel="stylesheet" href="../index.css">
     <link rel="stylesheet" href="../kitchen.css">
 
+    <!-- Match incoming gateway transition before first paint -->
+    <script>
+        try {
+            const raw = sessionStorage.getItem("gateway-portal-enter");
+            if (raw) {
+                sessionStorage.removeItem("gateway-portal-enter");
+                const payload = JSON.parse(raw);
+                if (payload && payload.target === "kitchen" && (Date.now() - payload.ts) < 3000) {
+                    if (typeof payload.enterDuration === "number") {
+                        document.documentElement.style.setProperty("--portal-enter-duration", `${payload.enterDuration}ms`);
+                    }
+                    if (typeof payload.enterScale === "number") {
+                        document.documentElement.style.setProperty("--portal-enter-scale", String(payload.enterScale));
+                    }
+                    const modeClass = payload.mode === "handoff"
+                        ? "portal-enter-handoff"
+                        : payload.mode === "curtain"
+                            ? "portal-enter-curtain"
+                            : "portal-enter";
+                    document.documentElement.classList.add(modeClass);
+                }
+            }
+        } catch (_) {}
+    </script>
+
     <!-- Configuration Data: Shared config containing both office and kitchen bio contents -->
     <script src="../config.js"></script>
     <script src="../js/theme.js"></script>

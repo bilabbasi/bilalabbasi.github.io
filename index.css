@@ -132,6 +132,54 @@ body {
     }
 }
 
+.portal-enter .app-wrapper {
+    animation: portal-page-enter var(--portal-enter-duration, 520ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transform-origin: center 42%;
+}
+
+@keyframes portal-page-enter {
+    from {
+        opacity: 0;
+        transform: scale(var(--portal-enter-scale, 0.96));
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.portal-enter-handoff .app-wrapper {
+    animation: portal-handoff-enter var(--portal-enter-duration, 520ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes portal-handoff-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.portal-enter-curtain .app-wrapper {
+    animation: portal-curtain-enter var(--portal-enter-duration, 520ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes portal-curtain-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+        clip-path: inset(0 0 4% 0);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        clip-path: inset(0 0 0 0);
+    }
+}
+
 /* --- Navigation Bar (Top) --- */
 .navbar {
     display: flex;
@@ -366,6 +414,11 @@ body {
         transform: translateY(var(--gateway-y, -20px)) !important;
     }
 
+    .gateway-portal-phrase,
+    .gateway-handoff-phrase,
+    .gateway-curtain-stage,
+    .gateway-curtain-phrase,
+    .gateway-curtain-line,
     .nav-ink-stage,
     .nav-ink-core-path,
     .nav-indicator,

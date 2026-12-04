@@ -35,6 +35,140 @@
     pointer-events: none;
 }
 
+/* Isolate-and-expand transition state (configured via GATEWAY_CONFIG.portalTransition) */
+.gateway-static,
+.gateway-divider-line,
+.gateway-nav {
+    transition:
+        opacity var(--portal-isolate-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1),
+        transform var(--portal-isolate-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gateway-card.is-isolating {
+    pointer-events: none;
+}
+
+.gateway-card.is-isolating .gateway-static {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+.gateway-card.is-isolating .gateway-divider-line {
+    opacity: 0;
+    transform: scaleX(0.35);
+}
+
+.gateway-card.is-isolating .gateway-nav {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.gateway-portal {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.gateway-portal-phrase {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    margin: 0;
+    white-space: nowrap;
+    text-align: center;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transition: transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gateway-portal.is-expanding .gateway-portal-phrase {
+    animation: gateway-portal-expand var(--portal-expand-duration, 460ms) var(--portal-expand-easing, cubic-bezier(0.45, 0, 0.15, 1)) forwards;
+}
+
+@keyframes gateway-portal-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+    }
+    38% {
+        opacity: 0.9;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(var(--portal-expand-scale, 3.4));
+        opacity: 0;
+    }
+}
+
+/* Mode 1: Spatial Handoff (phrase glides to exact hero subtitle anchor) */
+.gateway-handoff-phrase {
+    position: fixed;
+    left: 0;
+    top: 0;
+    margin: 0;
+    white-space: nowrap;
+    transform-origin: left top;
+    will-change: transform, opacity, color;
+    transition:
+        transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
+        color var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity var(--portal-handoff-fade-duration, 260ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gateway-portal.is-handoff-fading .gateway-handoff-phrase {
+    opacity: 0;
+}
+
+/* Mode 2: Hairline Curtain (existing divider promotes to full-width hairline, phrase tucks behind it) */
+.gateway-curtain-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.gateway-curtain-phrase {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    margin: 0;
+    white-space: nowrap;
+    text-align: center;
+    will-change: transform;
+    transition: transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gateway-curtain-line {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    width: 100%;
+    height: 1px;
+    background-color: rgba(30, 41, 59, 0.16);
+    transform-origin: center center;
+    will-change: transform, opacity, background-color;
+    transition:
+        transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
+        background-color var(--portal-glide-duration, 620ms) ease,
+        opacity var(--portal-curtain-retract-duration, 280ms) ease;
+}
+
+.gateway-portal.is-curtain-dropping .gateway-curtain-phrase {
+    transition: transform var(--portal-curtain-drop-duration, 420ms) cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.gateway-portal.is-curtain-retracting .gateway-curtain-line {
+    transition:
+        transform var(--portal-curtain-retract-duration, 280ms) cubic-bezier(0.45, 0, 0.2, 1),
+        opacity var(--portal-curtain-retract-duration, 280ms) ease;
+    opacity: 0;
+}
+
 /* Title stack: Line 1 = "hi, i'm bilal,", Line 2 = horizontal revolving descriptor reel */
 .gateway-title {
     position: relative;
