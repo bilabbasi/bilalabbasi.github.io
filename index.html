@@ -549,8 +549,14 @@
                     }
                 });
 
-                linksContainer.addEventListener("mouseleave", () => {
+                linksContainer.addEventListener("mouseout", (event) => {
                     if (isNavigating) return;
+                    const fromLink = event.target.closest("a[data-reel], a[data-door]");
+                    if (!fromLink) return;
+                    const toLink = event.relatedTarget && event.relatedTarget.closest
+                        ? event.relatedTarget.closest("a[data-reel], a[data-door]")
+                        : null;
+                    if (toLink === fromLink || toLink) return;
                     isLinkHovered = false;
                     leaveTimer = setTimeout(() => {
                         setReelState("resting");

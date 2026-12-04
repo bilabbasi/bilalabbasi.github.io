@@ -173,25 +173,25 @@
             const isMobile = stageRect.width <= 768;
             const isSmallMobile = stageRect.width <= 480;
 
-            const baseSize = isSmallMobile ? 44 : (isMobile ? 52 : 74);
+            const baseSize = isSmallMobile ? 40 : (isMobile ? 46 : 62);
             const activeCount = assets.length;
 
             const stageCenterX = isMobile ? stageRect.width / 2 : (cardRect.left - stageRect.left) + cardRect.width / 2;
             const stageCenterY = (cardRect.top - stageRect.top) + cardRect.height / 2;
 
             // Full-width horizontal band around the centered text so images only appear above & below
-            const cardPadTop = isMobile ? 26 : 28;
-            const cardPadBottom = isMobile ? 38 : 42;
+            const cardPadTop = isMobile ? 22 : 24;
+            const cardPadBottom = isMobile ? 34 : 36;
             const bandTop = (cardRect.top - stageRect.top) - cardPadTop;
             const bandBottom = (cardRect.bottom - stageRect.top) + cardPadBottom;
 
             const cardHalfW = cardRect.width / 2;
             const cardHalfH = (bandBottom - bandTop) / 2;
 
-            // Concentrated outer boundary above & below the center text
-            const margin = isMobile ? 14 : 28;
-            const maxRx = Math.min(stageRect.width / 2 - margin - baseSize * 0.45, cardHalfW + (isMobile ? 110 : 180));
-            const maxRy = Math.min(stageRect.height / 2 - margin - baseSize * 0.45, cardHalfH + (isMobile ? 220 : 210));
+            // Concentrated outer boundary above & below the center text (compact cluster, not a wide line)
+            const margin = isMobile ? 12 : 24;
+            const maxRx = Math.min(stageRect.width / 2 - margin - baseSize * 0.55, cardHalfW + (isMobile ? 120 : 85));
+            const maxRy = Math.min(stageRect.height / 2 - margin - baseSize * 0.55, cardHalfH + (isMobile ? 225 : 235));
 
             const placed = [];
             const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -206,9 +206,7 @@
                     img.alt = '';
                     img.setAttribute('aria-hidden', 'true');
                     img.decoding = 'async';
-                    const rot = (Math.random() * 26 - 13).toFixed(1);
-                    const scale = (0.86 + Math.random() * 0.24).toFixed(2);
-                    img.style.setProperty('--scatter-rot', `${rot}deg`);
+                    const scale = (0.88 + Math.random() * 0.2).toFixed(2);
                     img.style.setProperty('--scatter-scale', scale);
                     stage.appendChild(img);
                     items.push({ el: img, scale: Number(scale), x: 0, y: 0 });
@@ -217,7 +215,7 @@
 
             // Place all items along an expanding golden-angle elliptical spiral starting near the text
             let spiralStep = 0;
-            const maxSteps = 2200;
+            const maxSteps = 3200;
 
             for (let i = 0; i < items.length; i++) {
                 const item = items[i];
@@ -229,18 +227,18 @@
 
                 const itemSize = baseSize * item.scale;
                 const half = itemSize * 0.5;
-                const minGap = isMobile ? 2 : 10;
+                const minGap = isMobile ? 3 : 8;
                 let found = null;
 
                 while (spiralStep < maxSteps) {
-                    const t = spiralStep / 220;
+                    const t = spiralStep / 260;
                     const theta = angleOffset + spiralStep * goldenAngle;
                     spiralStep++;
 
                     // Radial growth from just outside text edge toward maxRx/maxRy
-                    const rNorm = Math.min(1.04, 0.26 + Math.sqrt(t) * 0.42);
-                    const jitterX = (Math.random() - 0.5) * (isMobile ? 10 : 18);
-                    const jitterY = (Math.random() - 0.5) * (isMobile ? 10 : 18);
+                    const rNorm = Math.min(1.04, 0.24 + Math.sqrt(t) * 0.36);
+                    const jitterX = (Math.random() - 0.5) * (isMobile ? 8 : 22);
+                    const jitterY = (Math.random() - 0.5) * (isMobile ? 8 : 26);
 
                     const cx = stageCenterX + Math.cos(theta) * maxRx * rNorm + jitterX;
                     const cy = stageCenterY + Math.sin(theta) * maxRy * rNorm + jitterY;
@@ -261,14 +259,12 @@
                         continue;
                     }
 
-                    // Avoid overlapping already-placed ingredients
+                    // Strict non-overlapping AABB check against already-placed ingredients
                     let collides = false;
                     for (let p = 0; p < placed.length; p++) {
                         const other = placed[p];
-                        const dx = cx - other.cx;
-                        const dy = cy - other.cy;
-                        const minDist = (half + other.half) * (isMobile ? 0.78 : 0.84) + minGap;
-                        if (dx * dx + dy * dy < minDist * minDist) {
+                        const reqDist = half + other.half + minGap;
+                        if (Math.abs(cx - other.cx) < reqDist && Math.abs(cy - other.cy) < reqDist) {
                             collides = true;
                             break;
                         }
