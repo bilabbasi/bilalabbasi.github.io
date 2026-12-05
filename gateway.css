@@ -38,7 +38,8 @@
 /* Isolate-and-expand transition state (configured via GATEWAY_CONFIG.portalTransition) */
 .gateway-static,
 .gateway-divider-line,
-.gateway-nav {
+.gateway-nav,
+.gateway-links {
     transition:
         opacity var(--portal-isolate-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1),
         transform var(--portal-isolate-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1);
@@ -58,7 +59,8 @@
     transform: scaleX(0.35);
 }
 
-.gateway-card.is-isolating .gateway-nav {
+.gateway-card.is-isolating .gateway-nav,
+.gateway-card.is-isolating .gateway-links {
     opacity: 0;
     transform: translateY(8px);
 }

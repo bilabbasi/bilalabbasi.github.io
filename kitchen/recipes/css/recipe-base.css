@@ -414,7 +414,7 @@ body {
     pointer-events: none;
 }
 
-/* Individual layout selection indicator — starts neutral until hovered or chosen */
+/* Individual layout selection indicator — stays neutral until hovered or focused */
 .recipe-indicators .scroll-indicator {
     margin-top: 0;
     padding-top: 0;
@@ -442,37 +442,15 @@ body {
     animation: qalam-stroke-draw var(--ink-duration, 420ms) var(--ink-easing, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 
-/* Highlight style once the user selects a mode */
-.recipe-indicators .scroll-indicator.active {
-    opacity: 1;
-}
-
-.recipe-indicators .scroll-indicator.active .scroll-text {
-    color: var(--text-subtitle);
-    font-weight: 600;
-}
-
-.recipe-indicators .scroll-indicator.active .scroll-text::after {
-    transform: scaleX(1) scaleY(1);
-    opacity: 0.9;
-    background: linear-gradient(90deg, var(--link-color) 0%, var(--link-hover) 100%);
-    animation: qalam-stroke-draw var(--ink-duration, 420ms) var(--ink-easing, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
-}
-
 .recipe-indicators .scroll-indicator:active .scroll-text::after {
     transform: scaleX(1.02) scaleY(var(--ink-press-scale-y, 0.85));
 }
 
-/* Resting chevrons stay quiet until hovered/chosen, and yield softly to the hover caption */
+/* Resting chevrons stay quiet and yield softly to the hover caption */
 .recipe-indicators .scroll-indicator .scroll-arrow {
     animation: none;
     opacity: 0.65;
     transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, color var(--transition-smooth);
-}
-
-.recipe-indicators .scroll-indicator.active .scroll-arrow {
-    color: var(--text-subtitle);
-    opacity: 0.9;
 }
 
 .recipe-indicators.is-previewing .scroll-indicator .scroll-arrow {

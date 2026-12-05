@@ -1507,7 +1507,7 @@
                 e.stopPropagation();
                 const mode = btn.getAttribute("data-mode");
                 if (mode && typeof window !== "undefined" && typeof window.selectRecipeMode === "function") {
-                    window.selectRecipeMode(mode, true, true, true);
+                    window.selectRecipeMode(mode, true, true);
                 }
             });
         }

@@ -15,7 +15,7 @@ const recipesDir = path.join(rootDir, 'kitchen', 'recipes');
 // 1. Verify recipe-engine.js uses semantic buttons for mode toggles & collapsible sections
 const engineJs = fs.readFileSync(path.join(recipesDir, 'recipe-engine.js'), 'utf8');
 assert.match(engineJs, /<button type="button" class="scroll-indicator/, 'Recipe mode toggles must be semantic <button> elements');
-assert.match(engineJs, /aria-pressed="false"/, 'Mode toggles must start neutral with aria-pressed="false"');
+assert.doesNotMatch(engineJs, /indShort\.classList\.add\(['"]active['"]\)|indLong\.classList\.add\(['"]active['"]\)/, 'Cover mode triggers must remain neutral rather than persisting an active highlight');
 assert.match(engineJs, /id="recipe-mode-caption"/, 'Cover mode indicators must include hover caption slot');
 assert.match(engineJs, /<button type="button" class="recipe-section-toggle" aria-expanded="true">/, 'Collapsible recipe headings must use semantic <button> with aria-expanded');
 assert.doesNotMatch(engineJs, /updateRecipeNavbarState/, 'Scroll handler must not rebuild recipe navbar on scroll');

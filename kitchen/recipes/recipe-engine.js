@@ -104,17 +104,17 @@
                     </div>
                 </main>
 
-                <!-- Mode selectors pointing to the short/long recipe layouts below (both start neutral) -->
+                <!-- Mode selectors pointing to the short/long recipe layouts below (always neutral entry triggers) -->
                 <div class="recipe-indicators" id="recipe-indicators" role="group" aria-label="Recipe layout view">
                     <div class="recipe-indicators-row">
-                        <button type="button" class="scroll-indicator" id="indicator-short" data-mode="short" data-caption="${modes.short.caption}" aria-pressed="false" onclick="selectRecipeMode('short')">
+                        <button type="button" class="scroll-indicator" id="indicator-short" data-mode="short" data-caption="${modes.short.caption}" onclick="selectRecipeMode('short')">
                             <span class="scroll-text">${modes.short.label}</span>
                             <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <polyline points="6 9 12 15 18 9"></polyline>
                             </svg>
                         </button>
                         <span class="recipe-indicators-divider" aria-hidden="true">|</span>
-                        <button type="button" class="scroll-indicator" id="indicator-long" data-mode="long" data-caption="${modes.long.caption}" aria-pressed="false" onclick="selectRecipeMode('long')">
+                        <button type="button" class="scroll-indicator" id="indicator-long" data-mode="long" data-caption="${modes.long.caption}" onclick="selectRecipeMode('long')">
                             <span class="scroll-text">${modes.long.label}</span>
                             <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <polyline points="6 9 12 15 18 9"></polyline>
@@ -574,12 +574,10 @@
     }
 
     // View mode toggling ("short" = compact overview, "long" = guided walkthrough)
-    window.selectRecipeMode = function (mode, shouldScroll = true, highlightCover = true, instantSwap = false) {
+    window.selectRecipeMode = function (mode, shouldScroll = true, instantSwap = false) {
         const normalized = normalizeRecipeMode(mode);
         const sideBySideSection = document.getElementById('menu');
         const stepByStepSection = document.getElementById('step-by-step');
-        const indShort = document.getElementById('indicator-short');
-        const indLong = document.getElementById('indicator-long');
 
         if (!sideBySideSection || !stepByStepSection) return;
 
@@ -589,17 +587,6 @@
             // Reveal incoming section BEFORE hiding outgoing section so mobile WebKit never clamps scrollY back to 0
             sideBySideSection.style.display = 'block';
             stepByStepSection.style.display = 'none';
-
-            if (highlightCover) {
-                if (indShort) {
-                    indShort.classList.add('active');
-                    indShort.setAttribute('aria-pressed', 'true');
-                }
-                if (indLong) {
-                    indLong.classList.remove('active');
-                    indLong.setAttribute('aria-pressed', 'false');
-                }
-            }
 
             try {
                 if (window.location.hash === '#long' || window.location.hash === '#step-by-step') {
@@ -627,17 +614,6 @@
             const stepStage = document.querySelector('#sketch-layers .floating-stage');
             if (stepStage && window.RecipeFloatingStage) {
                 window.RecipeFloatingStage.layoutFloatingStage(stepStage, { activeOnly: Boolean(stepStage.querySelector('.floating-item.is-inactive')) });
-            }
-
-            if (highlightCover) {
-                if (indShort) {
-                    indShort.classList.remove('active');
-                    indShort.setAttribute('aria-pressed', 'false');
-                }
-                if (indLong) {
-                    indLong.classList.add('active');
-                    indLong.setAttribute('aria-pressed', 'true');
-                }
             }
 
             try {
@@ -841,7 +817,7 @@
         const initialMode = (hash === '#long' || hash === '#step-by-step') ? 'long' : 'short';
 
         if (initialMode === 'long') {
-            window.selectRecipeMode('long', false, false);
+            window.selectRecipeMode('long', false);
         }
 
         // Hover / keyboard focus captions underneath the cover mode buttons
