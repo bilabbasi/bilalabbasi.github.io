@@ -26,6 +26,10 @@ const configJs = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');
 assert(configJs.includes('GATEWAY_CONFIG'), 'config.js must export GATEWAY_CONFIG');
 assert(/id:\s*"scientist"[^}]*color:\s*"#[0-9a-fA-F]{6,8}"/.test(configJs), 'config.js scientist item must configure a hex color');
 assert(/id:\s*"cook"[^}]*color:\s*"#[0-9a-fA-F]{6,8}"/.test(configJs), 'config.js cook item must configure a hex color');
+assert(/curtainBounce:\s*\d+/.test(configJs), 'config.js portalTransition must configure curtainBounce');
+assert(/curtainBounceTilt:\s*-?\d+(\.\d+)?/.test(configJs), 'config.js portalTransition must configure curtainBounceTilt');
+assert(indexHtml.includes('portalCfg.curtainBounce'), 'index.html must read portalCfg.curtainBounce for curtain transition');
+assert(indexHtml.includes('portalCfg.curtainBounceTilt'), 'index.html must read portalCfg.curtainBounceTilt for asymmetric curtain bounce');
 
 // 3. Check gateway.css and index.css transition styles
 const indexCss = fs.readFileSync(path.join(rootDir, 'index.css'), 'utf8');
