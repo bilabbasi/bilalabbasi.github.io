@@ -30,6 +30,8 @@ assert(/curtainBounce:\s*\d+/.test(configJs), 'config.js portalTransition must c
 assert(/curtainBounceTilt:\s*-?\d+(\.\d+)?/.test(configJs), 'config.js portalTransition must configure curtainBounceTilt');
 assert(indexHtml.includes('portalCfg.curtainBounce'), 'index.html must read portalCfg.curtainBounce for curtain transition');
 assert(indexHtml.includes('portalCfg.curtainBounceTilt'), 'index.html must read portalCfg.curtainBounceTilt for asymmetric curtain bounce');
+assert(indexHtml.includes('assets/matter.min.js'), 'index.html must load vendored Matter.js');
+assert(fs.existsSync(path.join(rootDir, 'assets', 'matter.min.js')), 'assets/matter.min.js must exist locally for file:/// compatibility');
 
 // 3. Check gateway.css and index.css transition styles
 const indexCss = fs.readFileSync(path.join(rootDir, 'index.css'), 'utf8');

@@ -88,11 +88,15 @@ const GATEWAY_CONFIG = {
         lockHold: 80,                   // ms: pause after locking before surrounding elements fade
         isolateDuration: 280,           // ms: fade-out duration for surrounding gateway elements
 
-        // --- Beat 2: Glide & Settle ---
-        centerGlideDuration: 740,       // ms: total fall + bounce + settle duration onto the hairline
-        curtainBounce: 16,              // px: bounce height off the hairline on impact (0 = off, 16 = crisp bounce, 24 = bouncier)
-        curtainBounceTilt: 3.2,         // deg: asymmetric tilt so one side hits the line first (0 = flat, 3.2 = crisp rock, negative = opposite side)
-        isolateHold: 60,                // ms: poise pause on the line before slipping behind the curtain
+        // --- Beat 2: Newtonian Fall & Settle (Matter.js) ---
+        centerGlideDuration: 960,          // ms: total gravity fall + multi-bounce + settle duration onto the hairline
+        curtainBounce: 20,                 // px: base first rebound height (0 = off, 4 = subtle, 12 = crisp, 20 = bouncier)
+        curtainBounceTilt: 2.2,            // deg: base rotational inertia peak on impact (0 = flat, 2.2 = lively rock; sign sets default side)
+        curtainBounceVariance: 0.25,       // +/- fraction randomized per click on bounce height (0 = fixed, 0.25 = +/-25%)
+        curtainTiltVariance: 0.35,         // +/- fraction randomized per click on tilt magnitude (0 = fixed, 0.35 = +/-35%)
+        curtainRandomTiltDirection: true,  // true = random 50/50 left/right tilt each click; false = always use curtainBounceTilt sign
+        curtainInertiaVariance: 0.30,      // +/- fraction randomized per click on Matter.js rotational inertia (0 = fixed)
+        isolateHold: 100,                  // ms: brief resting poise on the line before slipping behind the curtain
 
         // --- Beat 3: Curtain Exit (mode: "curtain") ---
         curtainDropDuration: 420,       // ms: phrase tuck-behind-hairline duration
