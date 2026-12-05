@@ -85,25 +85,38 @@ const GATEWAY_CONFIG = {
     // e.g. 900 = balanced hold; 1400 = longer hold so visitors clearly read the title; 500 = fast
     navigationDelay: 1100,
 
-    // Isolate-and-expand portal transition (set enabled: false to fall back to the original fade)
+    // Gateway -> Page transition (set enabled: false to fall back to the simple fade)
     portalTransition: {
-        enabled: true,                 // Master on/off switch (false = original fade transition)
-        mode: "curtain",               // "handoff" (#1 Spatial Handoff) | "curtain" (#2 Hairline Curtain) | "zoom" (original expand)
-        targets: ["office", "kitchen", "runner"], // Link targets using the transition
-        lockRollDuration: 380,         // ms: reel roll speed if the clicked phrase isn't centered yet
-        lockHold: 80,                  // ms: brief beat after locking before surrounding elements fade
-        isolateDuration: 280,          // ms: fade-out duration for surrounding gateway elements
-        centerGlideDuration: 620,      // ms: glide duration for the isolated phrase (center in zoom/curtain, hero anchor in handoff)
-        isolateHold: 40,               // ms: poise pause after gliding before the exit beat
-        expandDuration: 860,           // ms: zoom-out dissolve duration (zoom mode) / drop+retract duration (curtain mode)
-        expandScale: 3.4,              // final scale multiplier of the expanding phrase (zoom mode)
+        // --- General ---
+        enabled: true,                            // Master on/off switch (false = simple fade transition)
+        mode: "curtain",                          // "curtain" (Hairline Curtain) | "handoff" (Spatial Handoff) | "zoom" (Expand)
+        targets: ["office", "kitchen", "runner"], // Link targets using this transition
+        mobileDurationScale: 1.2,                 // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
+
+        // --- Beat 1: Lock & Isolate ---
+        lockRollDuration: 380,                    // ms: reel roll speed if the clicked phrase isn't centered yet
+        lockHold: 80,                             // ms: pause after locking before surrounding elements fade
+        isolateDuration: 280,                     // ms: fade-out duration for surrounding gateway elements
+
+        // --- Beat 2: Glide & Settle ---
+        centerGlideDuration: 740,                 // ms: total fall + bounce + settle duration onto the hairline
+        curtainBounce: 16,                        // px: bounce height off the hairline on impact (0 = off, 16 = crisp bounce, 24 = bouncier)
+        curtainBounceTilt: 3.2,                   // deg: asymmetric tilt so one side hits the line first (0 = flat, 3.2 = crisp rock, negative = opposite side)
+        isolateHold: 60,                          // ms: poise pause on the line before slipping behind the curtain
+
+        // --- Beat 3: Curtain Exit (mode: "curtain") ---
+        curtainDropDuration: 420,                 // ms: phrase tuck-behind-hairline duration
+        curtainRetractDuration: 280,              // ms: hairline retract duration after phrase tucks away
+
+        // --- Destination Arrival ---
+        enterDuration: 520,                       // ms: destination page arrival duration
+        enterScale: 0.96,                         // starting scale on destination page before settling to 1 (zoom mode)
+
+        // --- Alternative Modes ("zoom" & "handoff") ---
+        expandDuration: 860,                      // ms: zoom-out dissolve duration (zoom mode)
+        expandScale: 3.4,                         // final scale multiplier of the expanding phrase (zoom mode)
         expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
-        handoffFadeDuration: 260,      // ms: final dissolve duration once phrase settles at hero anchor (handoff mode)
-        curtainDropDuration: 420,      // ms: phrase tuck-behind-hairline duration (curtain mode)
-        curtainRetractDuration: 280,   // ms: hairline retract duration after phrase tucks away (curtain mode)
-        enterDuration: 520,            // ms: destination page arrival duration
-        enterScale: 0.96,              // destination page starting scale before settling to 1 (zoom mode)
-        mobileDurationScale: 1.2       // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
+        handoffFadeDuration: 260                  // ms: final dissolve duration once phrase settles at hero anchor (handoff mode)
     },
 
     // Backward compatibility for existing door references

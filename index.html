@@ -314,7 +314,7 @@
                 animRafId = requestAnimationFrame(step);
             }
 
-            function setReelState(newState, onComplete = null, durationOverride = null) {
+            function setReelState(newState, onComplete = null, durationOverride = null, withBounce = true) {
                 if (!newState || newState === "idle") {
                     newState = "resting";
                 }
@@ -346,7 +346,7 @@
                         renderTrack();
                         if (onComplete) onComplete();
                     } else {
-                        animateTo(targetT, durationOverride || 560, onComplete, true, true);
+                        animateTo(targetT, durationOverride || 560, onComplete, withBounce, true);
                     }
                 } else {
                     renderTrack();
@@ -568,12 +568,14 @@
                 lockRollDuration: 380,
                 lockHold: 80,
                 isolateDuration: 280,
-                centerGlideDuration: 620,
-                isolateHold: 40,
+                centerGlideDuration: 740,
+                isolateHold: 60,
                 expandDuration: 860,
                 expandScale: 3.4,
                 expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
                 handoffFadeDuration: 260,
+                curtainBounce: 16,
+                curtainBounceTilt: 3.2,
                 curtainDropDuration: 420,
                 curtainRetractDuration: 280,
                 enterDuration: 520,
@@ -610,6 +612,7 @@
             function syncPortalCssVars(timings) {
                 document.documentElement.style.setProperty("--portal-isolate-duration", `${timings.isolateDuration}ms`);
                 document.documentElement.style.setProperty("--portal-glide-duration", `${timings.centerGlideDuration}ms`);
+                document.documentElement.style.setProperty("--portal-line-duration", `${Math.round(timings.centerGlideDuration * 0.36)}ms`);
                 document.documentElement.style.setProperty("--portal-expand-duration", `${timings.expandDuration}ms`);
                 document.documentElement.style.setProperty("--portal-expand-scale", String(portalCfg.expandScale));
                 document.documentElement.style.setProperty("--portal-expand-easing", portalCfg.expandEasing);
@@ -758,12 +761,52 @@
                         document.body.appendChild(portal);
 
                         const phraseH = phrase.offsetHeight || rect.height;
+                        const phraseW = phrase.offsetWidth || rect.width || 0;
+                        const bouncePx = (typeof portalCfg.curtainBounce === "number" && portalCfg.curtainBounce > 0)
+                            ? portalCfg.curtainBounce
+                            : 0;
+                        const tiltDeg = (typeof portalCfg.curtainBounceTilt === "number")
+                            ? portalCfg.curtainBounceTilt
+                            : 0;
+                        const useBounceAnim = (bouncePx > 0 || Math.abs(tiltDeg) > 0) && typeof phrase.animate === "function";
                         const startPhraseTop = (rect.top + rect.height / 2) - (phraseH / 2);
-                        const settledPhraseTop = (window.innerHeight / 2) - (phraseH / 2);
-                        const horizonY = Math.round(settledPhraseTop + phraseH + 12);
-                        const startLineY = dividerRect ? dividerRect.top : horizonY;
                         const startLineWidth = dividerRect ? dividerRect.width : 44;
                         const initialScaleX = Math.min(1, startLineWidth / Math.max(1, window.innerWidth));
+
+                        // Measure exact distance from phrase box top to the inked baseline/bottom of the glyphs
+                        let visualBottomOffset = phraseH * 0.76;
+                        try {
+                            const probeCanvas = document.createElement("canvas");
+                            const probeCtx = probeCanvas.getContext("2d");
+                            if (probeCtx) {
+                                probeCtx.font = `${styles.fontWeight} ${styles.fontSize} ${styles.fontFamily}`;
+                                const metrics = probeCtx.measureText(phrase.textContent || "Ag");
+                                if (typeof metrics.fontBoundingBoxAscent === "number" && typeof metrics.fontBoundingBoxDescent === "number") {
+                                    const fontH = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
+                                    const halfLeading = (phraseH - fontH) / 2;
+                                    const actualDescent = typeof metrics.actualBoundingBoxDescent === "number"
+                                        ? metrics.actualBoundingBoxDescent
+                                        : 0;
+                                    visualBottomOffset = halfLeading + metrics.fontBoundingBoxAscent + actualDescent;
+                                }
+                            }
+                        } catch (_) {}
+
+                        let settledPhraseTop;
+                        let horizonY;
+                        let startLineY;
+                        if (useBounceAnim) {
+                            // Keep the hairline anchored right where the divider already sits so the title falls straight onto it
+                            horizonY = dividerRect
+                                ? Math.round(dividerRect.top)
+                                : Math.round((window.innerHeight / 2) + (phraseH * 0.38));
+                            settledPhraseTop = horizonY - visualBottomOffset;
+                            startLineY = horizonY;
+                        } else {
+                            settledPhraseTop = (window.innerHeight / 2) - (phraseH / 2);
+                            horizonY = Math.round(settledPhraseTop + phraseH + 12);
+                            startLineY = dividerRect ? dividerRect.top : horizonY;
+                        }
 
                         mask.style.height = `${horizonY}px`;
 
@@ -774,7 +817,9 @@
                         line.style.transform = `translate3d(0, ${startLineY.toFixed(2)}px, 0) scaleX(${initialScaleX.toFixed(4)})`;
 
                         void line.offsetWidth;
-                        phrase.style.transition = "";
+                        if (!useBounceAnim) {
+                            phrase.style.transition = "";
+                        }
                         line.style.transition = "";
 
                         // Hide original reel and divider on the exact same frame so there is only ever one line
@@ -785,11 +830,44 @@
 
                         requestAnimationFrame(() => {
                             phrase.style.transform = `translate3d(-50%, ${settledPhraseTop.toFixed(2)}px, 0)`;
+                            if (useBounceAnim) {
+                                // Exact rigid-body corner lift so the lower inked edge physically touches horizonY on impact
+                                const bottomFromCenter = visualBottomOffset - (phraseH * 0.5);
+                                const tiltLift = (deg) => {
+                                    const rad = Math.abs(deg) * (Math.PI / 180);
+                                    return (phraseW * 0.5) * Math.sin(rad) + bottomFromCenter * (Math.cos(rad) - 1);
+                                };
+                                const hit1Angle = -tiltDeg;
+                                const bounce1Angle = tiltDeg * 0.42;
+                                const hit2Angle = tiltDeg * 0.58;
+                                const bounce2Angle = -tiltDeg * 0.22;
+
+                                const hit1Y = settledPhraseTop - tiltLift(hit1Angle);
+                                const bounce1Y = settledPhraseTop - bouncePx - tiltLift(bounce1Angle) * 0.4;
+                                const hit2Y = settledPhraseTop - tiltLift(hit2Angle);
+                                const bounce2Y = settledPhraseTop - (bouncePx * 0.30) - tiltLift(bounce2Angle) * 0.4;
+
+                                phrase.animate([
+                                    { transform: `translate3d(-50%, ${startPhraseTop.toFixed(2)}px, 0) rotate(0deg)`, offset: 0, easing: "cubic-bezier(0.55, 0, 1, 1)" },
+                                    { transform: `translate3d(-50%, ${hit1Y.toFixed(2)}px, 0) rotate(${hit1Angle.toFixed(2)}deg)`, offset: 0.36, easing: "cubic-bezier(0.2, 0.82, 0.4, 1)" },
+                                    { transform: `translate3d(-50%, ${bounce1Y.toFixed(2)}px, 0) rotate(${bounce1Angle.toFixed(2)}deg)`, offset: 0.56, easing: "cubic-bezier(0.55, 0, 1, 1)" },
+                                    { transform: `translate3d(-50%, ${hit2Y.toFixed(2)}px, 0) rotate(${hit2Angle.toFixed(2)}deg)`, offset: 0.72, easing: "cubic-bezier(0.22, 0.82, 0.42, 1)" },
+                                    { transform: `translate3d(-50%, ${bounce2Y.toFixed(2)}px, 0) rotate(${bounce2Angle.toFixed(2)}deg)`, offset: 0.86, easing: "cubic-bezier(0.55, 0, 1, 1)" },
+                                    { transform: `translate3d(-50%, ${settledPhraseTop.toFixed(2)}px, 0) rotate(0deg)`, offset: 1 }
+                                ], {
+                                    duration: t.centerGlideDuration,
+                                    fill: "none"
+                                });
+                            }
                             line.style.transform = `translate3d(0, ${horizonY.toFixed(2)}px, 0) scaleX(1)`;
                             line.style.backgroundColor = "rgba(30, 41, 59, 0.22)";
                         });
 
                         scheduleNavTimer(() => {
+                            if (useBounceAnim) {
+                                phrase.style.transition = "";
+                                void phrase.offsetWidth;
+                            }
                             portal.classList.add("is-curtain-dropping");
                             const dropTop = horizonY + 12;
                             phrase.style.transform = `translate3d(-50%, ${dropTop.toFixed(2)}px, 0)`;
@@ -848,10 +926,10 @@
                     }, settleDelayMs + t.expandDuration);
                 };
 
-                // Lock target phrase cleanly before isolating (fast if already centered, brisk roll if not)
+                // Lock target phrase cleanly before isolating without pre-bouncing before the curtain fall
                 setReelState(targetKey, () => {
                     scheduleNavTimer(startTransition, t.lockHold);
-                }, t.lockRollDuration);
+                }, t.lockRollDuration, false);
             }
 
             const linkDelegateRoot = navContainer || linksContainer;

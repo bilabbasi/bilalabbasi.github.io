@@ -1332,8 +1332,8 @@ body {
     transform-origin: center center;
     will-change: transform, opacity, background-color;
     transition:
-        transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
-        background-color var(--portal-glide-duration, 620ms) ease,
+        transform var(--portal-line-duration, var(--portal-glide-duration, 620ms)) cubic-bezier(0.22, 1, 0.36, 1),
+        background-color var(--portal-line-duration, var(--portal-glide-duration, 620ms)) ease,
         opacity var(--portal-curtain-retract-duration, 280ms) ease;
 }
 
