@@ -54,6 +54,12 @@ assert(configJs.includes('gamer'), 'config.js must configure gamer');
 assert(configJs.includes('friend'), 'config.js must configure friend');
 assert(/id:\s*"scientist"[^}]*color:\s*"#[0-9a-fA-F]{6,8}"/.test(configJs), 'config.js scientist item must configure a hex color');
 assert(/id:\s*"cook"[^}]*color:\s*"#[0-9a-fA-F]{6,8}"/.test(configJs), 'config.js cook item must configure a hex color');
+assert(/curtainBounce:\s*\d+/.test(configJs), 'config.js portalTransition must configure curtainBounce');
+assert(/curtainBounceTilt:\s*-?\d+(\.\d+)?/.test(configJs), 'config.js portalTransition must configure curtainBounceTilt');
+assert(indexHtml.includes('portalCfg.curtainBounce'), 'index.html must read portalCfg.curtainBounce for curtain transition');
+assert(indexHtml.includes('portalCfg.curtainBounceTilt'), 'index.html must read portalCfg.curtainBounceTilt for asymmetric curtain bounce');
+assert(indexHtml.includes('assets/matter.min.js'), 'index.html must load vendored Matter.js');
+assert(fs.existsSync(path.join(rootDir, 'assets', 'matter.min.js')), 'assets/matter.min.js must exist locally for file:/// compatibility');
 
 // 4. Test vertical translation percentages
 // 4 items: runner (0), cook (1), scientist (2), reader (3). Total track height = 4h.
