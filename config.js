@@ -90,9 +90,9 @@ const GATEWAY_CONFIG = {
         isolateDuration: 280,           // ms: fade-out duration for surrounding gateway elements
 
         // --- Beat 2: Newtonian Fall & Settle ---
-        centerGlideDuration: 740,       // ms: total gravity fall + impact + damped settle duration onto the hairline
-        curtainBounce: 3.5,             // px: restrained Newtonian rebound height on impact (0 = off, 3.5 = weighty micro-rebound)
-        curtainBounceTilt: 0.65,        // deg: subtle rotational inertia peak on impact (0 = flat, 0.65 = almost imperceptible settle)
+        centerGlideDuration: 820,       // ms: total gravity fall + impact + damped settle duration onto the hairline
+        curtainBounce: 11,              // px: Newtonian rebound height on impact (0 = off, 4 = subtle, 11 = crisp bounce, 16 = bouncier)
+        curtainBounceTilt: 1.4,         // deg: subtle rotational inertia peak on impact (0 = flat, 1.4 = crisp settle)
         isolateHold: 100,               // ms: brief resting poise on the line before slipping behind the curtain
 
         // --- Beat 3: Curtain Exit (mode: "curtain") ---
