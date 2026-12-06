@@ -72,6 +72,21 @@
             display: none;
         }
 
+        .navbar.kitchen-wip-navbar {
+            position: relative;
+            z-index: 5;
+            justify-content: flex-start;
+        }
+
+        .kitchen-back-link:hover,
+        .kitchen-back-link:focus-visible {
+            color: var(--color-urdu, #b83b14);
+        }
+
+        .kitchen-back-link:focus-visible {
+            box-shadow: 0 0 0 2px var(--bg-main, #ffffff), 0 0 0 3.5px var(--color-urdu, #b83b14);
+        }
+
         .wip-wrapper {
             position: relative;
             display: flex;
@@ -110,127 +125,6 @@
         .scatter-img.is-visible {
             opacity: 0.78;
             transform: translate3d(0, 0, 0) scale(var(--scatter-scale, 1));
-        }
-
-        /* Top-left qalam back arrow (appears after all ingredients finish populating) */
-        .wip-back-link {
-            position: fixed;
-            top: clamp(22px, 4vw, 38px);
-            left: clamp(20px, 4.5vw, 48px);
-            z-index: 10;
-            display: inline-flex;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 10px;
-            width: auto;
-            height: 44px;
-            padding: 0 4px 2px 2px;
-            color: var(--link-color, #c55c00);
-            text-decoration: none;
-            opacity: 0;
-            pointer-events: none;
-            transform: translate3d(6px, 0, 0);
-            transition:
-                opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
-                transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
-                color 220ms ease;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .wip-back-link::after {
-            content: '';
-            position: absolute;
-            bottom: var(--underline-y, 7px);
-            left: 2px;
-            width: var(--underline-w, calc(100% - 6px));
-            height: 6.5px;
-            background: linear-gradient(90deg, var(--link-color, #c55c00) 0%, var(--link-hover, #693501) 100%);
-            -webkit-mask-image: var(--ink-brush-mask);
-            mask-image: var(--ink-brush-mask);
-            -webkit-mask-size: 100% 100%;
-            mask-size: 100% 100%;
-            -webkit-mask-repeat: no-repeat;
-            mask-repeat: no-repeat;
-            transform: scaleX(0) scaleY(0.75);
-            transform-origin: left center;
-            opacity: 0;
-            pointer-events: none;
-            transition:
-                width 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                bottom 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                transform var(--ink-duration, 420ms) var(--ink-easing, cubic-bezier(0.22, 1, 0.36, 1)),
-                opacity 0.2s ease;
-        }
-
-        .wip-back-link.is-visible {
-            opacity: 0.88;
-            pointer-events: auto;
-            transform: translate3d(0, 0, 0);
-        }
-
-        .wip-back-link:hover,
-        .wip-back-link:focus-visible {
-            opacity: 1;
-            color: var(--link-hover, #693501);
-        }
-
-        .wip-back-link:hover::after,
-        .wip-back-link:focus-visible::after {
-            transform: scaleX(1) scaleY(1);
-            opacity: 0.94;
-            animation: qalam-stroke-draw var(--ink-duration, 420ms) var(--ink-easing, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
-        }
-
-        .wip-back-link:focus-visible {
-            outline: 2px solid var(--link-hover, #693501);
-            outline-offset: 2px;
-            border-radius: 4px;
-        }
-
-        .wip-back-reel {
-            display: inline-block;
-            height: 38px;
-            overflow: hidden;
-            vertical-align: middle;
-        }
-
-        .wip-back-reel-track {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            will-change: transform;
-            transition: transform 620ms cubic-bezier(0.34, 1.45, 0.64, 1);
-        }
-
-        .wip-back-label {
-            display: inline-flex;
-            align-items: center;
-            height: 38px;
-            line-height: 1;
-            white-space: nowrap;
-        }
-
-        .wip-back-label.is-en {
-            font-family: var(--font-sans);
-            font-style: normal;
-            font-size: 0.98rem;
-            font-weight: 400;
-            letter-spacing: 0;
-            transform: translateY(-1px);
-        }
-
-        .wip-back-label.is-ur {
-            font-family: 'Noto Nastaliq Urdu', 'Lora', serif;
-            font-size: 1.1rem;
-            line-height: 1;
-            color: var(--color-urdu, #b83b14);
-            transform: translateY(-2px);
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .wip-back-reel-track {
-                transition: none;
-            }
         }
 
         /* Centered transparent container for title & status */
@@ -356,6 +250,13 @@
                 display: none !important;
             }
 
+            .navbar.kitchen-wip-navbar {
+                display: flex !important;
+                height: 28px !important;
+                min-height: 28px !important;
+                margin-bottom: 0 !important;
+            }
+
             .wip-wrapper {
                 padding: 0 4px !important;
                 margin: auto !important;
@@ -437,19 +338,15 @@
 <body>
     <div class="app-wrapper">
 
-        <!-- Top-left revolving back link to home page (revealed after ingredients settle) -->
-        <a href="../" class="wip-back-link" id="wip-back-link" aria-label="go back">
-            <span class="wip-back-reel" aria-hidden="true">
-                <span class="wip-back-reel-track" id="wip-back-reel-track">
-                    <span class="wip-back-label is-en">go back</span>
-                    <span class="wip-back-label is-ur" dir="rtl" lang="ur">واپس جائیں</span>
-                    <span class="wip-back-label is-en">go back</span>
-                </span>
-            </span>
-        </a>
-
-        <!-- Header: Empty fixed-height header preserving vertical alignment with office page -->
-        <header class="navbar" aria-hidden="true"></header>
+        <!-- Header: Fixed-height bar preserving alignment with office page and stealthy back arrow -->
+        <header class="navbar kitchen-wip-navbar">
+            <a href="../" class="stealth-back-link kitchen-back-link" id="kitchen-back-link" aria-label="Back to gateway">
+                <svg class="stealth-back-icon" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="16" y1="6" x2="2.5" y2="6"></line>
+                    <polyline points="6.5 2 2 6 6.5 10"></polyline>
+                </svg>
+            </a>
+        </header>
 
         <!-- Scattered Ingredient Halo (background layer) -->
         <div class="wip-scatter-stage" id="ingredient-scatter" aria-hidden="true"></div>
@@ -478,6 +375,13 @@
         </footer>
 
     </div>
+
+    <script>
+        if (window.location.protocol === "file:") {
+            const backLink = document.getElementById("kitchen-back-link");
+            if (backLink) backLink.setAttribute("href", "../index.html");
+        }
+    </script>
 </body>
 
 </html>

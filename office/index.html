@@ -285,6 +285,12 @@
                     form.reset();
                 });
             }
+
+            // 6. Keep local file:/// compatibility on the stealthy back arrow
+            const backLink = document.getElementById("office-back-link");
+            if (backLink && window.location.protocol === "file:") {
+                backLink.setAttribute("href", "../index.html");
+            }
         });
     </script>
 </head>
@@ -294,8 +300,15 @@
     <!-- Main wrapper holding the header, main content, and footer -->
     <div class="app-wrapper">
 
-        <!-- Header: Fixed-height spacer preserving vertical alignment stability -->
-        <header class="navbar" aria-hidden="true"></header>
+        <!-- Header: Fixed-height bar preserving 160px baseline with stealthy back arrow -->
+        <header class="navbar office-navbar">
+            <a href="../" class="stealth-back-link office-back-link" id="office-back-link" aria-label="Back to gateway">
+                <svg class="stealth-back-icon" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="16" y1="6" x2="2.5" y2="6"></line>
+                    <polyline points="6.5 2 2 6 6.5 10"></polyline>
+                </svg>
+            </a>
+        </header>
 
         <!-- Main Content Area: Split into two columns -->
         <main class="main-content office-content" id="me">
