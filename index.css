@@ -1104,6 +1104,54 @@ body {
 }
 
 /* =========================================================================
+   STEALTHY BACK ARROW (Office)
+   ========================================================================= */
+
+.navbar.office-navbar {
+    justify-content: flex-start;
+}
+
+.stealth-back-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-left: -9px;
+    color: var(--text-title, #18181b);
+    opacity: 0.26;
+    text-decoration: none;
+    border-radius: 6px;
+    transition:
+        opacity 0.24s ease,
+        color 0.24s ease,
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stealth-back-link:hover,
+.stealth-back-link:focus-visible {
+    opacity: 0.92;
+    transform: translateX(-3px);
+    outline: none;
+}
+
+.office-back-link:hover,
+.office-back-link:focus-visible {
+    color: var(--scientist-color, #3d68a8);
+}
+
+.office-back-link:focus-visible {
+    box-shadow: 0 0 0 2px var(--bg-main, #ffffff), 0 0 0 3.5px var(--scientist-color, #3d68a8);
+}
+
+.stealth-back-icon {
+    width: 18px;
+    height: 12px;
+    display: block;
+}
+
+/* =========================================================================
    RESPONSIVE DESIGN RULES (Media Queries)
    =========================================================================
    These rules automatically tweak sizes and change column alignments on
@@ -1156,6 +1204,19 @@ body {
         display: none;
     }
 
+    .navbar.office-navbar {
+        height: 28px;
+        min-height: 28px;
+        margin-bottom: 0;
+    }
+
+    .stealth-back-link {
+        width: 44px;
+        height: 44px;
+        margin-left: -13px;
+        opacity: 0.36;
+    }
+
     /* Stack the left text and right image vertically instead of side-by-side */
     .main-content {
         grid-template-columns: 1fr;
@@ -1165,7 +1226,7 @@ body {
     }
 
     .main-content.office-content {
-        margin-top: 36px; /* Elevates text on mobile while preserving comfortable top breathing room */
+        margin-top: 12px; /* Preserves comfortable top breathing room beneath compact mobile office-navbar */
     }
 
     .info-column {
@@ -1223,7 +1284,7 @@ body {
     }
 
     .main-content.office-content {
-        margin-top: 28px;
+        margin-top: 10px;
     }
 
     .external-links {
