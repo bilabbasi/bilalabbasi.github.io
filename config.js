@@ -44,7 +44,7 @@ const GATEWAY_CONFIG = {
         // - autoplayInterval: Time (ms) between automatic turns to the next "the ___" (0 to disable)
         // - turnDuration: Duration (ms) of each cylindrical turn
         // - bounce: Mechanical detent overshoot on landing (0 = no bounce, 1.35 = subtle bounce, 2.2 = bouncier)
-        autoplayInterval: 2500,
+        autoplayInterval: 2000,
         turnDuration: 680,
         bounce: 1.35,
 
