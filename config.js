@@ -40,13 +40,40 @@ const GATEWAY_CONFIG = {
     // - Hovering/clicking "office": smoothly rolls "the scientist" into alignment (slate grey).
     // - Scrolling (mouse wheel, drag, or touch swipe): lets visitors explore all other descriptors (easter egg).
     reel: {
-        // Auto-advance barrel rotation:
+        // Descriptor transition style:
+        // - "smoke"  : Nightcrawler ("Bamf") smoke poof dissolve & materialization
+        // - "barrel" : Vertical cylindrical barrel roll
+        transitionMode: "smoke",
+
+        // Auto-advance rotation:
         // - autoplayInterval: Time (ms) between automatic turns to the next "the ___" (0 to disable)
-        // - turnDuration: Duration (ms) of each cylindrical turn
-        // - bounce: Mechanical detent overshoot on landing (0 = no bounce, 1.35 = subtle bounce, 2.2 = bouncier)
+        // - turnDuration: Duration (ms) of each cylindrical turn (barrel mode)
+        // - bounce: Mechanical detent overshoot on landing (barrel mode)
         autoplayInterval: 2000,
         turnDuration: 680,
         bounce: 1.35,
+
+        // Nightcrawler smoke poof parameters (transitionMode: "smoke"):
+        smoke: {
+            poofDuration: 320,         // ms: text implosion -> swap -> materialization duration (actual value previously clamped from 5)
+            puffCount: 50,             // number of soft smoke wisps per Bamf burst
+            displacementScale: 0,      // SVG turbulence shred intensity (0 = blur/fade only, 42 = crisp vaporize)
+            colors: [                  // Resting smoke palette blending the site's charcoal, slate, scientist blue & terracotta
+                // "#1e293b",
+                "#4b5563",
+                // "#3d68a8",
+                // "#b83b14"
+            ],
+            stateColors: {             // Optional per-door smoke palettes on office / kitchen hover
+                office: ["#18181b", "#1e293b", "#3d68a8", "#4b5563"],
+                kitchen: ["#292524", "#721817", "#b83b14", "#c55c00"]
+            },
+            // Surrounding text vanish on office / kitchen click:
+            exitSmoke: true,           // true = surrounding text poofs into smoke on click; false = clean fade
+            exitFadeDuration: 1,      // ms: surrounding text blur/vanish duration (1 frame at 60Hz, previously 0.1)
+            exitPuffScale: 1.0,        // multiplier for surrounding-text smoke density (actual value previously defaulted from 0)
+            exitFooterSmoke: false     // true = copyright footer also poofs into smoke; false = footer fades quietly
+        },
 
         // Descriptors in the circular reel. You can add, edit, or reorder items freely here.
         // - id: unique slug for DOM classes and query parameters (?item=<id>)
