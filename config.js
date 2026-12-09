@@ -64,9 +64,10 @@ const GATEWAY_CONFIG = {
                 // "#3d68a8",
                 // "#b83b14"
             ],
-            stateColors: {             // Optional per-door smoke palettes on office / kitchen hover
+            stateColors: {             // Optional per-door smoke palettes on office / kitchen / runner hover
                 office: ["#18181b", "#1e293b", "#3d68a8", "#4b5563"],
-                kitchen: ["#292524", "#721817", "#b83b14", "#c55c00"]
+                kitchen: ["#292524", "#721817", "#b83b14", "#c55c00"],
+                runner: ["#18181b", "#1e293b", "#15803d", "#4b5563"]
             },
             // Surrounding text vanish on office / kitchen click:
             exitSmoke: true,           // true = surrounding text poofs into smoke on click; false = clean fade

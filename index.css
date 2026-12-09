@@ -1588,6 +1588,7 @@ body {
 
 .gateway-card.is-smoke-isolating .gateway-static,
 .gateway-card.is-smoke-isolating .gateway-links,
+.gateway-card.is-smoke-isolating .gateway-secondary-links,
 .gateway-footer.is-smoke-exiting {
     opacity: 0;
     filter: blur(6px);
