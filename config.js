@@ -43,7 +43,7 @@ const GATEWAY_CONFIG = {
         // Descriptor transition style:
         // - "smoke"  : Nightcrawler ("Bamf") smoke poof dissolve & materialization
         // - "barrel" : Vertical cylindrical barrel roll
-        transitionMode: "smoke",
+        transitionMode: "barrel",
 
         // Auto-advance rotation:
         // - autoplayInterval: Time (ms) between automatic turns to the next "the ___" (0 to disable)

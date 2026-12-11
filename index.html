@@ -709,7 +709,7 @@
             }
 
             function renderTrack() {
-                if (!trackEl) return;
+                if (isSmokeMode || !trackEl) return;
                 const H = getItemHeight();
                 const C = N * H;
 
@@ -778,6 +778,75 @@
                     endT = currentT + delta;
                 }
                 const startT = currentT;
+
+                // Use Matter.js spring-detent physics for lively mechanical bounce on landing
+                if (withBounce && !prefersReducedMotion && typeof Matter !== "undefined" && Math.abs(endT - startT) > 0.5) {
+                    const { Engine, World, Bodies, Body, Events } = Matter;
+                    const engine = Engine.create({
+                        gravity: { x: 0, y: 0, scale: 0 },
+                        positionIterations: 2,
+                        velocityIterations: 2
+                    });
+                    const reelBody = Bodies.circle(0, startT, 8, {
+                        frictionAir: 0.115,
+                        mass: 1
+                    });
+                    World.add(engine.world, [reelBody]);
+
+                    const springK = 0.0036;
+                    Events.on(engine, "beforeUpdate", () => {
+                        const dy = endT - reelBody.position.y;
+                        Body.setVelocity(reelBody, {
+                            x: 0,
+                            y: reelBody.velocity.y + dy * springK
+                        });
+                    });
+
+                    const fixedDt = 1000 / 120;
+                    const speedScale = 680 / Math.max(240, duration);
+                    const maxDuration = Math.max(duration * 2.2, 1600);
+                    const startTime = performance.now();
+                    let lastTime = startTime;
+                    let accumulator = 0;
+
+                    function physicsStep(now) {
+                        const elapsed = now - startTime;
+                        const dt = Math.min(40, Math.max(0, now - lastTime)) * speedScale;
+                        lastTime = now;
+                        accumulator += dt;
+
+                        let substeps = 0;
+                        while (accumulator >= fixedDt && substeps < 8) {
+                            Engine.update(engine, fixedDt);
+                            accumulator -= fixedDt;
+                            substeps++;
+                        }
+
+                        currentT = reelBody.position.y;
+                        renderTrack();
+
+                        const distLeft = Math.abs(currentT - endT);
+                        const vel = Math.abs(reelBody.velocity.y);
+                        const settled = elapsed > 280 && distLeft < 0.25 && vel < 0.05;
+
+                        if (!settled && elapsed < maxDuration) {
+                            animRafId = requestAnimationFrame(physicsStep);
+                        } else {
+                            animRafId = null;
+                            Events.off(engine);
+                            World.clear(engine.world, false);
+                            Engine.clear(engine);
+                            currentT = endT;
+                            activeIndex = ((Math.round(currentT / H) % N) + N) % N;
+                            renderTrack();
+                            if (onComplete) onComplete();
+                        }
+                    }
+
+                    animRafId = requestAnimationFrame(physicsStep);
+                    return;
+                }
+
                 const startTime = performance.now();
                 const overshoot = withBounce && !prefersReducedMotion ? bounceOvershoot : 0;
 
@@ -909,6 +978,22 @@
             }
 
             if (reelEl) {
+                function poofByStep(dir) {
+                    if (N <= 1) return;
+                    stopAutoplay();
+                    const nextIdx = ((activeIndex + dir) % N + N) % N;
+                    currentState = "resting";
+                    reelEl.setAttribute("data-state", "resting");
+                    if (cardEl) cardEl.setAttribute("data-state", "resting");
+                    poofToIndex(nextIdx, "resting", 620, startAutoplay);
+                }
+
+                // Click listener (Smoke mode: poof to next descriptor)
+                reelEl.addEventListener("click", () => {
+                    if (isNavigating || !isSmokeMode) return;
+                    poofByStep(1);
+                });
+
                 // Wheel / Trackpad listener
                 reelEl.addEventListener("wheel", (e) => {
                     if (isNavigating) return;
@@ -917,13 +1002,7 @@
                         const now = performance.now();
                         if (now < bamfWheelLockUntil || Math.abs(e.deltaY) < 4) return;
                         bamfWheelLockUntil = now + 480;
-                        stopAutoplay();
-                        const dir = e.deltaY > 0 ? 1 : -1;
-                        const nextIdx = ((activeIndex + dir) % N + N) % N;
-                        currentState = "resting";
-                        reelEl.setAttribute("data-state", "resting");
-                        if (cardEl) cardEl.setAttribute("data-state", "resting");
-                        poofToIndex(nextIdx, "resting", 620, startAutoplay);
+                        poofByStep(e.deltaY > 0 ? 1 : -1);
                         return;
                     }
                     stopAutoplay();
@@ -943,7 +1022,7 @@
 
                 // Touch listeners (Mobile vertical swipe)
                 reelEl.addEventListener("touchstart", (e) => {
-                    if (isNavigating || e.touches.length !== 1) return;
+                    if (isNavigating || isSmokeMode || e.touches.length !== 1) return;
                     stopAutoplay();
                     cancelAnimation();
                     cancelMomentum();
@@ -986,7 +1065,7 @@
 
                 // Mouse drag listeners (Desktop vertical drag)
                 reelEl.addEventListener("mousedown", (e) => {
-                    if (isNavigating || e.button !== 0) return;
+                    if (isNavigating || isSmokeMode || e.button !== 0) return;
                     stopAutoplay();
                     cancelAnimation();
                     cancelMomentum();
