@@ -48,7 +48,6 @@
 
     <!-- Configuration Data: Shared config containing both office and kitchen bio contents -->
     <script src="../config.js"></script>
-    <script src="../js/back-poof.js" defer></script>
 
     <!-- Markdown Parser Library: Vendored locally -->
     <script src="../assets/marked.min.js"></script>
@@ -376,6 +375,13 @@
         </footer>
 
     </div>
+
+    <script>
+        if (window.location.protocol === "file:") {
+            const backLink = document.getElementById("kitchen-back-link");
+            if (backLink) backLink.setAttribute("href", "../index.html");
+        }
+    </script>
 </body>
 
 </html>

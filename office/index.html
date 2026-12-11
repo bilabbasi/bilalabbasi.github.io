@@ -50,7 +50,6 @@
 
     <!-- Configuration Data: Where your text and links are defined -->
     <script src="../config.js"></script>
-    <script src="../js/back-poof.js" defer></script>
 
     <!-- Loader Script: Automatically inserts the data from config.js -->
     <script>
@@ -285,6 +284,12 @@
                     if (fallbackBox) fallbackBox.hidden = false;
                     form.reset();
                 });
+            }
+
+            // 6. Keep local file:/// compatibility on the stealthy back arrow
+            const backLink = document.getElementById("office-back-link");
+            if (backLink && window.location.protocol === "file:") {
+                backLink.setAttribute("href", "../index.html");
             }
         });
     </script>
