@@ -225,7 +225,7 @@
             }
 
             function renderTrack() {
-                if (isSmokeMode || !trackEl) return;
+                if (!trackEl) return;
                 const H = getItemHeight();
                 const C = N * H;
 
@@ -496,7 +496,7 @@
 
                 // Touch listeners (Mobile vertical swipe)
                 reelEl.addEventListener("touchstart", (e) => {
-                    if (isNavigating || isSmokeMode || e.touches.length !== 1) return;
+                    if (isNavigating || e.touches.length !== 1) return;
                     stopAutoplay();
                     cancelAnimation();
                     cancelMomentum();
@@ -539,7 +539,7 @@
 
                 // Mouse drag listeners (Desktop vertical drag)
                 reelEl.addEventListener("mousedown", (e) => {
-                    if (isNavigating || isSmokeMode || e.button !== 0) return;
+                    if (isNavigating || e.button !== 0) return;
                     stopAutoplay();
                     cancelAnimation();
                     cancelMomentum();
