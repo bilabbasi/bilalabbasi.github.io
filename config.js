@@ -8,7 +8,7 @@
 // 0. GATEWAY (COVER PAGE) CONFIGURATION
 // -------------------------------------------------------------------------
 const GATEWAY_CONFIG = {
-    name: "hi, i'm bilal",
+    name: "i'm bilal",
     greetingPrefix: "hi, i'm bilal, the",
     // Navigation links shown at the bottom of the gateway
     links: [
