@@ -3,8 +3,9 @@ const fs = require('fs');
 const vm = require('vm');
 
 const navCode = fs.readFileSync(__dirname + '/../nav.js', 'utf-8');
+const kitchenCode = fs.readFileSync(__dirname + '/../kitchen/kitchen.js', 'utf-8');
 const configCode = fs.readFileSync(__dirname + '/../config.js', 'utf-8');
-const navScript = new vm.Script(configCode + '\n' + navCode);
+const navScript = new vm.Script(configCode + '\n' + kitchenCode + '\n' + navCode);
 
 function createNavTestEnv(initialPath = '/kitchen/index.html') {
     const listeners = {};

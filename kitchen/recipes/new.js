@@ -188,8 +188,8 @@ const indexHtmlContent = `<!DOCTYPE html>
     <link rel="stylesheet" href="../css/recipe-step-by-step.css">
     <link rel="stylesheet" href="../css/recipe-progress-bar.css">
 
-    <!-- YAML Parser Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+    <!-- YAML Parser Library: Vendored locally -->
+    <script src="../../../assets/js-yaml.min.js"></script>
 
     <!-- Configuration Data -->
     <script src="../../../config.js"></script>

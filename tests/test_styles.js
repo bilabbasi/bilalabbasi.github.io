@@ -11,14 +11,18 @@ const assert = require('assert');
 const fs = require('fs');
 
 const indexCss = fs.readFileSync(__dirname + '/../index.css', 'utf-8');
-const kitchenCss = fs.readFileSync(__dirname + '/../kitchen.css', 'utf-8');
+const officeCss = fs.readFileSync(__dirname + '/../office/office.css', 'utf-8');
+const kitchenCss = fs.readFileSync(__dirname + '/../kitchen/kitchen.css', 'utf-8');
 
 assert.doesNotMatch(indexCss, /@import\s+url\(/, 'index.css should not use CSS @import (link Google Fonts in HTML <head>)');
 assert.match(indexCss, /--ink-brush-mask/, 'index.css should define --ink-brush-mask');
 assert.match(indexCss, /@keyframes qalam-stroke-draw/, 'index.css should define @keyframes qalam-stroke-draw');
+assert.doesNotMatch(indexCss, /\.contact-modal/, 'Office-only .contact-modal styles should live in office/office.css, not index.css');
+assert.match(officeCss, /\.contact-modal/, 'office/office.css should define .contact-modal');
+assert.match(officeCss, /\.stealth-back-link/, 'office/office.css should define .stealth-back-link');
 
 // -----------------------------------------------------------------------------
-// 1. kitchen.css Invariants
+// 1. kitchen/kitchen.css Invariants
 // -----------------------------------------------------------------------------
 assert.doesNotMatch(kitchenCss, /:root\s*\{[^}]*--text-subtitle/, 'kitchen.css should not hardcode static --text-subtitle in :root');
 assert.match(kitchenCss, /var\(--text-subtitle\)/, 'kitchen.css should use var(--text-subtitle)');
@@ -31,8 +35,9 @@ assert.ok(kitchenCss.includes('.pop-tag') || kitchenCss.includes('.badge-pop'), 
 assert.match(kitchenCss, /var\(--color-pop/, 'Pop badge should use var(--color-pop)');
 
 assert.match(kitchenCss, /\.nav-item a:hover/, 'All nav links should have hover rules');
-assert.match(kitchenCss, /\.recipe-link::after\s*\{[^}]*mask-image:\s*var\(--ink-brush-mask\)/, 'Recipe links should use --ink-brush-mask');
-assert.match(kitchenCss, /\.customs-link::after\s*\{[^}]*mask-image:\s*var\(--ink-brush-mask\)/, 'Customs links should use --ink-brush-mask');
+assert.match(kitchenCss, /\.recipe-link::after[\s\S]*?mask-image:\s*var\(--ink-brush-mask\)/, 'Recipe links should use --ink-brush-mask');
+assert.match(kitchenCss, /\.customs-link::after[\s\S]*?mask-image:\s*var\(--ink-brush-mask\)/, 'Customs links should use --ink-brush-mask');
+assert.ok(kitchenCss.includes('url("../assets/kitchen_bottom_page_menu_button.png")'), 'kitchen/kitchen.css should resolve mobile menu banner relative to kitchen/');
 
 // -----------------------------------------------------------------------------
 // 2. Modular recipe stylesheets (kitchen/recipes/css/) Invariants

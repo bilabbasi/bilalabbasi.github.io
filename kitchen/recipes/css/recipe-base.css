@@ -1,14 +1,15 @@
 /* =========================================================================
    RECIPE BASE STYLESHEET (recipe-base.css)
    =========================================================================
-   Shared foundational styles for all recipe pages:
+   Shared foundational styles for all recipe pages. Recipe pages link
+   index.css + kitchen/recipes/css/recipe-*.css directly (without loading
+   kitchen/kitchen.css) so recipe routes stay self-contained.
    - Dynamic design tokens and badge invariants
-   - Sticky navbar recipe breadcrumbs
+   - Sticky navbar recipe breadcrumbs & scroll-revealed mode switcher
    - Layout & smooth scrolling overrides
-   - Hero landing section & layout mode selectors (side-by-side / step-by-step)
+   - Hero landing section & layout mode selectors ("tl;dr" / "the journey")
    - Recipe typography & calligraphic ink brush links
    - Collapsible section foundation
-   - Customs / About section layout
    ========================================================================= */
 
 /* Accent Pop Badge */
@@ -381,9 +382,9 @@ body {
 
 /* -------------------------------------------------------------------------
    3. RECIPE VIEW INDICATORS & TOGGLES (LAYOUT MODE BUTTONS)
-   ------------------------------------------------------------------------- 
-   These classes style the "side by side" and "step by step" layout select
-   buttons situated at the bottom of the Hero landing page. */
+   -------------------------------------------------------------------------
+   Styles the recipe mode triggers ("tl;dr" and "the journey", configured in
+   config.js) situated at the bottom of the Hero landing page. */
 
 /* Container wrapping both mode triggers + hover caption slot */
 .recipe-indicators {
@@ -627,7 +628,7 @@ body {
         margin: 0;
         display: flex;
         align-items: center;
-        background-color: var(--bg-main, #fafaf9);
+        background-color: var(--bg-main, #ffffff);
         z-index: 100;
         border-bottom: 1px solid var(--border-color);
     }

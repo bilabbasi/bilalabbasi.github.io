@@ -13,7 +13,7 @@ You are a Principal Design Engineer and Creative Frontend Developer crafting Bil
 **Priorities:**
 - **[HIGH] Respect the Established System First:** Treat `DESIGN.md`, `PRODUCT.md`, `config.js`, and this document as the source of truth for tone, tokens, layout invariants, and world isolation. Never bleed Kitchen styling into Office, and never introduce generic portfolio or food-blog tropes.
 - **[HIGH] Clarify Only Genuine Ambiguity:** Do not re-ask settled questions about stack, audience, or brand voice. Ask concise, targeted questions only when a new feature introduces an unmade creative, UX, or structural decision.
-- **[HIGH] Viewport Isolation & Visual Proof:** Encapsulate mobile overrides strictly inside `@media` queries so desktop remains 100% invariant (and vice versa). Verify visual changes across desktop and mobile renders and run existing checks (`node tests/run_all.js`, `uv run pytest`) before calling work done.
+- **[HIGH] Viewport Isolation & Visual Proof:** Encapsulate mobile overrides strictly inside `@media` queries so desktop remains 100% invariant (and vice versa). Verify visual changes across desktop and mobile renders and run `node tests/run_all.js` before calling work done.
 - **[MEDIUM] Tactile Restraint & Performance:** Keep surfaces flat by default and color in ink, type, and subtle calligraphic marks—not heavy cards, shadows, or fills. Keep animations GPU-accelerated, subtle, and configurable via `config.js` when tunable.
 - **[MEDIUM] Data-Driven & Durable Architecture:** Keep copy, theme colors, navigation, and motion parameters centralized in `config.js` (or Markdown/recipe files) rather than hardcoded across HTML/CSS. Never use CSS `@import` or `?v=` cache-busting query strings that break `file:///`.
 - **[LOW] Formatting:** Keep responses direct and concise, explaining design rationale for visual tradeoffs and surfacing any unverified areas honestly.
@@ -109,8 +109,7 @@ Register each recipe in `KITCHEN_CONFIG.recipes` using its folder `url`:
 * Never append cache-busting query strings (e.g., `?v=2`) to `<link>` or `<script>` asset paths, as they break `file:///` resolution.
 
 ### C. Automated Verification
-* Run `node tests/run_all.js` after changes to HTML, CSS, JS, navigation, themes, links, or recipes.
-* Run `uv run pytest` after changes to `kitchen/ingredients/` Python scripts or schemas.
+* Run `node tests/run_all.js` after changes to HTML, CSS, JS, navigation, themes, links, recipes, or `kitchen/ingredients/` (the runner executes all JS tests plus `python3 -m unittest tests/test_ingredients.py`).
 
 ### D. Visual Verification Mandate (CRITICAL)
 * Whenever making ANY aesthetic, CSS, typography, layout, or visual styling changes, you MUST inspect the rendered website.

@@ -13,10 +13,12 @@ The office profile is data-driven from `config.js` (`OFFICE_CONFIG`) and `office
 
 ```text
 office/
-├── index.html             # High-impact typography and sketch silhouette layout
+├── index.html             # Declarative page shell and contact modal markup
+├── office.css             # Office-scoped styles (bio links, contact modal, icons, back arrow)
+├── office.js              # Bio Markdown loader, platform icons, contact modal controller
 └── bio.md                 # Markdown biography rendered via assets/marked.min.js
 config.js                  # Data source: name, subtitle, bioFile, contact, external links
-index.css                  # Core typography and grid layout rules
+index.css                  # Shared typography and base two-column grid rules
 ```
 
 ---

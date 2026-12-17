@@ -17,43 +17,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 
-    <!-- Stylesheets: Controls how the website and kitchen look -->
+    <!-- Stylesheets: Shared base + Kitchen styles -->
     <link rel="stylesheet" href="../index.css">
-    <link rel="stylesheet" href="../kitchen.css">
+    <link rel="stylesheet" href="kitchen.css">
 
-    <!-- Match incoming gateway transition before first paint -->
-    <script>
-        try {
-            const raw = sessionStorage.getItem("gateway-portal-enter");
-            if (raw) {
-                sessionStorage.removeItem("gateway-portal-enter");
-                const payload = JSON.parse(raw);
-                if (payload && payload.target === "kitchen" && (Date.now() - payload.ts) < 3000) {
-                    if (typeof payload.enterDuration === "number") {
-                        document.documentElement.style.setProperty("--portal-enter-duration", `${payload.enterDuration}ms`);
-                    }
-                    if (typeof payload.enterScale === "number") {
-                        document.documentElement.style.setProperty("--portal-enter-scale", String(payload.enterScale));
-                    }
-                    const modeClass = payload.mode === "handoff"
-                        ? "portal-enter-handoff"
-                        : payload.mode === "curtain"
-                            ? "portal-enter-curtain"
-                            : "portal-enter";
-                    document.documentElement.classList.add(modeClass);
-                }
-            }
-        } catch (_) {}
-    </script>
+    <!-- Match incoming gateway curtain transition before first paint -->
+    <script src="../js/portal-enter.js" data-target="kitchen"></script>
 
-    <!-- Configuration Data: Shared config containing both office and kitchen bio contents -->
+    <!-- Configuration Data & Kitchen Theme -->
     <script src="../config.js"></script>
     <script src="../js/theme.js"></script>
 
     <!-- Markdown Parser Library: Vendored locally -->
-    <script src="../assets/marked.min.js"></script>
+    <script src="../assets/marked.min.js" defer></script>
 
-    <!-- Navigation & Dynamic Content Controller: Automatically loads headers, menus, and ink interactions -->
+    <!-- Kitchen Page Loaders & Navigation Controller -->
+    <script src="kitchen.js" defer></script>
     <script src="../nav.js" defer></script>
 </head>
 

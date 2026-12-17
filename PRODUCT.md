@@ -57,7 +57,7 @@ Rather than collapsing career credentials and personal heritage into a generic p
 - **Published recipes (`kitchen/recipes/`)**: `yellowdaal` (Ammi's Yellow Daal), `dahi_bhagar` (Dahi Ka Bhagar), `keema`, and `cari`.
 - **Essays**: `kitchen/customs/this_space.md` (diaspora tribute) and `kitchen/ammi/us.md` (note on Ammi).
 - **Family photographs**: `assets/photos/ammi_and_abu_arrive_1.JPG` (Ammi and Abu arriving in Toronto, July 17, 1987) and `assets/photos/bilal_baby.png` (Bilal and Ammi in the kitchen sink).
-- **Custom illustrations & icons**: `assets/office/watercolor_office_image_transparent.png`, `assets/office/sketch.png`, `assets/kitchen_sketch.png`, `assets/kitchen_sketch_step1.png` through `assets/kitchen_sketch_step4.png`, `assets/favicon_ba.png`, and `assets/favicon_ba_urdu_orange.png`.
+- **Custom illustrations & icons**: `assets/office/watercolor_office_image_transparent.png`, `assets/kitchen_sketch.png`, `assets/kitchen_sketch_step1.png` through `assets/kitchen_sketch_step4.png`, `assets/favicon_hi.png`, `assets/favicon_office_raccoon.png`, and `assets/favicon_kitchen_chilli.png`.
 - **Absences future work must not fabricate**: No testimonials, press coverage, reader comments, ratings, metrics, on-site publications list beyond Google Scholar, or essays for `abu` and `bhaiya`.
 
 ## Product Principles

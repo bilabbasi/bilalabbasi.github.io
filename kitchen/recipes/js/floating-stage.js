@@ -261,12 +261,19 @@
             }
         }
 
-        const boxes = nodes.map((el, idx) => {
+        // Pass 1: write --item-size on all nodes before measuring scrollWidth to avoid N forced reflows
+        const sizes = nodes.map(el => {
             const kind = el.classList.contains('floating-item-tool') ? 'tool' : 'ingredient';
             const sizePx = kind === 'tool'
                 ? Math.round(baseSize * 1.16)
                 : Math.round(baseSize * (0.92 + rand() * 0.18));
             el.style.setProperty('--item-size', `${sizePx}px`);
+            return sizePx;
+        });
+
+        // Pass 2: measure text widths in one batched read pass
+        const boxes = nodes.map((el, idx) => {
+            const sizePx = sizes[idx];
             const nameEl = el.querySelector('.floating-item-name');
             const qtyEl = el.querySelector('.floating-item-qty');
             const captionW = Math.max(nameEl ? nameEl.scrollWidth * 0.5 : 0, qtyEl ? qtyEl.scrollWidth * 0.5 : 0);
@@ -602,6 +609,7 @@
         let pointerX = null;
         let pointerY = null;
         let rafId = null;
+        let cachedLensCfg = getFloatingLensConfig();
         const animState = new WeakMap();
 
         initAmbientHeroUrdu(stage, () => pointerX !== null && window.innerWidth > 900);
@@ -610,8 +618,7 @@
         if (!finePointer) return;
 
         function stepAppleWatchLens() {
-            const lensCfg = getFloatingLensConfig();
-            const { maxScale, baseScale, radiusPx: sigma, neighborPushPx: pushPx, maxBlurPx, minOpacity, focusThreshold, spring } = lensCfg;
+            const { maxScale, baseScale, radiusPx: sigma, neighborPushPx: pushPx, maxBlurPx, minOpacity, focusThreshold, spring } = cachedLensCfg;
 
             const items = stage.querySelectorAll('.floating-item:not(.is-inactive)');
             let anyMoving = false;
@@ -700,7 +707,7 @@
                 item.style.setProperty('--dock-z', String(z));
             });
 
-            if (anyMoving || pointerX !== null) {
+            if (anyMoving) {
                 rafId = requestAnimationFrame(stepAppleWatchLens);
             } else {
                 rafId = null;
@@ -709,6 +716,7 @@
 
         stage.addEventListener('mousemove', (e) => {
             if (window.innerWidth <= 900) return;
+            cachedLensCfg = getFloatingLensConfig();
             pointerX = e.clientX;
             pointerY = e.clientY;
             if (!rafId) {
@@ -718,6 +726,7 @@
 
         stage.addEventListener('mouseleave', () => {
             if (window.innerWidth <= 900) return;
+            cachedLensCfg = getFloatingLensConfig();
             pointerX = null;
             pointerY = null;
             if (!rafId) {
@@ -726,16 +735,31 @@
         });
     }
 
-    function updateMobileSwipeStage(mobileSwipeViewport, targetY, progressSlides) {
+    const stepMapCache = new WeakMap();
+
+    function getItemStepMap(item) {
+        let map = stepMapCache.get(item);
+        if (!map) {
+            try {
+                map = JSON.parse(item.getAttribute('data-step-map') || '{}');
+            } catch (_) {
+                map = {};
+            }
+            stepMapCache.set(item, map);
+        }
+        return map;
+    }
+
+    function updateMobileSwipeStage(mobileSwipeViewport, targetY, progressSlides, precomputedRects) {
         const stepSlides = (progressSlides || []).slice(1);
         if (stepSlides.length === 0) return;
 
-        const centers = stepSlides.map(s => {
-            const r = s.getBoundingClientRect();
-            return r.top + r.height / 2;
-        });
+        const stepRects = (Array.isArray(precomputedRects) && precomputedRects.length === progressSlides.length)
+            ? precomputedRects.slice(1)
+            : stepSlides.map(s => s.getBoundingClientRect());
 
-        const firstTop = stepSlides[0].getBoundingClientRect().top;
+        const centers = stepRects.map(r => r.top + r.height / 2);
+        const firstTop = stepRects[0].top;
         const fadeStart = window.innerHeight * 0.98;
         const fadeEnd = window.innerHeight * 0.68;
         const stageOpacity = Math.max(0, Math.min(1, (fadeStart - firstTop) / Math.max(1, fadeStart - fadeEnd)));
@@ -772,7 +796,7 @@
         const effectiveStep = stepNum <= 0 ? 1 : stepNum;
         const items = floatingStageLayer.querySelectorAll('.floating-stage.is-step-stage .floating-item');
         items.forEach(item => {
-            const stepMap = JSON.parse(item.getAttribute('data-step-map') || '{}');
+            const stepMap = getItemStepMap(item);
             const qtyEl = item.querySelector('.floating-item-qty');
             const isUrdu = item.classList.contains('is-urdu');
 
