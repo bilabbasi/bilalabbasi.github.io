@@ -1,44 +1,187 @@
 /**
  * tests/test_gateway.js
  *
- * Verifies core gateway markup, config structure, and gateway.css / index.css invariants.
+ * Verifies gateway shell markup, GATEWAY_CONFIG contract, transition styles,
+ * and KitchenPotTransition runtime behavior (unmasking safety + wave/splash knobs).
  */
 
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const vm = require('vm');
 
 const rootDir = path.resolve(__dirname, '..');
 
-// 1. Check index.html gateway markup & transition controllers
+// 1. Gateway HTML shell & modular script wiring
 const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-assert(indexHtml.includes('id="gateway-title"'), 'index.html must have #gateway-title');
-assert(indexHtml.includes('id="gateway-reel"'), 'index.html must have #gateway-reel');
-assert(indexHtml.includes('id="reel-track"'), 'index.html must have #reel-track');
-assert(indexHtml.includes('reel-baseline-anchor'), 'index.html must have .reel-baseline-anchor');
-assert(indexHtml.includes('class="gateway-divider-line"'), 'index.html must have .gateway-divider-line');
-assert(indexHtml.includes('id="gateway-links"'), 'index.html must have #gateway-links');
-assert(indexHtml.includes('NAVIGATION_DELAY_MS'), 'index.html must define NAVIGATION_DELAY_MS');
-assert(indexHtml.includes('isNavigating'), 'index.html must manage isNavigating state');
+for (const marker of [
+    'id="gateway-title"',
+    'id="gateway-reel"',
+    'id="reel-track"',
+    'reel-baseline-anchor',
+    'class="gateway-divider-line"',
+    'id="gateway-links"',
+    'assets/matter.min.js',
+    'js/kitchen-pot.js',
+    'js/gateway-transitions.js',
+    'js/gateway.js'
+]) {
+    assert(indexHtml.includes(marker), `index.html must include ${marker}`);
+}
 
-// 2. Check config.js defines GATEWAY_CONFIG with cook & scientist targets and hex colors
-const configJs = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');
-assert(configJs.includes('GATEWAY_CONFIG'), 'config.js must export GATEWAY_CONFIG');
-assert(/id:\s*"scientist"[^}]*color:\s*"#[0-9a-fA-F]{6,8}"/.test(configJs), 'config.js scientist item must configure a hex color');
-assert(/id:\s*"cook"[^}]*color:\s*"#[0-9a-fA-F]{6,8}"/.test(configJs), 'config.js cook item must configure a hex color');
-assert(/curtainBounce:\s*\d+/.test(configJs), 'config.js portalTransition must configure curtainBounce');
-assert(/curtainBounceTilt:\s*-?\d+(\.\d+)?/.test(configJs), 'config.js portalTransition must configure curtainBounceTilt');
-assert(indexHtml.includes('portalCfg.curtainBounce'), 'index.html must read portalCfg.curtainBounce for curtain transition');
-assert(indexHtml.includes('portalCfg.curtainBounceTilt'), 'index.html must read portalCfg.curtainBounceTilt for asymmetric curtain bounce');
-assert(indexHtml.includes('assets/matter.min.js'), 'index.html must load vendored Matter.js');
-assert(fs.existsSync(path.join(rootDir, 'assets', 'matter.min.js')), 'assets/matter.min.js must exist locally for file:/// compatibility');
+// 2. GATEWAY_CONFIG contract (evaluated directly instead of regex-scraping)
+const configCode = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');
+const configCtx = {};
+vm.runInNewContext(configCode + '\n;globalThis.GATEWAY_CONFIG = GATEWAY_CONFIG;', configCtx);
+const gatewayCfg = configCtx.GATEWAY_CONFIG;
+assert(gatewayCfg && gatewayCfg.reel && Array.isArray(gatewayCfg.reel.items), 'GATEWAY_CONFIG.reel.items must be defined');
 
-// 3. Check gateway.css and index.css transition styles
+const hexColorRe = /^#[0-9a-fA-F]{6,8}$/;
+const scientist = gatewayCfg.reel.items.find(it => it.id === 'scientist');
+const cook = gatewayCfg.reel.items.find(it => it.id === 'cook');
+assert(scientist && hexColorRe.test(scientist.color), 'scientist reel item must configure a hex color');
+assert(cook && hexColorRe.test(cook.color), 'cook reel item must configure a hex color');
+
+const pt = gatewayCfg.portalTransition;
+assert(pt && typeof pt === 'object', 'GATEWAY_CONFIG.portalTransition must exist');
+for (const key of [
+    'curtainBounce',
+    'curtainBounceTilt',
+    'potSinkDuration',
+    'potWaveAmplitude',
+    'potWaveDamping',
+    'potSplashIntensity',
+    'potSplashDroplets'
+]) {
+    assert(typeof pt[key] === 'number', `portalTransition.${key} must be a number`);
+}
+
+// 3. Gateway & arrival transition CSS hooks
 const indexCss = fs.readFileSync(path.join(rootDir, 'index.css'), 'utf8');
 const gatewayCss = fs.readFileSync(path.join(rootDir, 'gateway.css'), 'utf8');
 assert(gatewayCss.includes('.gateway-divider-line'), 'gateway.css must style .gateway-divider-line');
 assert(gatewayCss.includes('.gateway-card.is-exiting'), 'gateway.css must style .gateway-card.is-exiting');
 assert(gatewayCss.includes('.gateway-footer.is-exiting'), 'gateway.css must style .gateway-footer.is-exiting');
 assert(indexCss.includes('@keyframes page-enter'), 'index.css must define @keyframes page-enter');
+
+// 4. KitchenPotTransition behavioral tests (shared harness)
+const kitchenPotJs = fs.readFileSync(path.join(rootDir, 'js', 'kitchen-pot.js'), 'utf8');
+
+function runPotHarness(overrides = {}, timestamps = []) {
+    let now = 0;
+    const rafQueue = [];
+    const phraseEl = { style: {} };
+    const waveRemoveVisibility = [];
+    let splashFills = 0;
+    let maxWaveDisp = 0;
+    let completed = false;
+    const horizonY = 420;
+
+    const makeCtx = (kind) => ({
+        save() {}, restore() {}, setTransform() {}, clearRect() {},
+        beginPath() {}, moveTo() {}, closePath() {},
+        quadraticCurveTo() {}, stroke() {}, rect() {}, clip() {},
+        translate() {}, rotate() {}, scale() {},
+        lineTo(x, y) {
+            if (kind === 'wave' && y < 700) {
+                maxWaveDisp = Math.max(maxWaveDisp, Math.abs(y - horizonY));
+            }
+        },
+        fill() {
+            if (kind === 'splash') splashFills++;
+        }
+    });
+
+    const sandbox = {
+        window: {
+            innerWidth: 1280,
+            innerHeight: 800,
+            devicePixelRatio: 1,
+            getComputedStyle: () => ({ backgroundColor: '#ffffff' })
+        },
+        document: {
+            body: {},
+            createElement() {
+                return {
+                    className: '',
+                    style: {},
+                    getContext() {
+                        return makeCtx(this.className === 'gateway-pot-canvas' ? 'splash' : 'wave');
+                    },
+                    remove() {
+                        if (this.className === 'gateway-pot-wave-canvas') {
+                            waveRemoveVisibility.push(phraseEl.style.visibility || '');
+                        }
+                    }
+                };
+            }
+        },
+        performance: { now: () => now },
+        requestAnimationFrame: (cb) => { rafQueue.push(cb); return rafQueue.length; },
+        cancelAnimationFrame: () => {},
+        Float32Array,
+        Math
+    };
+    vm.runInNewContext(kitchenPotJs, sandbox);
+
+    let handle = null;
+    handle = sandbox.window.KitchenPotTransition.run(Object.assign({
+        portalEl: { appendChild() {} },
+        phraseEl,
+        horizonY,
+        startPhraseTop: 320,
+        impactPhraseTop: 370,
+        phraseW: 180,
+        phraseH: 60,
+        visibleGlyphH: 42,
+        fallDurationMs: 200,
+        sinkDurationMs: 700,
+        holdAfterSinkMs: 50,
+        retractDurationMs: 200,
+        onComplete() {
+            completed = true;
+            handle.destroy();
+        }
+    }, overrides));
+
+    for (const tMs of timestamps) {
+        now = tMs;
+        const cb = rafQueue.shift();
+        if (cb) cb(now);
+    }
+
+    return { handle, phraseEl, waveRemoveVisibility, splashFills, maxWaveDisp, isCompleted: () => completed };
+}
+
+// 4a. Regression: phraseEl must be hidden before waveCanvas is removed (completion & early destroy)
+{
+    const doneRun = runPotHarness({}, [1500]);
+    assert.strictEqual(doneRun.isCompleted(), true, 'KitchenPotTransition must invoke onComplete');
+    assert.deepStrictEqual(doneRun.waveRemoveVisibility, ['hidden'], 'phraseEl must be hidden before waveCanvas removal on completion');
+
+    const earlyRun = runPotHarness({}, []);
+    earlyRun.handle.destroy();
+    assert.deepStrictEqual(earlyRun.waveRemoveVisibility, ['hidden'], 'phraseEl must be hidden before waveCanvas removal on early destroy');
+}
+
+// 4b. Wave & splash config knobs scale wave displacement and splash output
+{
+    const sampleTimes = [205, 235, 270, 320];
+    const flatNoSplash = runPotHarness({ waveAmplitude: 0, splashIntensity: 0 }, sampleTimes);
+    flatNoSplash.handle.destroy();
+    assert(flatNoSplash.maxWaveDisp <= 0.6, `waveAmplitude: 0 should keep wave flat (got ${flatNoSplash.maxWaveDisp})`);
+    assert.strictEqual(flatNoSplash.splashFills, 0, 'splashIntensity: 0 must skip all splash drawing');
+
+    const baseline = runPotHarness({ waveAmplitude: 1.0, splashIntensity: 1.0, splashDroplets: 1.0 }, sampleTimes);
+    baseline.handle.destroy();
+    const bigWaves = runPotHarness({ waveAmplitude: 2.0, waveDamping: 1.2, splashIntensity: 1.0, splashDroplets: 1.0 }, sampleTimes);
+    bigWaves.handle.destroy();
+    const crestsOnly = runPotHarness({ waveAmplitude: 1.0, splashIntensity: 1.0, splashDroplets: 0 }, sampleTimes);
+    crestsOnly.handle.destroy();
+
+    assert(baseline.maxWaveDisp > 2, `default waveAmplitude must ripple the hairline (got ${baseline.maxWaveDisp})`);
+    assert(bigWaves.maxWaveDisp > baseline.maxWaveDisp * 1.4, 'higher waveAmplitude / lower damping must produce larger wave bounce');
+    assert(baseline.splashFills > crestsOnly.splashFills && crestsOnly.splashFills > 0, 'splashDroplets: 0 should keep crests while removing droplets');
+}
 
 console.log('PASS: test_gateway.js passed all checks.');
