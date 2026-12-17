@@ -25,6 +25,9 @@
     <!-- Physics Engine: Vendored Matter.js for Newtonian gateway transition -->
     <script src="assets/matter.min.js"></script>
 
+    <!-- Pot-Rim Curtain Sink, Wave & Splash Engine for Kitchen gateway transition -->
+    <script src="js/kitchen-pot.js" defer></script>
+
     <!-- Configuration Data -->
     <script src="config.js"></script>
 
@@ -170,6 +173,7 @@
             let momentumRafId = null;
             let curtainPhysicsRafId = null;
             let activeMatterEngine = null;
+            let activePotTransition = null;
             let autoplayTimer = null;
             let isLinkHovered = false;
 
@@ -188,6 +192,10 @@
             }
 
             function cancelCurtainPhysics() {
+                if (activePotTransition) {
+                    activePotTransition.destroy();
+                    activePotTransition = null;
+                }
                 if (curtainPhysicsRafId) {
                     cancelAnimationFrame(curtainPhysicsRafId);
                     curtainPhysicsRafId = null;
@@ -653,14 +661,22 @@
                 curtainInertiaVariance: 0.30,
                 curtainDropDuration: 420,
                 curtainRetractDuration: 280,
+                kitchenMode: "pot",
+                potFallDuration: 300,
+                potSinkDuration: 1150,
+                potHoldAfterSink: 80,
+                potWaveAmplitude: 1.0,
+                potWaveDamping: 2.75,
+                potSplashIntensity: 1.0,
+                potSplashDroplets: 1.0,
                 enterDuration: 520,
                 enterScale: 0.96,
                 mobileDurationScale: 1.2
             }, (config && config.portalTransition) || {});
 
-            // Allow optional ?mode=handoff|curtain|zoom query param for quick A/B previewing
+            // Allow optional ?mode=handoff|curtain|pot|zoom query param for quick A/B previewing
             const previewMode = urlParams.get("mode");
-            const activePortalMode = (previewMode === "zoom" || previewMode === "handoff" || previewMode === "curtain")
+            const activePortalMode = (previewMode === "zoom" || previewMode === "handoff" || previewMode === "curtain" || previewMode === "pot")
                 ? previewMode
                 : (portalCfg.mode || "zoom");
 
@@ -680,6 +696,9 @@
                     handoffFadeDuration: s(portalCfg.handoffFadeDuration),
                     curtainDropDuration: s(portalCfg.curtainDropDuration),
                     curtainRetractDuration: s(portalCfg.curtainRetractDuration),
+                    potFallDuration: s(portalCfg.potFallDuration),
+                    potSinkDuration: s(portalCfg.potSinkDuration),
+                    potHoldAfterSink: s(portalCfg.potHoldAfterSink),
                     enterDuration: s(portalCfg.enterDuration)
                 };
             }
@@ -763,7 +782,113 @@
 
                     const settleDelayMs = Math.max(t.isolateDuration, t.centerGlideDuration) + t.isolateHold;
 
-                    if (activePortalMode === "handoff") {
+                    const effectiveMode = (previewMode === "zoom" || previewMode === "handoff" || previewMode === "curtain" || previewMode === "pot")
+                        ? previewMode
+                        : (targetKey === "kitchen" && portalCfg.kitchenMode ? portalCfg.kitchenMode : activePortalMode);
+
+                    if (effectiveMode === "pot") {
+                        // Pot-Rim Curtain ("the cook"): same hairline curtain geometry as "the scientist",
+                        // except on impact the hairline itself ripples with 1D damped wave physics,
+                        // clips "the cook" along the live moving wave curve, erupts an asymmetric culinary
+                        // splash above the rim, and slowly sinks "the cook" with a buoyant tilt before retracting.
+                        const dividerEl = document.querySelector(".gateway-divider-line");
+                        const dividerRect = dividerEl ? dividerEl.getBoundingClientRect() : null;
+
+                        const phrase = document.createElement("span");
+                        phrase.className = "gateway-curtain-phrase";
+                        phrase.textContent = activeItem.textContent;
+                        phrase.style.fontFamily = styles.fontFamily;
+                        phrase.style.fontSize = styles.fontSize;
+                        phrase.style.fontWeight = styles.fontWeight;
+                        phrase.style.letterSpacing = styles.letterSpacing;
+                        phrase.style.lineHeight = "1.2";
+                        phrase.style.color = phraseColor;
+
+                        portal.appendChild(phrase);
+                        document.body.appendChild(portal);
+
+                        const phraseH = phrase.offsetHeight || rect.height;
+                        const phraseW = phrase.offsetWidth || rect.width || 0;
+                        const startPhraseTop = (rect.top + rect.height / 2) - (phraseH / 2);
+                        const startLineWidth = dividerRect ? dividerRect.width : 44;
+
+                        let visualBottomOffset = phraseH * 0.76;
+                        let visibleGlyphH = phraseH * 0.66;
+                        try {
+                            const probeCanvas = document.createElement("canvas");
+                            const probeCtx = probeCanvas.getContext("2d");
+                            if (probeCtx) {
+                                probeCtx.font = `${styles.fontWeight} ${styles.fontSize} ${styles.fontFamily}`;
+                                const metrics = probeCtx.measureText(phrase.textContent || "Ag");
+                                if (typeof metrics.fontBoundingBoxAscent === "number" && typeof metrics.fontBoundingBoxDescent === "number") {
+                                    const fontH = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
+                                    const halfLeading = (phraseH - fontH) / 2;
+                                    const actualDescent = typeof metrics.actualBoundingBoxDescent === "number"
+                                        ? metrics.actualBoundingBoxDescent
+                                        : 0;
+                                    const actualAscent = typeof metrics.actualBoundingBoxAscent === "number"
+                                        ? metrics.actualBoundingBoxAscent
+                                        : metrics.fontBoundingBoxAscent * 0.72;
+                                    visualBottomOffset = halfLeading + metrics.fontBoundingBoxAscent + actualDescent;
+                                    visibleGlyphH = actualAscent + actualDescent;
+                                }
+                            }
+                        } catch (_) {}
+
+                        const horizonY = dividerRect
+                            ? Math.round(dividerRect.top)
+                            : Math.round((window.innerHeight / 2) + (phraseH * 0.38));
+                        const impactPhraseTop = horizonY - visualBottomOffset;
+
+                        phrase.style.transition = "none";
+                        phrase.style.transform = `translate3d(-50%, ${startPhraseTop.toFixed(2)}px, 0)`;
+
+                        reelEl.style.visibility = "hidden";
+                        if (dividerEl) dividerEl.style.visibility = "hidden";
+                        if (card) card.classList.add("is-isolating");
+                        if (footer) footer.classList.add("is-exiting");
+
+                        const completePotHandoff = () => {
+                            phrase.style.visibility = "hidden";
+                            if (activePotTransition) {
+                                activePotTransition.destroy();
+                                activePotTransition = null;
+                            }
+                            navigateWithPortalHandoff(targetKey, targetHref, "curtain", t.enterDuration);
+                        };
+
+                        cancelCurtainPhysics();
+                        if (typeof window.KitchenPotTransition !== "undefined") {
+                            activePotTransition = window.KitchenPotTransition.run({
+                                portalEl: portal,
+                                phraseEl: phrase,
+                                horizonY,
+                                startPhraseTop,
+                                impactPhraseTop,
+                                startLineWidth,
+                                phraseW,
+                                phraseH,
+                                visibleGlyphH,
+                                lineExpandMs: Math.round(t.centerGlideDuration * 0.36),
+                                fallDurationMs: t.potFallDuration,
+                                sinkDurationMs: t.potSinkDuration,
+                                holdAfterSinkMs: t.potHoldAfterSink,
+                                retractDurationMs: t.curtainRetractDuration,
+                                waveAmplitude: portalCfg.potWaveAmplitude,
+                                waveDamping: portalCfg.potWaveDamping,
+                                splashIntensity: portalCfg.potSplashIntensity,
+                                splashDroplets: portalCfg.potSplashDroplets,
+                                onComplete: completePotHandoff
+                            });
+                        } else {
+                            phrase.style.transition = `transform ${t.potFallDuration + t.potSinkDuration}ms ease-in`;
+                            phrase.style.transform = `translate3d(-50%, ${(horizonY + 14).toFixed(2)}px, 0)`;
+                            scheduleNavTimer(completePotHandoff, t.potFallDuration + t.potSinkDuration);
+                        }
+                        return;
+                    }
+
+                    if (effectiveMode === "handoff") {
                         // Mode 1: Spatial Handoff — glide isolated phrase directly to the hero subtitle anchor
                         const phrase = document.createElement("span");
                         phrase.className = "gateway-handoff-phrase";
@@ -809,7 +934,7 @@
                         return;
                     }
 
-                    if (activePortalMode === "curtain") {
+                    if (effectiveMode === "curtain") {
                         // Mode 2: Hairline Curtain — promote the existing .gateway-divider-line seamlessly
                         const dividerEl = document.querySelector(".gateway-divider-line");
                         const dividerRect = dividerEl ? dividerEl.getBoundingClientRect() : null;

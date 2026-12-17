@@ -171,6 +171,21 @@
     opacity: 0;
 }
 
+/* Pot-Rim Splash & Live 1D Wave Curtain Canvases */
+.gateway-pot-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+}
+
+.gateway-pot-wave-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
 /* Title stack: Line 1 = "hi, i'm bilal,", Line 2 = horizontal revolving descriptor reel */
 .gateway-title {
     position: relative;

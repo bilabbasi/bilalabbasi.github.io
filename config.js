@@ -79,7 +79,8 @@ const GATEWAY_CONFIG = {
     portalTransition: {
         // --- General ---
         enabled: true,                  // Master on/off switch (false = simple fade transition)
-        mode: "curtain",                // "curtain" (Hairline Curtain) | "handoff" (Spatial Handoff) | "zoom" (Expand)
+        mode: "curtain",                // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink) | "handoff" (Spatial Handoff) | "zoom" (Expand)
+        kitchenMode: "pot",             // Per-target override for "kitchen" ("pot" | "curtain")
         targets: ["office", "kitchen"], // Link targets using this transition
         mobileDurationScale: 1.2,       // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
 
@@ -101,6 +102,15 @@ const GATEWAY_CONFIG = {
         // --- Beat 3: Curtain Exit (mode: "curtain") ---
         curtainDropDuration: 420,       // ms: phrase tuck-behind-hairline duration
         curtainRetractDuration: 280,    // ms: hairline retract duration after phrase tucks away
+
+        // --- Kitchen Pot-Rim Wave Sink & Splash (kitchenMode: "pot") ---
+        potFallDuration: 300,           // ms: off-balance gravity fall onto the hairline (pot rim)
+        potSinkDuration: 1150,          // ms: buoyant tilt & slow viscous sink behind the rippling hairline
+        potHoldAfterSink: 80,           // ms: brief beat after fully submerged before hairline retracts
+        potWaveAmplitude: 1.0,          // multiplier: wave ripple height on impact (0 = flat, 0.5 = subtle, 1.0 = default, 2.0 = big waves)
+        potWaveDamping: 2.75,           // wave viscosity/decay (1.2 = very bouncy/sloshy, 2.75 = default, 5.0 = thick/quick settle)
+        potSplashIntensity: 1.0,        // multiplier: splash crest height & droplet energy (0 = no splash, 0.5 = subtle, 1.0 = default, 1.8 = dramatic)
+        potSplashDroplets: 1.0,         // multiplier: droplet count (0 = liquid crests only, 1.0 = default, 2.0 = dense spray)
 
         // --- Destination Arrival ---
         enterDuration: 520,             // ms: destination page arrival duration
