@@ -10,6 +10,7 @@
 (function () {
     "use strict";
 
+    // Fallback defaults when config.js omits individual GATEWAY_CONFIG.portalTransition keys
     const DEFAULT_PORTAL_CFG = {
         enabled: true,
         mode: "handoff",
@@ -46,6 +47,12 @@
 
     const VALID_MODES = new Set(["zoom", "handoff", "curtain", "pot"]);
 
+    // -------------------------------------------------------------------------
+    // DOM & Typography Helpers
+    // -------------------------------------------------------------------------
+
+    // The circular reel renders 3 copies of every item; pick the copy currently closest
+    // to the visible reel aperture so the cloned portal phrase spawns at the exact on-screen box.
     function findCenteredReelItem(trackEl, reelEl, itemId) {
         if (!trackEl || !reelEl) return null;
         const reelRect = reelEl.getBoundingClientRect();
@@ -64,6 +71,9 @@
         return best;
     }
 
+    // Measure the true inked glyph height and distance from the CSS line-box top to the
+    // visible bottom edge. Without this, CSS line-height leading makes the phrase hover
+    // noticeably above the hairline instead of landing cleanly on its baseline.
     function measureGlyphMetrics(text, styles, phraseH) {
         let visualBottomOffset = phraseH * 0.76;
         let visibleGlyphH = phraseH * 0.66;
@@ -87,9 +97,14 @@
                 }
             }
         } catch (_) {}
+        // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
+
         return { visualBottomOffset, visibleGlyphH };
     }
 
+    // Build a fixed-position clone of the active reel phrase matching its computed typography.
     function createPortalPhrase(text, styles, className, color, lineHeight) {
         const phrase = document.createElement("span");
         phrase.className = className;
@@ -103,28 +118,52 @@
         return phrase;
     }
 
+    // Approximate landing coordinates & scale for the /office/ hero subtitle across
+    // breakpoints (mirrors index.css layout geometry for "handoff" mode).
     function getOfficeSubtitleAnchor(currentFontPx) {
         const vw = window.innerWidth;
         const wrapperLeft = Math.max(0, (vw - 1440) / 2);
         if (vw > 1024) {
             const subPx = Math.min(44, Math.max(34.4, vw * 0.0305));
-            return { x: wrapperLeft + 80, y: 242, scale: subPx / currentFontPx };
+            // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
+
+        return { x: wrapperLeft + 80, y: 242, scale: subPx / currentFontPx };
         }
         if (vw > 900) {
-            return { x: 40, y: 227, scale: 35.2 / currentFontPx };
+            // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
+
+        return { x: 40, y: 227, scale: 35.2 / currentFontPx };
         }
         if (vw > 480) {
-            return { x: 20, y: 127, scale: 35.2 / currentFontPx };
+            // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
+
+        return { x: 20, y: 127, scale: 35.2 / currentFontPx };
         }
+        // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
+
         return { x: 18, y: 102, scale: 28.8 / currentFontPx };
     }
 
+    // Swap out the in-flow reel (and divider when promoted) on the same frame the portal mounts
+    // so there is never a duplicate phrase or divider hairline visible simultaneously.
     function beginIsolation({ reelEl, dividerEl, card, footer }) {
         if (reelEl) reelEl.style.visibility = "hidden";
         if (dividerEl) dividerEl.style.visibility = "hidden";
         if (card) card.classList.add("is-isolating");
         if (footer) footer.classList.add("is-exiting");
     }
+
+    // -------------------------------------------------------------------------
+    // Transition Controller Factory
+    // -------------------------------------------------------------------------
 
     function create(options) {
         const portalCfg = Object.assign({}, DEFAULT_PORTAL_CFG, (options && options.portalConfig) || {});
@@ -148,6 +187,8 @@
             timers = [];
         }
 
+        // Tear down any running Matter.js world or 2D canvas pot-rim simulation cleanly
+        // (called on BFCache return, rapid re-trigger, or when curtain drop begins).
         function cancelPhysics() {
             if (activePotTransition) {
                 activePotTransition.destroy();
@@ -165,13 +206,19 @@
             }
         }
 
+        // Scale transition durations on mobile/tablet viewports (<= 900px) so fast physics
+        // beats remain readable on smaller screens.
         function getScaledTimings() {
             const isMobile = window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
             const scale = (isMobile && typeof portalCfg.mobileDurationScale === "number" && portalCfg.mobileDurationScale > 0)
                 ? portalCfg.mobileDurationScale
                 : 1;
             const s = (ms) => Math.round(ms * scale);
-            return {
+            // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
+
+        return {
                 lockRollDuration: s(portalCfg.lockRollDuration),
                 lockHold: s(portalCfg.lockHold),
                 isolateDuration: s(portalCfg.isolateDuration),
@@ -188,6 +235,7 @@
             };
         }
 
+        // Push JS-configured durations and easing into CSS custom properties consumed by gateway.css.
         function syncCssVars(timings) {
             const root = document.documentElement.style;
             root.setProperty("--portal-isolate-duration", `${timings.isolateDuration}ms`);
@@ -201,6 +249,8 @@
             root.setProperty("--portal-curtain-retract-duration", `${timings.curtainRetractDuration}ms`);
         }
 
+        // Hand off transition metadata via sessionStorage so the destination page's inline
+        // <head> script can apply the matching arrival class before first paint.
         function navigateWithHandoff(targetKey, targetHref, mode, enterDuration) {
             try {
                 sessionStorage.setItem("gateway-portal-enter", JSON.stringify({
@@ -214,6 +264,12 @@
             window.location.href = targetHref;
         }
 
+        // ---------------------------------------------------------------------
+        // Mode: "pot" (Kitchen Pot-Rim Wave Sink & Splash)
+        // ---------------------------------------------------------------------
+        // Promotes the divider into a live 1D damped wave hairline via KitchenPotTransition,
+        // sinks the phrase behind the moving wave curve with buoyant tilt & splash droplets,
+        // and retracts the hairline before navigating.
         function runPotMode(ctx) {
             const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t } = ctx;
             const dividerEl = document.querySelector(".gateway-divider-line");
@@ -240,6 +296,8 @@
             beginIsolation({ reelEl, dividerEl, card, footer });
 
             const completePotHandoff = () => {
+                // Hide phrase before destroy() removes the opaque waveCanvas mask, preventing
+                // the submerged phrase from flashing uncovered while the next page loads.
                 phrase.style.visibility = "hidden";
                 if (activePotTransition) {
                     activePotTransition.destroy();
@@ -272,12 +330,18 @@
                     onComplete: completePotHandoff
                 });
             } else {
+                // Graceful fallback if js/kitchen-pot.js fails to load
                 phrase.style.transition = `transform ${t.potFallDuration + t.potSinkDuration}ms ease-in`;
                 phrase.style.transform = `translate3d(-50%, ${(horizonY + 14).toFixed(2)}px, 0)`;
                 scheduleTimer(completePotHandoff, t.potFallDuration + t.potSinkDuration);
             }
         }
 
+        // ---------------------------------------------------------------------
+        // Mode: "handoff" (Spatial Glide to Hero Subtitle)
+        // ---------------------------------------------------------------------
+        // Glides and scales the isolated phrase directly to the destination hero subtitle's
+        // coordinates, then dissolves into the incoming page.
         function runHandoffMode(ctx) {
             const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t, settleDelayMs } = ctx;
             const phrase = createPortalPhrase(activeItem.textContent, styles, "gateway-handoff-phrase", phraseColor, "1.2");
@@ -291,6 +355,7 @@
             const currentFontPx = parseFloat(styles.fontSize) || 56;
             const anchor = getOfficeSubtitleAnchor(currentFontPx);
 
+            // Commit starting transform with transitions disabled, force layout flush, then re-enable
             phrase.style.transition = "none";
             phrase.style.transform = `translate3d(${startX.toFixed(2)}px, ${startY.toFixed(2)}px, 0) scale(1)`;
             void phrase.offsetWidth;
@@ -312,6 +377,13 @@
             }, settleDelayMs + t.handoffFadeDuration);
         }
 
+        // ---------------------------------------------------------------------
+        // Mode: "curtain" (Hairline Curtain with Newtonian Matter.js Bounce)
+        // ---------------------------------------------------------------------
+        // Beat 1: Divider expands into a full-width hairline while the phrase falls onto it
+        //         under calibrated gravity with randomized bounce & subtle rotational tilt.
+        // Beat 2: After settling, the phrase tucks downward behind the overflow-clipped mask.
+        // Beat 3: The hairline retracts to center and hands off to the destination page.
         function runCurtainMode(ctx) {
             const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t, settleDelayMs } = ctx;
             const dividerEl = document.querySelector(".gateway-divider-line");
@@ -348,12 +420,14 @@
             let horizonY;
             let startLineY;
             if (useBounceAnim) {
+                // Anchor the hairline where the divider already sits so the phrase drops straight onto it
                 horizonY = dividerRect
                     ? Math.round(dividerRect.top)
                     : Math.round((window.innerHeight / 2) + (phraseH * 0.38));
                 settledPhraseTop = horizonY - visualBottomOffset;
                 startLineY = horizonY;
             } else {
+                // Flat glide fallback when bounce & tilt are both configured to 0
                 settledPhraseTop = (window.innerHeight / 2) - (phraseH / 2);
                 horizonY = Math.round(settledPhraseTop + phraseH + 12);
                 startLineY = dividerRect ? dividerRect.top : horizonY;
@@ -361,6 +435,7 @@
 
             mask.style.height = `${horizonY}px`;
 
+            // Place phrase & hairline at their exact initial in-flow positions before animating
             phrase.style.transition = "none";
             phrase.style.transform = `translate3d(-50%, ${startPhraseTop.toFixed(2)}px, 0)`;
 
@@ -377,12 +452,15 @@
 
             requestAnimationFrame(() => {
                 if (useBounceAnim && typeof Matter !== "undefined") {
+                    // Newtonian rigid-body drop & multi-bounce powered by vendored Matter.js
                     cancelPhysics();
                     const { Engine, World, Bodies, Body, Events, Resolver } = Matter;
                     Resolver._restingThresh = 0.05;
 
                     const H0 = Math.max(1, settledPhraseTop - startPhraseTop);
                     const totalMs = Math.max(120, t.centerGlideDuration);
+
+                    // Per-click organic randomization driven by variance knobs in config.js
                     const bounceVar = (typeof portalCfg.curtainBounceVariance === "number" && portalCfg.curtainBounceVariance > 0)
                         ? Math.min(0.8, portalCfg.curtainBounceVariance)
                         : 0;
@@ -401,11 +479,15 @@
                     const randTiltDeg = Math.abs(tiltDeg) > 0
                         ? tiltSign * Math.abs(tiltDeg) * randFactor(tiltVar)
                         : 0;
+
+                    // Derive restitution e = sqrt(h1 / H0) and allocate fall vs. bounce time so the
+                    // full bounce cascade finishes cleanly inside centerGlideDuration
                     const h1 = randBouncePx > 0 ? Math.min(randBouncePx, H0 * 0.58) : 0;
                     const e = h1 > 0 ? Math.min(0.68, Math.sqrt(h1 / H0)) : 0;
                     const fallFraction = Math.max(0.32, Math.min(0.58, 1 / (1 + (2.2 * e) + (2.0 * e * e))));
                     const tFallMs = totalMs * fallFraction;
 
+                    // Size the rigid body around the glyph baseline so its bottom edge contacts horizonY
                     const bottomFromCenter = Math.max(8, visualBottomOffset - (phraseH * 0.5));
                     const bodyH = bottomFromCenter * 2;
                     const bodyW = Math.max(60, phraseW);
@@ -418,6 +500,7 @@
                         velocityIterations: 8
                     });
                     engine.gravity.scale = 0.001;
+                    // Calibrate gravity (H0 = 0.5 * g * tFall^2) to hit the hairline at tFallMs
                     engine.gravity.y = (2 * H0) / (tFallMs * tFallMs * engine.gravity.scale);
                     activeMatterEngine = engine;
 
@@ -466,6 +549,7 @@
                     });
 
                     Events.on(engine, "collisionStart", () => {
+                        // Debounce solver micro-contacts across consecutive 120Hz substeps
                         if (stepCount - lastHitStep < 5) return;
                         if (preVy > 0.25) {
                             pendingImpactVy = preVy;
@@ -478,6 +562,7 @@
                             pendingImpactVy = 0;
                             hitCount++;
                             lastHitStep = stepCount;
+                            // Reflect velocity explicitly for deterministic rebound heights & progressive decay
                             if (e > 0) {
                                 const bounceE = hitCount === 1 ? e : hitCount === 2 ? e * secondBounceDecay : e * 0.45;
                                 Body.setVelocity(wordBody, { x: 0, y: -impVy * bounceE });
@@ -486,6 +571,7 @@
                                 compressStartMs = stepCount * fixedDt;
                                 compressDepthPx = hitCount === 1 ? maxCompressPx : maxCompressPx * e;
                             }
+                            // Kick a subtle rotational rock on the primary impact only
                             if (hitCount === 1 && Math.abs(randTiltDeg) > 0) {
                                 Body.setAngularVelocity(wordBody, randTiltDeg * 0.0036 * timeScale);
                             }
@@ -498,6 +584,7 @@
                     let lastTime = startTime;
                     let accumulator = 0;
 
+                    // Fixed-timestep 120Hz simulation loop decoupled from display refresh rate
                     const stepMatter = (now) => {
                         const elapsedMs = Math.min(totalMs, Math.max(0, now - startTime));
                         const frameDt = Math.min(50, Math.max(0, now - lastTime));
@@ -542,6 +629,7 @@
                 line.style.backgroundColor = "rgba(30, 41, 59, 0.22)";
             });
 
+            // Beat 2: Tuck settled phrase smoothly behind the hairline mask
             scheduleTimer(() => {
                 cancelPhysics();
                 if (useBounceAnim) {
@@ -553,6 +641,7 @@
                 phrase.style.transform = `translate3d(-50%, ${(horizonY + 12).toFixed(2)}px, 0)`;
             }, settleDelayMs);
 
+            // Beat 3: Begin retracting the hairline slightly before the tuck finishes for continuous flow
             const retractStartMs = settleDelayMs + Math.round(t.curtainDropDuration * 0.72);
             scheduleTimer(() => {
                 portal.classList.add("is-curtain-retracting");
@@ -564,6 +653,9 @@
             }, retractStartMs + t.curtainRetractDuration);
         }
 
+        // ---------------------------------------------------------------------
+        // Mode: "zoom" (Center Isolate & Scale-Up Dissolve)
+        // ---------------------------------------------------------------------
         function runZoomMode(ctx) {
             const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t, settleDelayMs } = ctx;
             const phrase = createPortalPhrase(activeItem.textContent, styles, "gateway-portal-phrase", phraseColor, styles.lineHeight);
@@ -591,6 +683,10 @@
         }
 
         syncCssVars(getScaledTimings());
+
+        // ---------------------------------------------------------------------
+        // Public API
+        // ---------------------------------------------------------------------
 
         return {
             isEnabledFor(targetKey) {
