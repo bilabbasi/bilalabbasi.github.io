@@ -35,10 +35,9 @@
     pointer-events: none;
 }
 
-/* Isolate-and-expand transition state (configured via GATEWAY_CONFIG.portalTransition) */
+/* Isolate transition state (configured via GATEWAY_CONFIG.portalTransition) */
 .gateway-static,
 .gateway-divider-line,
-.gateway-nav,
 .gateway-links {
     transition:
         opacity var(--portal-isolate-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1),
@@ -59,7 +58,6 @@
     transform: scaleX(0.35);
 }
 
-.gateway-card.is-isolating .gateway-nav,
 .gateway-card.is-isolating .gateway-links {
     opacity: 0;
     transform: translateY(8px);
@@ -73,57 +71,7 @@
     pointer-events: none;
 }
 
-.gateway-portal-phrase {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    margin: 0;
-    white-space: nowrap;
-    text-align: center;
-    transform: translate3d(-50%, -50%, 0) scale(1);
-    transform-origin: center center;
-    will-change: transform, opacity;
-    transition: transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.gateway-portal.is-expanding .gateway-portal-phrase {
-    animation: gateway-portal-expand var(--portal-expand-duration, 460ms) var(--portal-expand-easing, cubic-bezier(0.45, 0, 0.15, 1)) forwards;
-}
-
-@keyframes gateway-portal-expand {
-    0% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 1;
-    }
-    38% {
-        opacity: 0.9;
-    }
-    100% {
-        transform: translate(-50%, -50%) scale(var(--portal-expand-scale, 3.4));
-        opacity: 0;
-    }
-}
-
-/* Mode 1: Spatial Handoff (phrase glides to exact hero subtitle anchor) */
-.gateway-handoff-phrase {
-    position: fixed;
-    left: 0;
-    top: 0;
-    margin: 0;
-    white-space: nowrap;
-    transform-origin: left top;
-    will-change: transform, opacity, color;
-    transition:
-        transform var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
-        color var(--portal-glide-duration, 620ms) cubic-bezier(0.22, 1, 0.36, 1),
-        opacity var(--portal-handoff-fade-duration, 260ms) cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.gateway-portal.is-handoff-fading .gateway-handoff-phrase {
-    opacity: 0;
-}
-
-/* Mode 2: Hairline Curtain (existing divider promotes to full-width hairline, phrase tucks behind it) */
+/* Hairline Curtain (existing divider promotes to full-width hairline, phrase tucks behind it) */
 .gateway-curtain-mask {
     position: fixed;
     top: 0;
@@ -220,7 +168,7 @@
 }
 
 .gateway-card[data-state="office"] .gateway-name-accent {
-    color: var(--gateway-office-color, #4b5563);
+    color: var(--gateway-office-color, #3d68a8);
 }
 
 .gateway-card[data-state="kitchen"] .gateway-name-accent {
@@ -381,7 +329,7 @@
     right: 0;
     bottom: 8px;
     height: 1.5px;
-    background-color: var(--gateway-office-color, #2b4162);
+    background-color: var(--gateway-office-color, #3d68a8);
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -391,7 +339,7 @@
 .gateway-link.gateway-link-office:hover,
 .gateway-link.gateway-link-office:focus-visible,
 .gateway-link.gateway-link-office.is-selected {
-    color: var(--gateway-office-color, #2b4162);
+    color: var(--gateway-office-color, #3d68a8);
 }
 
 .gateway-link.gateway-link-office:hover::after,
@@ -440,11 +388,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .gateway-card.is-exiting,
+    .gateway-footer.is-exiting {
+        opacity: 1 !important;
+        transform: translateY(var(--gateway-y, -20px)) !important;
+    }
 
+    .gateway-curtain-phrase,
+    .gateway-curtain-line,
     .gateway-link,
     .gateway-link.gateway-link-office::after,
     .gateway-link.gateway-link-kitchen::after {
         transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }
 
@@ -524,11 +480,6 @@
         white-space: normal;
     }
 
-    .gateway-static {
-        display: block;
-        text-align: center;
-    }
-
     .gateway-divider-line {
         width: 36px;
         margin-top: 28px;
@@ -536,21 +487,9 @@
     }
 
     .gateway-links {
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        align-items: center;
         width: 100%;
         max-width: 260px;
-        margin-top: 0;
         gap: 20px;
-    }
-
-    .gateway-links > :first-child {
-        justify-self: end;
-    }
-
-    .gateway-links > :last-child {
-        justify-self: start;
     }
 
     .gateway-link {

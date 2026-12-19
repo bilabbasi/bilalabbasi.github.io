@@ -1,70 +1,80 @@
-# Recipe Guide & Formatting Specification
+# Recipes Guide & Schema
 
-This directory contains the recipe pages, stylesheet, and self-contained recipe directories for **The Kitchen**.
+This directory holds the recipe engine, modular recipe stylesheets, CLI scaffolder, and individual recipe folders for **The Kitchen**.
+
+Recipe pages intentionally load `../../../index.css` plus the four files under `kitchen/recipes/css/` (without `kitchen/kitchen.css`), keeping recipe routes self-contained.
 
 ---
 
-## 🍳 How to Add a New Recipe (Self-Contained Folder Pattern)
-
-Every recipe is organized into its own self-contained directory under `kitchen/recipes/<slug>/`:
+## Directory Layout
 
 ```text
-kitchen/recipes/
-├── css/                   # Modular recipe stylesheets
-│   ├── recipe-base.css         # Invariants, navbar, layout, hero, typography
-│   ├── recipe-side-by-side.css # Dual-column scrolling, cards, scroll-down btn
-│   ├── recipe-step-by-step.css # Centered ingredients, split visual slides
-│   └── recipe-progress-bar.css # Urdu Qalam vertical progress bar & ink blots
-├── recipe-engine.js       # Shared rendering engine and layout interactions
-├── yellowdaal/
-│   ├── index.html         # Shell loader (~25 lines)
-│   ├── recipe.js          # Recipe data in YAML-in-JS format
-│   └── assets/            # Optional recipe-specific sketches and photos
-└── keema/
-    ├── index.html
-    ├── recipe.js
-    └── assets/
+kitchen/
+├── ingredients/
+│   ├── ingredients.py              # Central registry of ingredients, forms, units, and tools
+│   ├── export_catalog.py           # Exports ingredients.py -> catalog.js
+│   ├── catalog.js                  # Generated static catalog loaded by recipe pages
+│   └── images/                     # Transparent PNGs for the floating ingredient stage
+└── recipes/
+    ├── css/
+    │   ├── recipe-base.css         # Navbar breadcrumbs, mode switcher, hero, base typography
+    │   ├── recipe-side-by-side.css # "tl;dr" two-column view, step cards, mobile swipe tabs
+    │   ├── recipe-step-by-step.css # "the journey" mise-en-place, sticky stage, step slides
+    │   └── recipe-progress-bar.css # Vertical (desktop) & horizontal (mobile) Qalam track
+    ├── js/
+    │   ├── floating-stage.js       # Hover lens, ambient Urdu flips, mobile tap-to-focus
+    │   └── qalam-progress.js       # Step progress bar & milestone ink blots
+    ├── recipe-engine.js            # Parses RECIPE_DATA YAML and builds both recipe views
+    ├── new.js                      # CLI scaffolder for new recipe folders
+    └── <slug>/
+        ├── index.html              # Minimal HTML shell (~50 lines)
+        ├── recipe.js               # YAML inside `const RECIPE_DATA = \`...\`;`
+        └── assets/                 # Optional dish-specific sketches or photos
 ```
 
-### Adding a recipe is a 2-step process:
+---
 
-1. **Run the recipe scaffolder** from the repo root:
+## Adding a Recipe
+
+1. **Scaffold the folder** from the repo root:
    ```bash
-   # From an existing YAML file:
+   # Import an existing YAML file (absolute `image:` paths are copied into assets/)
    node kitchen/recipes/new.js <dish-slug> path/to/recipe.yaml
 
-   # Or start from a blank template:
+   # Or start from a blank template
    node kitchen/recipes/new.js <dish-slug> "Dish Name" "Short description."
    ```
-   This creates `kitchen/recipes/<dish-slug>/` with `index.html`, `recipe.js`, and `assets/`. When importing a `.yaml` file, any `image:` paths must be **absolute paths**—`new.js` copies those images into `kitchen/recipes/<dish-slug>/assets/` and rewrites `recipe.js` to reference them. If you didn't pass a `.yaml` file, edit `recipe.js` with your ingredients and steps.
+   If you started from a template, fill in `kitchen/recipes/<dish-slug>/recipe.js`.
 
-2. **Register the recipe in [`config.js`](../../config.js)** under `KITCHEN_CONFIG.recipes` (the script prints the exact snippet for you):
+2. **Register it in [`config.js`](../../config.js)** under `KITCHEN_CONFIG.recipes` (the script prints the exact snippet):
    ```javascript
    {
-       category: "veg",                     // "chicken" | "meat" | "veg" | "dessert"
-       categoryUrdu: "سبزی",                 // "مرغ" | "گوشت" | "سبزی" | "میٹھی"
+       category: "veg",              // "chicken" | "meat" | "veg" | "dessert"
+       categoryUrdu: "سبزی",          // "مرغ" | "گوشت" | "سبزی" | "میٹھی"
        name: "yellow daal",
        url: "recipes/yellowdaal/",
        description: "Quintessential tarka."
    }
    ```
 
+3. **Run the test suite** to check links, shell tags, and unique titles:
+   ```bash
+   node tests/run_all.js
+   ```
+
 ---
 
-## 📄 Recipe Data Format (`recipe.js`)
+## Recipe Data Format (`recipe.js`)
 
-Each recipe is stored as a `.js` file exporting a `const RECIPE_DATA` template string containing YAML.
+Each recipe stores YAML inside a JS template literal (`const RECIPE_DATA = \`...\`;`) and is parsed client-side by the vendored `assets/js-yaml.min.js`. Using `.js` instead of `.yaml` lets recipe pages open directly over `file:///` without CORS errors.
 
-> **Why `.js` instead of raw `.yaml`?**  
-> Serving static `.js` allows recipes to be opened directly via `file:///` protocols locally without browser CORS restrictions.
-
-### Example `recipe.js`:
+### Classic Recipe Example (Static Sketches)
 
 ```javascript
 const RECIPE_DATA = `
 title: "Dish Name"
 subtitle: "نام / Secondary Name"
-description: "A short, descriptive summary of the dish, background, or childhood memories."
+description: "A short summary of the dish or memory behind it."
 image: "../../../assets/kitchen_sketch.png" # Or local "assets/my_sketch.png"
 
 ingredients:
@@ -73,15 +83,10 @@ ingredients:
       - "2 tbsp Ghee (گھی)"
       - "1 tsp Cumin Seeds (سفید زیرہ)"
       - "1 medium Onion, finely chopped (پیاز)"
-  - section: "Main Ingredients"
-    items:
-      - "500g Main Ingredient"
-      - "1 tsp Turmeric Powder (ہلدی)"
-      - "Salt to taste (نمک)"
 
 steps:
   - section: "Preparation"
-    image: "../../../assets/kitchen_sketch_step1.png" # Or local "assets/step1.png"
+    image: "../../../assets/kitchen_sketch_step1.png" # Optional; inherits recipe.image if omitted
     items:
       - "Chop vegetables into bite-sized pieces."
       - "Measure out all spices."
@@ -93,34 +98,59 @@ steps:
 `;
 ```
 
+### Structured Recipe Example (Floating Ingredient Stage)
+
+Steps can also declare structured `ingredients:` and `tools:` entries backed by `kitchen/ingredients/ingredients.py`:
+
+```yaml
+steps:
+  - section: "Build the Karahi Base"
+    tools:
+      - karahi
+    ingredients:
+      - name: onion
+        form: sliced
+        amount: "1/2"
+        unit: medium
+      - name: garlic
+        form: paste
+        amount: 2
+        unit: tsp
+    items:
+      - "In the karahi, sauté the sliced onion with garlic paste until fragrant."
+```
+
+**When does the floating ingredient stage activate?**
+`floating-stage.js` checks `hasCompleteAssets()` before replacing the classic sketches:
+- Every step must declare at least one `ingredient` or `tool`.
+- Every referenced ingredient form and tool must have an existing PNG listed in `catalog.js` (`existingAssets`).
+- If any PNG is missing, the page falls back cleanly to static sketches. You can force-preview the floating stage with placeholders by appending `?floating=1` to the URL.
+
+After adding images or entries in `kitchen/ingredients/ingredients.py`, rebuild `catalog.js`:
+
+```bash
+python3 kitchen/ingredients/export_catalog.py
+```
+
 ---
 
-## 📐 Schema & Field Reference
+## Field Reference
 
 | Field | Type | Description |
 |---|---|---|
-| `title` | `string` | Display name of the recipe (e.g. `"Ammi’s Yellow Daal"`). |
-| `subtitle` | `string` | Secondary title or Urdu text (e.g. `"تڑکا دال"`). |
-| `description` | `string` | Short description or story shown in the hero header. |
-| `image` | `string` | Path to default/hero visual (`assets/sketch.png` or `../../../assets/kitchen_sketch.png`). |
-| `ingredients` | `list` | Grouped list of ingredients. Each entry requires `section:` and an `items:` array. |
-| `steps` | `list` | Step groups. Each entry requires `section:` and `items:`, with an optional `image:`. |
-
-### Step Images & Local Assets
-- **Self-Contained Assets**: If you have photos or sketches specific to the dish, you can place them directly in `kitchen/recipes/<slug>/assets/` and reference them as `assets/step1.png` or `./assets/step1.png`.
-- **Shared Assets**: If you want to use the repository-level illustrations, reference `../../../assets/kitchen_sketch.png` or `../../../assets/kitchen_sketch_step1.png`.
+| `title` | `string` | Display name of the recipe. |
+| `subtitle` | `string` | Secondary title or Urdu name. |
+| `description` | `string` | Short intro shown on the recipe cover. |
+| `image` | `string` | Hero illustration (`assets/sketch.png` or `../../../assets/kitchen_sketch.png`). |
+| `ingredients` | `list` | Grouped ingredient sections (`section:` + `items:` list of strings). |
+| `steps` | `list` | Step sections (`section:` + `items:`), with optional `image:`, `ingredients:`, and `tools:`. |
 
 ---
 
-## 🌐 Testing Locally
+## Local Preview
 
-Start a local web server from the repository root:
 ```bash
-python3 -m http.server 8000
+./serve.sh
 ```
-Open your browser and navigate to:
-```text
-http://localhost:8000/kitchen/
-http://localhost:8000/kitchen/recipes/yellowdaal/
-http://localhost:8000/kitchen/recipes/keema/
-```
+
+Then visit `http://localhost:8000/kitchen/` or a specific recipe such as `http://localhost:8000/kitchen/recipes/yellowdaal/`.

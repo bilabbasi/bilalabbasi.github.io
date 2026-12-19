@@ -27,7 +27,7 @@ const GATEWAY_CONFIG = {
     // - In resting state: all options are visible in faded grey, with the midline
     //   between "the cook" and "the scientist" centered on the second line.
     // - Hovering/clicking "kitchen": smoothly rolls "the cook" into alignment (terracotta).
-    // - Hovering/clicking "office": smoothly rolls "the scientist" into alignment (indigo slate).
+    // - Hovering/clicking "office": smoothly rolls "the scientist" into alignment (scientist blue).
     // - Scrolling (mouse wheel, drag, or touch swipe): lets visitors explore all other descriptors (easter egg).
     reel: {
         // Auto-advance barrel rotation:
@@ -79,7 +79,7 @@ const GATEWAY_CONFIG = {
     portalTransition: {
         // --- General ---
         enabled: true,                  // Master on/off switch (false = simple fade transition)
-        mode: "curtain",                // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink) | "handoff" (Spatial Handoff) | "zoom" (Expand)
+        mode: "curtain",                // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink)
         kitchenMode: "pot",             // Per-target override for "kitchen" ("pot" | "curtain")
         targets: ["office", "kitchen"], // Link targets using this transition
         mobileDurationScale: 1.2,       // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
@@ -113,14 +113,7 @@ const GATEWAY_CONFIG = {
         potSplashDroplets: 1.0,         // multiplier: droplet count (0 = liquid crests only, 1.0 = default, 2.0 = dense spray)
 
         // --- Destination Arrival ---
-        enterDuration: 520,             // ms: destination page arrival duration
-        enterScale: 0.96,               // starting scale on destination page before settling to 1 (zoom mode)
-
-        // --- Alternative Modes ("zoom" & "handoff") ---
-        expandDuration: 860,            // ms: zoom-out dissolve duration (zoom mode)
-        expandScale: 3.4,               // final scale multiplier of the expanding phrase (zoom mode)
-        expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
-        handoffFadeDuration: 260        // ms: final dissolve duration once phrase settles at hero anchor (handoff mode)
+        enterDuration: 520              // ms: destination page arrival duration
     }
 };
 
@@ -202,36 +195,12 @@ const KITCHEN_CONFIG = {
     // - urduColor: Optional color override for the Urdu text on this specific page.
     //              (Defaults to theme.urdu below if omitted).
     spaces: {
-        kitchen: {
-            title: "the kitchen",
-            urdu: "باورچی خانہ",
-            urduColor: "#b83b14"
-        },
-        customs: {
-            title: "customs",
-            urdu: "رسم و رواج",
-            urduColor: "#b83b14"
-        },
-        ammi: {
-            title: "ammi",
-            urdu: "امی",
-            urduColor: "#b83b14"
-        },
-        abu: {
-            title: "abu",
-            urdu: "ابو",
-            urduColor: "#b83b14"
-        },
-        bhaiya: {
-            title: "bhaiya",
-            urdu: "بھیا",
-            urduColor: "#b83b14"
-        },
-        bilal: {
-            title: "bilal",
-            urdu: "بلال",
-            urduColor: "#b83b14"
-        }
+        kitchen: { title: "the kitchen", urdu: "باورچی خانہ" },
+        customs: { title: "customs", urdu: "رسم و رواج" },
+        ammi: { title: "ammi", urdu: "امی" },
+        abu: { title: "abu", urdu: "ابو" },
+        bhaiya: { title: "bhaiya", urdu: "بھیا" },
+        bilal: { title: "bilal", urdu: "بلال" }
     },
 
     // -------------------------------------------------------------------------
@@ -260,8 +229,8 @@ const KITCHEN_CONFIG = {
     // -------------------------------------------------------------------------
     // Controls the fluid brush stroke underline that follows your cursor on tabs and links.
     inkNav: {
-        strokeColor: "#721817",       // Primary qalam pigment (matches theme.anchor)
-        bleedColor: "#fa9f42",        // Capillary edge bleed wash (matches theme.distinct)
+        strokeColor: "#721817",       // Primary qalam oxblood ink pigment
+        bleedColor: "#fa9f42",        // Translucent amber capillary edge bleed wash
         strokeOpacity: 0.92,          // Resting ink pigment translucency (0.0 - 1.0)
         bleedOpacity: 0.38,           // Edge bleed halo translucency (0.0 - 1.0)
         ghostOpacity: 0.24,           // Hover trail brush ghost translucency (0.0 - 1.0)
@@ -317,7 +286,14 @@ const KITCHEN_CONFIG = {
         mobileBgBlurPx: 3.5,          // Background blur when an ingredient is tapped on mobile
         mobileBgOpacity: 0.38,        // Background opacity when an ingredient is tapped on mobile
         mobileFocusDurationMs: 280,   // Duration (ms) of mobile tap-to-focus & unblur transition
-        mobileSwipeFadeFactor: 1.15   // Cross-fade speed during mobile vertical step swipe
+        mobileSwipeFadeFactor: 1.15,  // Cross-fade speed during mobile vertical step swipe
+
+        // Ambient Urdu reveal on recipe cover stage
+        ambientUrduEnabled: true,     // Periodically flips a random ingredient label to Urdu at rest
+        ambientInitialDelayMs: 1500,  // Delay before first ambient Urdu flip
+        ambientHoldMs: 2600,          // How long each item stays in Urdu before flipping back
+        ambientMinGapMs: 1800,        // Minimum pause between flips
+        ambientMaxGapMs: 3000         // Maximum pause between flips
     },
 
     // -------------------------------------------------------------------------

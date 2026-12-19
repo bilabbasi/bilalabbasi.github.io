@@ -23,10 +23,9 @@ assert.doesNotMatch(engineJs, /updateRecipeNavbarState/, 'Scroll handler must no
 const configJs = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');
 assert.match(configJs, /recipeModes:\s*\{[\s\S]*short:\s*\{[\s\S]*label:[\s\S]*caption:[\s\S]*long:\s*\{[\s\S]*label:[\s\S]*caption:/, 'config.js must define KITCHEN_CONFIG.recipeModes with short and long labels/captions');
 
-// 2. Verify nav.js has no duplicate renderRecipeNavbar / setRecipeNavbarMode definitions
+// 2. Verify nav.js has no duplicate renderRecipeNavbar definitions
 const navJs = fs.readFileSync(path.join(rootDir, 'nav.js'), 'utf8');
 assert.strictEqual((navJs.match(/function renderRecipeNavbar\(/g) || []).length, 1, 'nav.js must define renderRecipeNavbar exactly once');
-assert.strictEqual((navJs.match(/function setRecipeNavbarMode\(/g) || []).length, 1, 'nav.js must define setRecipeNavbarMode exactly once');
 
 // 3. Verify all recipe shells load the full modular stack and have unique titles
 const seenTitles = new Map();
@@ -38,6 +37,7 @@ for (const entry of fs.readdirSync(recipesDir, { withFileTypes: true })) {
     const html = fs.readFileSync(htmlPath, 'utf8');
     const rel = path.relative(rootDir, htmlPath);
     assert.ok(html.includes('fonts.googleapis.com/css2'), `${rel} must link Google Fonts in <head>`);
+    assert.ok(html.includes('../../../assets/js-yaml.min.js'), `${rel} must load vendored assets/js-yaml.min.js`);
     assert.ok(html.includes('../../ingredients/catalog.js'), `${rel} must load catalog.js`);
     assert.ok(html.includes('../js/floating-stage.js'), `${rel} must load floating-stage.js`);
     assert.ok(html.includes('../js/qalam-progress.js'), `${rel} must load qalam-progress.js`);
@@ -50,9 +50,9 @@ for (const entry of fs.readdirSync(recipesDir, { withFileTypes: true })) {
     seenTitles.set(title, rel);
 }
 
-// 4. Verify kitchen.css has no duplicate @keyframes bounce-indicator
-const kitchenCss = fs.readFileSync(path.join(rootDir, 'kitchen.css'), 'utf8');
-assert.strictEqual((kitchenCss.match(/@keyframes bounce-indicator/g) || []).length, 1, 'kitchen.css must define @keyframes bounce-indicator once');
+// 4. Verify kitchen/kitchen.css has no duplicate @keyframes bounce-indicator
+const kitchenCss = fs.readFileSync(path.join(rootDir, 'kitchen', 'kitchen.css'), 'utf8');
+assert.strictEqual((kitchenCss.match(/@keyframes bounce-indicator/g) || []).length, 1, 'kitchen/kitchen.css must define @keyframes bounce-indicator once');
 
 // 5. Verify floating-stage.js fraction parsing, quantity aggregation, and asset gating
 const vm = require('vm');
@@ -129,5 +129,6 @@ assert.strictEqual(Floating.hasCompleteAssets(completeCollected, completeRecipe)
 const heroStageHtml = Floating.renderFloatingStageHtml(completeCollected, { isStepStage: false, seedKey: 'test' });
 assert.ok(!heroStageHtml.includes('floating-stage-hint'), 'Hero floating stage should not render the removed Urdu hint line');
 assert.ok(heroStageHtml.includes('floating-text-en') && heroStageHtml.includes('floating-text-ur'), 'Floating stage items should render stacked EN/UR bilingual spans');
+assert.doesNotMatch(floatingJs, /if\s*\(\s*anyMoving\s*\|\|\s*pointerX\s*!==\s*null\s*\)/, 'Floating stage lens must stop its rAF loop once springs settle');
 
 console.log('PASS: test_recipes.js passed all checks.');

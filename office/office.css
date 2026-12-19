@@ -1,0 +1,566 @@
+/* =========================================================================
+   OFFICE PROFILE STYLESHEET (office/office.css)
+   =========================================================================
+   Styles scoped strictly to /office/index.html (linked alongside ../index.css):
+   - Office bio Markdown typography & inline link underline sweeps
+   - Contact message modal
+   - Animated platform icon links (LinkedIn, Google Scholar, GitHub)
+   - Office watercolor illustration framing
+   - Stealthy back arrow in header
+   ========================================================================= */
+
+:root {
+    /* Office social icon size (overridden dynamically by OFFICE_CONFIG.iconSize) */
+    --office-icon-size: 30px;
+}
+
+/* --- Office Bio & Contact Trigger --- */
+.office-content .info-column {
+    max-width: 610px;
+}
+
+.office-content .bio-paragraph {
+    white-space: normal;
+    font-size: 0.98rem;
+    line-height: 1.52;
+}
+
+.office-content .bio-paragraph > * + * {
+    margin-top: 0.85em;
+}
+
+.office-content .bio-paragraph > * + .bio-contact-line {
+    margin-top: 1.15em;
+}
+
+.office-content .external-links {
+    margin-top: 8px;
+}
+
+.office-content .bio-paragraph ul,
+.office-content .bio-paragraph ol {
+    padding-left: 1.25em;
+}
+
+.office-content .bio-paragraph li + li {
+    margin-top: 0.35em;
+}
+
+.office-content .bio-paragraph strong {
+    font-weight: 600;
+    color: var(--text-title);
+}
+
+/* Shared sweeping underline style for bio links and the contact trigger button */
+.office-content .bio-paragraph a,
+.bio-contact-trigger {
+    text-decoration: none;
+    background-image:
+        linear-gradient(var(--scientist-color, #3d68a8), var(--scientist-color, #3d68a8)),
+        linear-gradient(rgba(24, 24, 27, 0.16), rgba(24, 24, 27, 0.16));
+    background-size: 0% 1px, 100% 1px;
+    background-position: 0 100%, 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 2px;
+    transition: color 0.22s ease, text-shadow 0.22s ease, background-size 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bio-contact-trigger {
+    background-color: transparent;
+    border: none;
+    padding: 0 0 2px 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.office-content .bio-paragraph a:hover,
+.office-content .bio-paragraph a:focus,
+.office-content .bio-paragraph a:focus-visible,
+.bio-contact-trigger:hover,
+.bio-contact-trigger:focus-visible {
+    color: var(--scientist-color, #3d68a8);
+    text-shadow: 0 0 0.015em currentColor;
+    background-size: 100% 1px, 100% 1px;
+}
+
+.bio-contact-trigger:focus-visible {
+    outline: none;
+}
+
+/* --- Contact Message Modal --- */
+.contact-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(24, 24, 27, 0.28);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.contact-modal.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.contact-modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-main, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 8px;
+    padding: 28px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.1);
+    transform: translateY(8px);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.contact-modal.is-open .contact-modal-card {
+    transform: translateY(0);
+}
+
+.contact-modal-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.contact-modal-title {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text-title, #18181b);
+    letter-spacing: -0.4px;
+}
+
+.contact-modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--text-muted, #6b7280);
+    cursor: pointer;
+    padding: 4px;
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.18s ease;
+}
+
+.contact-modal-close:hover,
+.contact-modal-close:focus-visible {
+    color: var(--text-title, #18181b);
+    outline: 2px solid var(--text-title, #18181b);
+    outline-offset: 2px;
+}
+
+.contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.contact-form[hidden],
+.contact-fallback[hidden] {
+    display: none;
+}
+
+.contact-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.contact-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-body, #4b5563);
+}
+
+.contact-input,
+.contact-textarea {
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    color: var(--text-title, #18181b);
+    background: #fafafa;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 5px;
+    padding: 9px 11px;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+    resize: vertical;
+}
+
+.contact-input:focus,
+.contact-textarea:focus {
+    outline: none;
+    border-color: var(--text-title, #18181b);
+    background: #ffffff;
+}
+
+.contact-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+}
+
+.contact-submit {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #ffffff;
+    background: var(--text-title, #18181b);
+    border: none;
+    border-radius: 5px;
+    padding: 9px 18px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: opacity 0.18s ease;
+}
+
+.contact-submit:hover,
+.contact-submit:focus-visible {
+    opacity: 0.86;
+    outline: none;
+}
+
+.contact-fallback-note {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--text-body, #4b5563);
+    margin-bottom: 16px;
+}
+
+.contact-fallback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.contact-secondary-btn {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-title, #18181b);
+    background: transparent;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 5px;
+    padding: 8px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: border-color 0.18s ease;
+}
+
+.contact-secondary-btn:hover,
+.contact-secondary-btn:focus-visible {
+    border-color: var(--text-title, #18181b);
+    outline: none;
+}
+
+/* --- Icon-only External Profile Links (expand label on hover/focus) --- */
+.external-link {
+    text-decoration: none;
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: var(--text-title);
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    position: relative;
+    padding: 4px 0;
+    border-radius: 4px;
+    transition: color 0.25s ease;
+}
+
+.external-link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg-main, #ffffff), 0 0 0 3.5px var(--scientist-color, var(--text-title));
+}
+
+.external-link-label {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    max-width: 0;
+    overflow: hidden;
+    margin-left: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-columns 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease;
+}
+
+.external-link-label > span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.external-link:hover .external-link-label,
+.external-link:focus-visible .external-link-label {
+    grid-template-columns: 1fr;
+    max-width: 14rem;
+    margin-left: 9px;
+    opacity: 1;
+    transition:
+        grid-template-columns 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease 0.06s;
+}
+
+.external-link svg {
+    width: var(--office-icon-size, 30px);
+    height: var(--office-icon-size, 30px);
+    flex-shrink: 0;
+    stroke-width: 1.6px;
+    color: var(--text-body);
+    overflow: visible;
+    transition: color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.external-link:hover,
+.external-link:focus-visible,
+.external-link:hover svg,
+.external-link:focus-visible svg {
+    color: var(--scientist-color, var(--text-title));
+}
+
+.external-link:hover .icon-arrow,
+.external-link:focus-visible .icon-arrow {
+    transform: translate(2px, -2px);
+}
+
+/* LinkedIn: dot spring hop + smooth arch draw */
+.icon-li-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.icon-li-arch {
+    stroke-dasharray: 22;
+    stroke-dashoffset: 0;
+}
+
+.external-link:hover .icon-li-dot,
+.external-link:focus-visible .icon-li-dot {
+    animation: icon-li-hop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.external-link:hover .icon-li-arch,
+.external-link:focus-visible .icon-li-arch {
+    animation: icon-li-draw 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes icon-li-hop {
+    0% { transform: translateY(0); }
+    42% { transform: translateY(-2.4px); }
+    72% { transform: translateY(0.4px); }
+    100% { transform: translateY(0); }
+}
+
+@keyframes icon-li-draw {
+    0% { stroke-dashoffset: 22; }
+    100% { stroke-dashoffset: 0; }
+}
+
+/* Google Scholar: subtle mortarboard lift + swinging tassel */
+.icon-sch-cap-group {
+    transform-origin: 12px 9.5px;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.icon-sch-tassel {
+    transform-origin: 20px 10.2px;
+}
+
+.external-link:hover .icon-sch-cap-group,
+.external-link:focus-visible .icon-sch-cap-group {
+    transform: translateY(-1.4px) rotate(-6deg);
+}
+
+.external-link:hover .icon-sch-tassel,
+.external-link:focus-visible .icon-sch-tassel {
+    animation: icon-sch-swing 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes icon-sch-swing {
+    0% { transform: rotate(0deg); }
+    24% { transform: rotate(15deg); }
+    52% { transform: rotate(-10deg); }
+    78% { transform: rotate(5deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* GitHub: gentle body lift + playful tail wag */
+.icon-gh-body {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.icon-gh-tail {
+    transform-origin: 9px 18.2px;
+}
+
+.external-link:hover .icon-gh-body,
+.external-link:focus-visible .icon-gh-body {
+    transform: translateY(-0.8px);
+}
+
+.external-link:hover .icon-gh-tail,
+.external-link:focus-visible .icon-gh-tail {
+    animation: icon-gh-wag 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes icon-gh-wag {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(18deg); }
+    55% { transform: rotate(-13deg); }
+    80% { transform: rotate(7deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* --- Stealthy Back Arrow --- */
+.navbar.office-navbar {
+    justify-content: flex-start;
+}
+
+.stealth-back-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-left: -9px;
+    color: var(--text-title, #18181b);
+    opacity: 0.26;
+    text-decoration: none;
+    border-radius: 6px;
+    transition:
+        opacity 0.24s ease,
+        color 0.24s ease,
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stealth-back-link:hover,
+.stealth-back-link:focus-visible {
+    opacity: 0.92;
+    transform: translateX(-3px);
+    outline: none;
+}
+
+.office-back-link:hover,
+.office-back-link:focus-visible {
+    color: var(--scientist-color, #3d68a8);
+}
+
+.office-back-link:focus-visible {
+    box-shadow: 0 0 0 2px var(--bg-main, #ffffff), 0 0 0 3.5px var(--scientist-color, #3d68a8);
+}
+
+.stealth-back-icon {
+    width: 18px;
+    height: 12px;
+    display: block;
+}
+
+/* --- Office Illustration & Responsive Overrides --- */
+@media (min-width: 901px) {
+    .main-content.office-content {
+        grid-template-columns: 1fr 1.35fr;
+        gap: 56px;
+    }
+
+    .office-content .main-subtitle {
+        font-size: clamp(2.15rem, 3.05vw, 2.75rem);
+    }
+
+    .office-sketch {
+        margin-top: -45px;
+    }
+
+    .office-sketch .sketch-img {
+        max-height: calc(100vh - 145px);
+        opacity: 0.98;
+        filter: contrast(1.04) saturate(1.03);
+    }
+}
+
+@media (max-width: 900px) {
+    .navbar.office-navbar {
+        height: 28px;
+        min-height: 28px;
+        margin-bottom: 0;
+    }
+
+    .stealth-back-link {
+        width: 44px;
+        height: 44px;
+        margin-left: -13px;
+        opacity: 0.36;
+    }
+
+    .main-content.office-content {
+        margin-top: 12px;
+    }
+
+    .office-sketch {
+        max-width: 460px;
+    }
+
+    .office-sketch .sketch-img {
+        max-height: 52vh;
+        opacity: 0.98;
+        filter: contrast(1.04) saturate(1.03);
+    }
+
+    .external-link {
+        min-width: 44px;
+        min-height: 44px;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .main-content.office-content {
+        margin-top: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .office-content .bio-paragraph a,
+    .bio-contact-trigger,
+    .external-link svg,
+    .external-link-label,
+    .icon-sch-cap-group,
+    .icon-gh-body,
+    .icon-li-dot,
+    .icon-li-arch,
+    .icon-sch-tassel,
+    .icon-gh-tail {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
+}

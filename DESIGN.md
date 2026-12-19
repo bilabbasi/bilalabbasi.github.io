@@ -270,7 +270,7 @@ The form language contrasts rectilinear typographic clarity with deliberate hand
 
 ### Badges & Signature Components
 - **Pop Badge:** Compact full-pill tag (`9999px` radius, `2px 8px` padding) in Indigo Slate with crisp white `0.7rem` bold text.
-- **Gateway Descriptor Reel:** Infinite circular vertical typography drum (`1.15em` in-flow height, `4.6em` edge-faded mask viewport) below `"hi, i'm bilal,"`. Rests equidistant between `"the cook"` and `"the scientist"`, smoothly rolls and color-locks (`#b83b14` or `#2b4162`) on link hover/click, and supports free wheel/drag/touch momentum scrolling through atmospheric descriptors as an easter egg.
+- **Gateway Descriptor Reel:** Infinite circular vertical typography drum (`1.15em` in-flow height, `4.6em` edge-faded mask viewport) below `"hi, i'm bilal,"`. Rests equidistant between `"the cook"` and `"the scientist"`, smoothly rolls and color-locks (`#b83b14` or `#3d68a8`) on link hover/click, and supports free wheel/drag/touch momentum scrolling through atmospheric descriptors as an easter egg.
 - **Split Bilingual Header:** Full-width `1px`-underlined header pairing lowercase `4rem` `Lora` English on the left with `2.65rem` Terracotta Vermilion `Noto Nastaliq Urdu` on the right (stacking cleanly left-aligned below `600px`).
 - **Urdu Qalam Progress Track:** Fixed vertical procedural Qalam ink stroke (`180px` tall on desktop right margin) with hollow pewter ink-blot nodes that fill with Roasted Saffron when passed and bloom with Clove Umber when active, accompanied by frosted Warm Paper hover tooltips. Below `900px`, switches to a horizontal scrubbable ink line directly beneath the sticky top sketch with generous `32px` touch targets.
 

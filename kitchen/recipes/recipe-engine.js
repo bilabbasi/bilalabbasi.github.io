@@ -8,17 +8,40 @@
     const checkedIngredientIndices = new Set();
 
     function getRecipeModesConfig() {
+        if (typeof window !== "undefined" && typeof window.getRecipeModesConfig === "function") {
+            return window.getRecipeModesConfig();
+        }
         const cfg = (typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.recipeModes) || {};
         return {
             short: {
                 label: (cfg.short && cfg.short.label) || "tl;dr",
-                caption: (cfg.short && cfg.short.caption) || "straight to point, one page does it all"
+                caption: (cfg.short && cfg.short.caption) || "everything, everywhere, all at once"
             },
             long: {
                 label: (cfg.long && cfg.long.label) || "the journey",
-                caption: (cfg.long && cfg.long.caption) || "less clutter, step-by-step, and just prettier"
+                caption: (cfg.long && cfg.long.caption) || "the scenic, less cluttered, and less distracted route"
             }
         };
+    }
+
+    // Shared procedural Qalam SVG stroke paths (reuses nav.js INK_BRUSH_PATHS when loaded)
+    function renderQalamStrokeGroup(groupClass, transformAttr = "") {
+        const paths = (typeof window !== "undefined" && window.INK_BRUSH_PATHS) || {
+            BLEED: "M 0.8,9.3 C 5,4.9 22,3.8 60,4.4 C 108,5.0 156,5.8 200,5.4 C 219,5.3 233,6.2 239.6,7.5 C 232,9.3 214,10.1 190,10.0 C 144,9.8 96,11.2 48,11.5 C 18,11.7 5,10.9 0.8,9.3 Z",
+            WASH: "M 1.2,9.2 C 6,5.4 22,4.4 60,4.9 C 108,5.4 156,6.1 200,5.8 C 218,5.7 232,6.5 239.2,7.5 C 231,8.9 214,9.6 192,9.5 C 146,9.3 98,10.6 50,10.9 C 20,11.1 6,10.5 1.2,9.2 Z",
+            CORE_REST: "M 1.8,9.1 C 7,5.8 24,4.8 62,5.2 C 108,5.7 154,6.4 196,6.1 C 214,6.0 228,6.7 236.5,7.6 C 226,8.7 208,9.2 188,9.1 C 144,8.9 98,10.2 52,10.5 C 22,10.7 8,10.2 1.8,9.1 Z",
+            BRISTLES: "M 182,5.9 C 204,5.7 224,6.2 239.4,7.1 M 176,9.3 C 200,9.5 220,9.0 237.8,8.2 M 14,10.4 C 42,10.9 78,10.6 114,9.9",
+            DRY_STREAKS: "M 164,7.4 C 190,7.2 214,7.4 234,7.6"
+        };
+        const tAttr = transformAttr ? ` transform="${transformAttr}"` : "";
+        return `
+            <g class="${groupClass}"${tAttr}>
+                <path class="nav-ink-bleed-path" d="${paths.BLEED}" />
+                <path class="nav-ink-wash-path" d="${paths.WASH}" />
+                <path class="nav-ink-core-path" d="${paths.CORE_REST}" />
+                <path class="nav-ink-bristles-path" d="${paths.BRISTLES}" />
+                <path class="nav-ink-dry-path" d="${paths.DRY_STREAKS}" />
+            </g>`;
     }
 
     function normalizeRecipeMode(mode) {
@@ -195,22 +218,10 @@
                                     </clipPath>
                                 </defs>
                                 <!-- Incomplete Grey Calligraphic Wash Track -->
-                                <g class="qalam-stroke-grey">
-                                    <path class="nav-ink-bleed-path" d="M 0.8,9.3 C 5,4.9 22,3.8 60,4.4 C 108,5.0 156,5.8 200,5.4 C 219,5.3 233,6.2 239.6,7.5 C 232,9.3 214,10.1 190,10.0 C 144,9.8 96,11.2 48,11.5 C 18,11.7 5,10.9 0.8,9.3 Z" />
-                                    <path class="nav-ink-wash-path" d="M 1.2,9.2 C 6,5.4 22,4.4 60,4.9 C 108,5.4 156,6.1 200,5.8 C 218,5.7 232,6.5 239.2,7.5 C 231,8.9 214,9.6 192,9.5 C 146,9.3 98,10.6 50,10.9 C 20,11.1 6,10.5 1.2,9.2 Z" />
-                                    <path class="nav-ink-core-path" d="M 1.8,9.1 C 7,5.8 24,4.8 62,5.2 C 108,5.7 154,6.4 196,6.1 C 214,6.0 228,6.7 236.5,7.6 C 226,8.7 208,9.2 188,9.1 C 144,8.9 98,10.2 52,10.5 C 22,10.7 8,10.2 1.8,9.1 Z" />
-                                    <path class="nav-ink-bristles-path" d="M 182,5.9 C 204,5.7 224,6.2 239.4,7.1 M 176,9.3 C 200,9.5 220,9.0 237.8,8.2 M 14,10.4 C 42,10.9 78,10.6 114,9.9" />
-                                    <path class="nav-ink-dry-path" d="M 164,7.4 C 190,7.2 214,7.4 234,7.6" />
-                                </g>
+                                ${renderQalamStrokeGroup("qalam-stroke-grey")}
                                 <!-- Foreground Active Terracotta Qalam Stroke (Clipped to scroll progress) -->
                                 <g clip-path="url(#mobile-qalam-clip)">
-                                    <g class="qalam-stroke-active">
-                                        <path class="nav-ink-bleed-path" d="M 0.8,9.3 C 5,4.9 22,3.8 60,4.4 C 108,5.0 156,5.8 200,5.4 C 219,5.3 233,6.2 239.6,7.5 C 232,9.3 214,10.1 190,10.0 C 144,9.8 96,11.2 48,11.5 C 18,11.7 5,10.9 0.8,9.3 Z" />
-                                        <path class="nav-ink-wash-path" d="M 1.2,9.2 C 6,5.4 22,4.4 60,4.9 C 108,5.4 156,6.1 200,5.8 C 218,5.7 232,6.5 239.2,7.5 C 231,8.9 214,9.6 192,9.5 C 146,9.3 98,10.6 50,10.9 C 20,11.1 6,10.5 1.2,9.2 Z" />
-                                        <path class="nav-ink-core-path" d="M 1.8,9.1 C 7,5.8 24,4.8 62,5.2 C 108,5.7 154,6.4 196,6.1 C 214,6.0 228,6.7 236.5,7.6 C 226,8.7 208,9.2 188,9.1 C 144,8.9 98,10.2 52,10.5 C 22,10.7 8,10.2 1.8,9.1 Z" />
-                                        <path class="nav-ink-bristles-path" d="M 182,5.9 C 204,5.7 224,6.2 239.4,7.1 M 176,9.3 C 200,9.5 220,9.0 237.8,8.2 M 14,10.4 C 42,10.9 78,10.6 114,9.9" />
-                                        <path class="nav-ink-dry-path" d="M 164,7.4 C 190,7.2 214,7.4 234,7.6" />
-                                    </g>
+                                    ${renderQalamStrokeGroup("qalam-stroke-active")}
                                 </g>
                             </svg>
                             <div class="mobile-qalam-progress-markers" id="mobile-qalam-progress-markers"></div>
@@ -247,22 +258,10 @@
                             </clipPath>
                         </defs>
                         <!-- Incomplete Track (Greyed-out procedural qalam stroke) -->
-                        <g class="qalam-stroke-grey" transform="matrix(0 1 -1 0 16 0)">
-                            <path class="nav-ink-bleed-path" d="M 0.8,9.3 C 5,4.9 22,3.8 60,4.4 C 108,5.0 156,5.8 200,5.4 C 219,5.3 233,6.2 239.6,7.5 C 232,9.3 214,10.1 190,10.0 C 144,9.8 96,11.2 48,11.5 C 18,11.7 5,10.9 0.8,9.3 Z" />
-                            <path class="nav-ink-wash-path" d="M 1.2,9.2 C 6,5.4 22,4.4 60,4.9 C 108,5.4 156,6.1 200,5.8 C 218,5.7 232,6.5 239.2,7.5 C 231,8.9 214,9.6 192,9.5 C 146,9.3 98,10.6 50,10.9 C 20,11.1 6,10.5 1.2,9.2 Z" />
-                            <path class="nav-ink-core-path" d="M 1.8,9.1 C 7,5.8 24,4.8 62,5.2 C 108,5.7 154,6.4 196,6.1 C 214,6.0 228,6.7 236.5,7.6 C 226,8.7 208,9.2 188,9.1 C 144,8.9 98,10.2 52,10.5 C 22,10.7 8,10.2 1.8,9.1 Z" />
-                            <path class="nav-ink-bristles-path" d="M 182,5.9 C 204,5.7 224,6.2 239.4,7.1 M 176,9.3 C 200,9.5 220,9.0 237.8,8.2 M 14,10.4 C 42,10.9 78,10.6 114,9.9" />
-                            <path class="nav-ink-dry-path" d="M 164,7.4 C 190,7.2 214,7.4 234,7.6" />
-                        </g>
+                        ${renderQalamStrokeGroup("qalam-stroke-grey", "matrix(0 1 -1 0 16 0)")}
                         <!-- Foreground Active Track (Terracotta procedural qalam stroke, clipped to progress) -->
                         <g clip-path="url(#progress-ink-clip)">
-                            <g class="qalam-stroke-active" transform="matrix(0 1 -1 0 16 0)">
-                                <path class="nav-ink-bleed-path" d="M 0.8,9.3 C 5,4.9 22,3.8 60,4.4 C 108,5.0 156,5.8 200,5.4 C 219,5.3 233,6.2 239.6,7.5 C 232,9.3 214,10.1 190,10.0 C 144,9.8 96,11.2 48,11.5 C 18,11.7 5,10.9 0.8,9.3 Z" />
-                                <path class="nav-ink-wash-path" d="M 1.2,9.2 C 6,5.4 22,4.4 60,4.9 C 108,5.4 156,6.1 200,5.8 C 218,5.7 232,6.5 239.2,7.5 C 231,8.9 214,9.6 192,9.5 C 146,9.3 98,10.6 50,10.9 C 20,11.1 6,10.5 1.2,9.2 Z" />
-                                <path class="nav-ink-core-path" d="M 1.8,9.1 C 7,5.8 24,4.8 62,5.2 C 108,5.7 154,6.4 196,6.1 C 214,6.0 228,6.7 236.5,7.6 C 226,8.7 208,9.2 188,9.1 C 144,8.9 98,10.2 52,10.5 C 22,10.7 8,10.2 1.8,9.1 Z" />
-                                <path class="nav-ink-bristles-path" d="M 182,5.9 C 204,5.7 224,6.2 239.4,7.1 M 176,9.3 C 200,9.5 220,9.0 237.8,8.2 M 14,10.4 C 42,10.9 78,10.6 114,9.9" />
-                                <path class="nav-ink-dry-path" d="M 164,7.4 C 190,7.2 214,7.4 234,7.6" />
-                            </g>
+                            ${renderQalamStrokeGroup("qalam-stroke-active", "matrix(0 1 -1 0 16 0)")}
                         </g>
                     </svg>
                     <div class="qalam-progress-markers" id="qalam-progress-markers"></div>
@@ -524,14 +523,16 @@
         });
     }
 
+    let cachedNavbarEl = null;
+    let cachedHeroEl = null;
+
     // Reveal the subtle bottom hairline on scroll and the navbar mode switcher once past the hero cover
     function updateNavbarScrollState() {
-        const navbarEl = document.querySelector('header.navbar');
+        const navbarEl = cachedNavbarEl || (cachedNavbarEl = document.querySelector('header.navbar'));
         if (!navbarEl) return;
-        const isScrolled = window.scrollY > 12;
-        navbarEl.classList.toggle('is-scrolled', isScrolled);
+        navbarEl.classList.toggle('is-scrolled', window.scrollY > 12);
 
-        const heroEl = document.querySelector('.hero-section');
+        const heroEl = cachedHeroEl || (cachedHeroEl = document.querySelector('.hero-section'));
         if (!heroEl) {
             navbarEl.classList.remove('is-in-recipe');
             return;
@@ -787,6 +788,38 @@
 
     let stepObserver = null;
     const intersectingSteps = new Set();
+    let lastActiveStep = null;
+
+    function evaluateActiveStep() {
+        if (intersectingSteps.size === 0) {
+            if (lastActiveStep !== 0) {
+                lastActiveStep = 0;
+                updateStickyLayers(0);
+            }
+            return;
+        }
+
+        let activeStep = null;
+        let closestDistance = Infinity;
+        const targetY = window.innerHeight * (window.innerWidth <= 900 ? 0.68 : 0.5);
+
+        intersectingSteps.forEach(stepNum => {
+            const slide = document.querySelector(`.step-slide[data-step="${stepNum}"]`) || document.getElementById('step-page-ingredients');
+            if (slide) {
+                const rect = slide.getBoundingClientRect();
+                const distance = Math.abs((rect.top + rect.height / 2) - targetY);
+                if (distance < closestDistance) {
+                    closestDistance = distance;
+                    activeStep = stepNum;
+                }
+            }
+        });
+
+        if (activeStep !== null && activeStep !== lastActiveStep) {
+            lastActiveStep = activeStep;
+            updateStickyLayers(activeStep);
+        }
+    }
 
     function initInteractions() {
         const stepsContainer = document.getElementById('steps-scroll-container');
@@ -975,48 +1008,8 @@
         if (stepObserver) {
             stepObserver.disconnect();
         }
-
-        let lastActiveStep = null;
-        function evaluateActiveStep() {
-            if (intersectingSteps.size === 0) {
-                if (lastActiveStep !== 0) {
-                    lastActiveStep = 0;
-                    updateStickyLayers(0);
-                }
-                return;
-            }
-
-            let activeStep = null;
-            let closestDistance = Infinity;
-            const targetY = window.innerHeight * (window.innerWidth <= 900 ? 0.68 : 0.5);
-
-            intersectingSteps.forEach(stepNum => {
-                const slide = document.querySelector(`.step-slide[data-step="${stepNum}"]`) || document.getElementById('step-page-ingredients');
-                if (slide) {
-                    const rect = slide.getBoundingClientRect();
-                    const slideCenter = rect.top + rect.height / 2;
-                    const distance = Math.abs(slideCenter - targetY);
-                    if (distance < closestDistance) {
-                        closestDistance = distance;
-                        activeStep = stepNum;
-                    }
-                }
-            });
-
-            if (activeStep !== null && activeStep !== lastActiveStep) {
-                lastActiveStep = activeStep;
-                updateStickyLayers(activeStep);
-
-                const markers = document.querySelectorAll(".qalam-step-marker");
-                markers.forEach((m, idx) => {
-                    if (idx === activeStep) {
-                        m.classList.add("is-active");
-                    } else {
-                        m.classList.remove("is-active");
-                    }
-                });
-            }
-        }
+        intersectingSteps.clear();
+        lastActiveStep = null;
 
         stepObserver = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
@@ -1035,15 +1028,6 @@
             rootMargin: '-10% 0px -10% 0px',
             threshold: 0
         });
-
-        let scrollStepRaf = null;
-        window.addEventListener('scroll', () => {
-            if (scrollStepRaf) return;
-            scrollStepRaf = requestAnimationFrame(() => {
-                scrollStepRaf = null;
-                evaluateActiveStep();
-            });
-        }, { passive: true });
 
         const ingredientsPage = document.getElementById('step-page-ingredients');
         if (ingredientsPage) {
@@ -1080,6 +1064,9 @@
 
     window.addEventListener('resize', () => {
         updateScrollButtonVisibility();
+        if (window.RecipeQalamProgress) {
+            window.RecipeQalamProgress.positionQalamProgressBar();
+        }
         updateQalamProgress();
         syncMobileMenuTabs();
         syncCheckedIngredientStrikes();
@@ -1091,9 +1078,15 @@
         }
     }, { passive: true });
 
+    let scrollRafId = null;
     window.addEventListener('scroll', () => {
-        updateQalamProgress();
-        updateNavbarScrollState();
+        if (scrollRafId) return;
+        scrollRafId = requestAnimationFrame(() => {
+            scrollRafId = null;
+            updateNavbarScrollState();
+            updateQalamProgress();
+            evaluateActiveStep();
+        });
     }, { passive: true });
 
     // Main initialization on DOM load

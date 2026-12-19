@@ -17,18 +17,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 
-    <!-- Stylesheets: Controls how the website and kitchen look -->
+    <!-- Stylesheets: Shared base + Kitchen styles -->
     <link rel="stylesheet" href="../../index.css">
-    <link rel="stylesheet" href="../../kitchen.css">
+    <link rel="stylesheet" href="../kitchen.css">
 
-    <!-- Markdown Parser Library: Vendored locally -->
-    <script src="../../assets/marked.min.js"></script>
-
-    <!-- Configuration Data: Shared config containing both office and kitchen bio contents -->
+    <!-- Configuration Data & Kitchen Theme -->
     <script src="../../config.js"></script>
     <script src="../../js/theme.js"></script>
 
-    <!-- Navigation & Dynamic Content Controller: Automatically loads headers, markdown content, and ink interactions -->
+    <!-- Markdown Parser Library: Vendored locally -->
+    <script src="../../assets/marked.min.js" defer></script>
+
+    <!-- Kitchen Page Loaders & Navigation Controller -->
+    <script src="../kitchen.js" defer></script>
     <script src="../../nav.js" defer></script>
 </head>
 

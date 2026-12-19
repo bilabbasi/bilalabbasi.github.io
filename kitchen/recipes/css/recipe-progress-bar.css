@@ -1,18 +1,15 @@
 /* =========================================================================
-   URDU QALAM VERTICAL PROGRESS BAR (recipe-progress-bar.css)
+   URDU QALAM PROGRESS BAR (recipe-progress-bar.css)
    =========================================================================
-   Stationary vertical milestone track for step-by-step recipe navigation:
-   - Fixed viewport positioning on the right margin
-   - Authentic procedural Qalam ink stroke SVG track (matching navbar underline)
-   - Organic ink blot milestone nodes with circular background buffer halos
-   - Responsive hover milestone tooltip tabs (Inter typography, no step numbers)
-   - Mobile optimizations (compact 140px track, hidden text tooltips)
+   Step-by-step progress track for recipe walkthroughs:
+   - Desktop (> 900px): stationary vertical procedural Qalam ink stroke on the
+     right margin with ink-blot milestone nodes and hover tooltips
+   - Mobile (<= 900px): horizontal scrubbable Qalam ink line beneath the sticky
+     step illustration with 32px touch targets
 
-   COLOR CUSTOMIZATION NOTE:
-   The progress bar inherits the High Chroma theme variables injected by
-   config.js:
-     - Completed / Passed: var(--link-color, #7c2d12)
-     - Active / Wet Bloom:  var(--link-hover, #ea580c)
+   Theme colors are injected at runtime by js/theme.js from KITCHEN_CONFIG.theme:
+     - Completed / Passed: var(--link-color, #c55c00)
+     - Active / Wet Bloom:  var(--link-hover, #693501)
      - Incomplete:          #94a3b8 / #cbd5e1
    ========================================================================= */
 
@@ -49,7 +46,7 @@
     justify-content: center;
 }
 
-/* Authentic Qalam Ink Stroke Track (Same procedural SVG as nav underline) */
+/* Procedural Qalam ink stroke track (same SVG topology as nav underline) */
 .qalam-track-svg {
     position: absolute;
     top: 0;
@@ -63,7 +60,7 @@
     opacity: 0.95;
 }
 
-/* Incomplete Track (Greyed-out naturalistic ink wash) */
+/* Incomplete track (pewter ink wash) */
 .qalam-stroke-grey .nav-ink-bleed-path {
     fill: #cbd5e1;
     opacity: 0.32;
@@ -93,25 +90,25 @@
     opacity: 0.25;
 }
 
-/* Completed Track (Terracotta ink stroke - exact match with nav underline) */
+/* Completed track (active Kitchen pigment) */
 .qalam-stroke-active .nav-ink-bleed-path {
-    fill: var(--link-hover, #ea580c);
+    fill: var(--link-hover, #693501);
     opacity: 0.36;
 }
 
 .qalam-stroke-active .nav-ink-wash-path {
-    fill: var(--link-color, #7c2d12);
+    fill: var(--link-color, #c55c00);
     opacity: 0.48;
 }
 
 .qalam-stroke-active .nav-ink-core-path {
-    fill: var(--link-color, #7c2d12);
+    fill: var(--link-color, #c55c00);
     opacity: 0.94;
 }
 
 .qalam-stroke-active .nav-ink-bristles-path {
     fill: none;
-    stroke: var(--link-color, #7c2d12);
+    stroke: var(--link-color, #c55c00);
     stroke-width: 0.65;
     stroke-linecap: round;
     opacity: 0.45;
@@ -127,7 +124,7 @@
     vector-effect: non-scaling-stroke;
 }
 
-/* Step Markers Container */
+/* Shared step marker geometry & ink-blot states (desktop & mobile) */
 .qalam-progress-markers {
     position: absolute;
     top: 0;
@@ -138,7 +135,6 @@
     z-index: 5;
 }
 
-/* Organic Ink Blot Marker */
 .qalam-step-marker {
     position: absolute;
     left: 50%;
@@ -154,7 +150,6 @@
     z-index: 10;
 }
 
-/* Background Halo / Gap Buffer: Prevents progress lines from touching the node */
 .qalam-marker-halo {
     position: absolute;
     top: 50%;
@@ -163,12 +158,13 @@
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background-color: var(--bg-main, #fafaf9);
+    background-color: var(--bg-main, #ffffff);
     pointer-events: none;
     z-index: 1;
 }
 
-.qalam-step-marker .ink-blot-svg {
+.qalam-step-marker .ink-blot-svg,
+.mobile-qalam-marker .ink-blot-svg {
     position: relative;
     width: 100%;
     height: 100%;
@@ -176,13 +172,14 @@
     z-index: 2;
 }
 
-/* Incomplete Step Blot: Outlined with slightly thicker bold, not black, not intrusive */
-.qalam-step-marker .ink-blot-bleed {
+.qalam-step-marker .ink-blot-bleed,
+.mobile-qalam-marker .ink-blot-bleed {
     display: none;
     opacity: 0;
 }
 
-.qalam-step-marker .ink-blot-core {
+.qalam-step-marker .ink-blot-core,
+.mobile-qalam-marker .ink-blot-core {
     fill: #fafaf9;
     stroke: #94a3b8;
     stroke-width: 1.8px;
@@ -194,43 +191,45 @@
 }
 
 .qalam-step-marker:hover .ink-blot-core {
-    stroke: var(--link-hover, #ea580c);
+    stroke: var(--link-hover, #693501);
     stroke-width: 2px;
 }
 
-/* Passed / Completed Step Blot: Filled with terracotta ink, seamless without black outline */
-.qalam-step-marker.is-passed .ink-blot-bleed {
+.qalam-step-marker.is-passed .ink-blot-bleed,
+.mobile-qalam-marker.is-passed .ink-blot-bleed {
     display: block;
-    fill: var(--link-color, #7c2d12);
+    fill: var(--link-color, #c55c00);
     opacity: 0.22;
 }
 
-.qalam-step-marker.is-passed .ink-blot-core {
-    fill: var(--link-color, #7c2d12);
-    stroke: var(--link-color, #7c2d12);
+.qalam-step-marker.is-passed .ink-blot-core,
+.mobile-qalam-marker.is-passed .ink-blot-core {
+    fill: var(--link-color, #c55c00);
+    stroke: var(--link-color, #c55c00);
     stroke-width: 1px;
 }
 
-/* Active / Current Step Blot: Fresh wet ink bloom, bold terracotta without black outline */
 .qalam-step-marker.is-active {
     transform: translate(-50%, -50%) scale(1.35);
 }
 
-.qalam-step-marker.is-active .ink-blot-bleed {
+.qalam-step-marker.is-active .ink-blot-bleed,
+.mobile-qalam-marker.is-active .ink-blot-bleed {
     display: block;
-    fill: var(--link-hover, #ea580c);
+    fill: var(--link-hover, #693501);
     opacity: 0.35;
     transform: scale(1.25);
     transform-origin: center;
 }
 
-.qalam-step-marker.is-active .ink-blot-core {
-    fill: var(--link-hover, #ea580c);
-    stroke: var(--link-hover, #ea580c);
+.qalam-step-marker.is-active .ink-blot-core,
+.mobile-qalam-marker.is-active .ink-blot-core {
+    fill: var(--link-hover, #693501);
+    stroke: var(--link-hover, #693501);
     stroke-width: 1.4px;
 }
 
-/* Floating step milestone tab */
+/* Floating step milestone hover tooltip (desktop) */
 .qalam-progress-tooltip {
     position: absolute;
     right: calc(100% + 14px);
@@ -238,7 +237,7 @@
     background: rgba(250, 250, 249, 0.98);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    color: var(--text-subtitle, #7c2d12);
+    color: var(--text-subtitle, #c55c00);
     font-family: var(--font-sans, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
     font-size: 0.82rem;
     font-weight: 600;
@@ -275,8 +274,7 @@
     visibility: visible;
 }
 
-/* Mobile responsive constraints */
-/* Mobile Horizontal Urdu Qalam Step Progress Line */
+/* Mobile horizontal Qalam track (hidden on desktop) */
 .mobile-qalam-progress-track {
     display: none;
 }
@@ -299,7 +297,7 @@
         pointer-events: auto;
     }
 
-    /* Generous touch target for comfortable mobile scrub & tap */
+    /* Generous vertical touch target for mobile scrubbing */
     .mobile-qalam-progress-track::before {
         content: "";
         position: absolute;
@@ -310,37 +308,26 @@
     }
 
     .mobile-qalam-progress-track .qalam-track-svg {
-        width: 100%;
-        height: 100%;
         display: block;
-        overflow: visible;
-        mix-blend-mode: multiply;
-        filter: url(#nav-ink-filter);
         opacity: 0.92;
     }
 
-    /* Subtle inactive Qalam ink wash */
     .mobile-qalam-progress-track .qalam-stroke-grey .nav-ink-bleed-path {
-        fill: #cbd5e1;
         opacity: 0.18;
     }
 
     .mobile-qalam-progress-track .qalam-stroke-grey .nav-ink-wash-path {
-        fill: #94a3b8;
         opacity: 0.25;
     }
 
     .mobile-qalam-progress-track .qalam-stroke-grey .nav-ink-core-path {
-        fill: #94a3b8;
         opacity: 0.45;
     }
 
-    /* Subtle active terracotta pigment */
     .mobile-qalam-progress-track .qalam-stroke-active .nav-ink-core-path {
         opacity: 0.88;
     }
 
-    /* Mobile Ink Blot Milestones (Compact & Tappable) */
     .mobile-qalam-progress-markers {
         position: absolute;
         top: 0;
@@ -366,7 +353,7 @@
         z-index: 10;
     }
 
-    /* Generous tap target for mobile touchscreens (32px x 32px) */
+    /* 32px x 32px touch target around the 8px visual blot */
     .mobile-qalam-marker::before {
         content: "";
         position: absolute;
@@ -377,48 +364,13 @@
     }
 
     .mobile-qalam-marker .qalam-marker-halo {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
         width: 7px;
         height: 7px;
-        border-radius: 50%;
-        background-color: var(--bg-main, #fafaf9);
-        pointer-events: none;
-        z-index: 1;
-    }
-
-    .mobile-qalam-marker .ink-blot-svg {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        overflow: visible;
-        z-index: 2;
-    }
-
-    .mobile-qalam-marker .ink-blot-bleed {
-        display: none;
-        opacity: 0;
     }
 
     .mobile-qalam-marker .ink-blot-core {
-        fill: var(--bg-main, #fafaf9);
-        stroke: #94a3b8;
+        fill: var(--bg-main, #ffffff);
         stroke-width: 1.2px;
-        transition: fill 0.25s ease, stroke 0.25s ease, stroke-width 0.25s ease;
-    }
-
-    .mobile-qalam-marker.is-passed .ink-blot-bleed {
-        display: block;
-        fill: var(--link-color, #7c2d12);
-        opacity: 0.22;
-    }
-
-    .mobile-qalam-marker.is-passed .ink-blot-core {
-        fill: var(--link-color, #7c2d12);
-        stroke: var(--link-color, #7c2d12);
-        stroke-width: 1px;
     }
 
     .mobile-qalam-marker.is-active {
@@ -426,25 +378,11 @@
     }
 
     .mobile-qalam-marker.is-active .ink-blot-bleed {
-        display: block;
-        fill: var(--link-hover, #ea580c);
         opacity: 0.28;
         transform: scale(1.2);
-        transform-origin: center;
     }
 
     .mobile-qalam-marker.is-active .ink-blot-core {
-        fill: var(--link-hover, #ea580c);
-        stroke: var(--link-hover, #ea580c);
         stroke-width: 1.3px;
-    }
-
-    .qalam-step-marker {
-        width: 14px;
-        height: 14px;
-    }
-
-    .qalam-progress-tooltip {
-        display: none !important;
     }
 }
