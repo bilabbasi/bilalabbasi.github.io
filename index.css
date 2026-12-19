@@ -799,6 +799,151 @@ body {
     pointer-events: none;
 }
 
+/* London Marathon Skyline Pop-Up & Foreground Runner Transition */
+.gateway-london-skyline-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.gateway-london-skyline-wrap {
+    position: relative;
+    flex-shrink: 0;
+    perspective: 920px;
+    perspective-origin: 50% 62%;
+    will-change: transform;
+}
+
+.gateway-london-skyline-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.london-popup-layer {
+    transform-origin: 50% 100%;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+}
+
+.london-sky-accents-layer {
+    will-change: transform, opacity;
+}
+
+.gateway-london-skyline-svg .ls-paper {
+    fill: rgba(255, 255, 255, 0.96);
+    stroke: rgba(51, 65, 85, 0.72);
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-skyline-svg .ls-fill-only {
+    fill: rgba(255, 255, 255, 0.96);
+    stroke: none;
+}
+
+.gateway-london-skyline-svg .ls-fill-soft {
+    fill: rgba(241, 245, 249, 0.42);
+    stroke: none;
+}
+
+.gateway-london-skyline-svg .ls-shade {
+    fill: rgba(148, 163, 184, 0.16);
+    stroke: none;
+}
+
+.gateway-london-skyline-svg .ls-shade-stroke {
+    fill: rgba(148, 163, 184, 0.20);
+    stroke: rgba(51, 65, 85, 0.56);
+    stroke-width: 1.05;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-skyline-svg .ls-window {
+    fill: rgba(148, 163, 184, 0.22);
+    stroke: rgba(51, 65, 85, 0.46);
+    stroke-width: 0.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-skyline-svg .ls-ink {
+    fill: none;
+    stroke: rgba(51, 65, 85, 0.74);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-skyline-svg .ls-ink-solid {
+    fill: rgba(51, 65, 85, 0.74);
+    stroke: none;
+}
+
+.gateway-london-skyline-svg .ls-detail {
+    fill: none;
+    stroke: rgba(51, 65, 85, 0.54);
+    stroke-width: 0.98;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-skyline-svg .ls-hairline {
+    fill: none;
+    stroke: rgba(71, 85, 105, 0.42);
+    stroke-width: 0.72;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-skyline-svg .ls-faint {
+    fill: none;
+    stroke: rgba(100, 116, 139, 0.28);
+    stroke-width: 0.58;
+    stroke-linecap: round;
+}
+
+.gateway-london-skyline-svg .ls-pod {
+    fill: #ffffff;
+    stroke: rgba(51, 65, 85, 0.64);
+    stroke-width: 0.95;
+}
+
+.gateway-london-skyline-svg .ls-accent {
+    fill: none;
+    stroke: rgba(71, 85, 105, 0.38);
+    stroke-width: 1.15;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gateway-london-fx-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.gateway-london-phrase {
+    z-index: 3;
+    text-shadow:
+        0 0 14px rgba(255, 255, 255, 0.96),
+        0 0 5px rgba(255, 255, 255, 0.98);
+}
+
 /* Title stack: Line 1 = "hi, i'm bilal,", Line 2 = horizontal revolving descriptor reel */
 .gateway-title {
     position: relative;

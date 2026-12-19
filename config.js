@@ -117,8 +117,9 @@ const GATEWAY_CONFIG = {
     portalTransition: {
         // --- General ---
         enabled: true,                            // Master on/off switch (false = simple fade transition)
-        mode: "curtain",                          // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink)
+        mode: "curtain",                          // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink) | "london" (London Skyline Run)
         kitchenMode: "pot",                       // Per-target override for "kitchen" ("pot" | "curtain")
+        runnerMode: "london",                     // Per-target override for "runner" ("london" | "curtain")
         targets: ["office", "kitchen", "runner"], // Link targets using this transition
         mobileDurationScale: 1.2,                 // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
 
@@ -149,6 +150,16 @@ const GATEWAY_CONFIG = {
         potWaveDamping: 2.75,                     // wave viscosity/decay (1.2 = very bouncy/sloshy, 2.75 = default, 5.0 = thick/quick settle)
         potSplashIntensity: 1.0,                  // multiplier: splash crest height & droplet energy (0 = no splash, 0.5 = subtle, 1.0 = default, 1.8 = dramatic)
         potSplashDroplets: 1.0,                   // multiplier: droplet count (0 = liquid crests only, 1.0 = default, 2.0 = dense spray)
+
+        // --- London Marathon 3D Pop-Up Skyline & Runner Stride (runnerMode: "london") ---
+        londonFallDuration: 300,                  // ms: gravity fall onto the hairline
+        londonCatchDuration: 130,                 // ms: cushioned landing absorption on the hairline
+        londonPauseDuration: 190,                 // ms: slight poised pause on the ground before sprinting off
+        londonRunDuration: 1250,                  // ms: running stride duration across & off the right edge
+        londonStrideHeight: 32,                   // px: peak vertical bounce per running stride
+        londonStrideCount: 4.5,                   // number of running strides across the viewport
+        londonSkylineHeight: 185,                 // px: max London skyline height on desktop
+        londonSkylineStagger: 55,                 // ms: curtain-sweep pop-up pacing factor for landmarks
 
         // --- Destination Arrival ---
         enterDuration: 520                        // ms: destination page arrival duration

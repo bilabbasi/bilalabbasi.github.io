@@ -1,8 +1,9 @@
 // =========================================================================
 // GATEWAY PORTAL TRANSITION ENGINE
 // =========================================================================
-// Orchestrates the two active gateway -> destination exit transitions:
+// Orchestrates the active gateway -> destination exit transitions:
 //   - "pot"     : Pot-Rim Wave Sink & Splash for Kitchen (delegates canvas sim to KitchenPotTransition)
+//   - "london"  : London Skyline Pop-Up & Runner Stride for Runner (delegates to LondonRunnerTransition)
 //   - "curtain" : Hairline Curtain with Newtonian Matter.js fall, bounce & tuck for Office
 
 (function () {
@@ -13,6 +14,7 @@
         enabled: true,
         mode: "curtain",
         kitchenMode: "pot",
+        runnerMode: "london",
         targets: ["office", "kitchen"],
         lockRollDuration: 380,
         lockHold: 80,
@@ -34,11 +36,19 @@
         potWaveDamping: 2.75,
         potSplashIntensity: 1.0,
         potSplashDroplets: 1.0,
+        londonFallDuration: 300,
+        londonCatchDuration: 130,
+        londonPauseDuration: 190,
+        londonRunDuration: 1250,
+        londonStrideHeight: 32,
+        londonStrideCount: 4.5,
+        londonSkylineHeight: 185,
+        londonSkylineStagger: 55,
         enterDuration: 520,
         mobileDurationScale: 1.2
     };
 
-    const VALID_MODES = new Set(["curtain", "pot"]);
+    const VALID_MODES = new Set(["curtain", "pot", "london"]);
 
     // -------------------------------------------------------------------------
     // DOM & Typography Helpers
@@ -133,6 +143,7 @@
         let curtainPhysicsRafId = null;
         let activeMatterEngine = null;
         let activePotTransition = null;
+        let activeLondonTransition = null;
 
         function scheduleTimer(fn, ms) {
             const id = setTimeout(fn, ms);
@@ -151,6 +162,10 @@
             if (activePotTransition) {
                 activePotTransition.destroy();
                 activePotTransition = null;
+            }
+            if (activeLondonTransition) {
+                activeLondonTransition.destroy();
+                activeLondonTransition = null;
             }
             if (curtainPhysicsRafId) {
                 cancelAnimationFrame(curtainPhysicsRafId);
@@ -183,6 +198,10 @@
                 potFallDuration: s(portalCfg.potFallDuration),
                 potSinkDuration: s(portalCfg.potSinkDuration),
                 potHoldAfterSink: s(portalCfg.potHoldAfterSink),
+                londonFallDuration: s(portalCfg.londonFallDuration),
+                londonCatchDuration: s(portalCfg.londonCatchDuration),
+                londonPauseDuration: s(portalCfg.londonPauseDuration),
+                londonRunDuration: s(portalCfg.londonRunDuration),
                 enterDuration: s(portalCfg.enterDuration)
             };
         }
@@ -281,6 +300,77 @@
                 phrase.style.transition = `transform ${t.potFallDuration + t.potSinkDuration}ms ease-in`;
                 phrase.style.transform = `translate3d(-50%, ${(horizonY + 14).toFixed(2)}px, 0)`;
                 scheduleTimer(completePotHandoff, t.potFallDuration + t.potSinkDuration);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Mode: "london" (London Skyline Pop-Up & Runner Stride)
+        // ---------------------------------------------------------------------
+        // Drops "the runner" onto the hairline, springs an architectural London
+        // skyline up out of the hairline curtain, and bounds "the runner" away
+        // to the right in the foreground with natural parabolic strides.
+        function runLondonMode(ctx) {
+            const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t } = ctx;
+            const dividerEl = document.querySelector(".gateway-divider-line");
+            const dividerRect = dividerEl ? dividerEl.getBoundingClientRect() : null;
+
+            const phrase = createPortalPhrase(activeItem.textContent, styles, "gateway-curtain-phrase", phraseColor, "1.2");
+            portal.appendChild(phrase);
+            document.body.appendChild(portal);
+
+            const phraseH = phrase.offsetHeight || rect.height;
+            const phraseW = phrase.offsetWidth || rect.width || 0;
+            const startPhraseTop = (rect.top + rect.height / 2) - (phraseH / 2);
+            const startLineWidth = dividerRect ? dividerRect.width : 44;
+            const { visualBottomOffset } = measureGlyphMetrics(phrase.textContent, styles, phraseH);
+
+            const horizonY = dividerRect
+                ? Math.round(dividerRect.top)
+                : Math.round((window.innerHeight / 2) + (phraseH * 0.38));
+            const impactPhraseTop = horizonY - visualBottomOffset;
+
+            phrase.style.transition = "none";
+            phrase.style.transform = `translate3d(-50%, ${startPhraseTop.toFixed(2)}px, 0)`;
+
+            beginIsolation({ portal, reelEl, dividerEl, card, footer, targetKey, onIsolate: ctx.onIsolate });
+
+            const completeLondonHandoff = () => {
+                phrase.style.visibility = "hidden";
+                if (activeLondonTransition) {
+                    activeLondonTransition.destroy();
+                    activeLondonTransition = null;
+                }
+                navigateWithHandoff(targetKey, targetHref, t.enterDuration);
+            };
+
+            cancelPhysics();
+            if (typeof window.LondonRunnerTransition !== "undefined") {
+                activeLondonTransition = window.LondonRunnerTransition.run({
+                    portalEl: portal,
+                    phraseEl: phrase,
+                    horizonY,
+                    startPhraseTop,
+                    impactPhraseTop,
+                    visualBottomOffset,
+                    startLineWidth,
+                    phraseW,
+                    phraseH,
+                    lineExpandMs: Math.round(t.londonFallDuration + t.londonCatchDuration + t.londonPauseDuration * 0.6),
+                    fallDurationMs: t.londonFallDuration,
+                    catchDurationMs: t.londonCatchDuration,
+                    pauseDurationMs: t.londonPauseDuration,
+                    runDurationMs: t.londonRunDuration,
+                    retractDurationMs: t.curtainRetractDuration,
+                    strideHeight: portalCfg.londonStrideHeight,
+                    strideCount: portalCfg.londonStrideCount,
+                    skylineHeight: portalCfg.londonSkylineHeight,
+                    skylineStaggerMs: portalCfg.londonSkylineStagger,
+                    runnerColor: phraseColor,
+                    onComplete: completeLondonHandoff
+                });
+            } else {
+                // Graceful fallback if js/london-runner.js fails to load
+                runCurtainMode(ctx);
             }
         }
 
@@ -601,7 +691,11 @@
 
                     const effectiveMode = VALID_MODES.has(previewMode)
                         ? previewMode
-                        : (targetKey === "kitchen" && portalCfg.kitchenMode ? portalCfg.kitchenMode : activePortalMode);
+                        : (targetKey === "kitchen" && portalCfg.kitchenMode
+                            ? portalCfg.kitchenMode
+                            : (targetKey === "runner" && portalCfg.runnerMode
+                                ? portalCfg.runnerMode
+                                : activePortalMode));
 
                     const ctx = {
                         portal,
@@ -621,6 +715,8 @@
 
                     if (effectiveMode === "pot") {
                         runPotMode(ctx);
+                    } else if (effectiveMode === "london") {
+                        runLondonMode(ctx);
                     } else {
                         runCurtainMode(ctx);
                     }
