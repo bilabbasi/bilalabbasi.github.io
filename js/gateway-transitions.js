@@ -1,11 +1,9 @@
 // =========================================================================
 // GATEWAY PORTAL TRANSITION ENGINE
 // =========================================================================
-// Orchestrates gateway -> destination exit transitions:
-//   - "pot"     : Pot-Rim Wave Sink & Splash (delegates canvas simulation to KitchenPotTransition)
-//   - "curtain" : Hairline Curtain with Newtonian Matter.js fall, bounce & tuck
-//   - "handoff" : Spatial glide to the destination hero subtitle anchor
-//   - "zoom"    : Center isolation followed by scale-up dissolve
+// Orchestrates the two active gateway -> destination exit transitions:
+//   - "pot"     : Pot-Rim Wave Sink & Splash for Kitchen (delegates canvas sim to KitchenPotTransition)
+//   - "curtain" : Hairline Curtain with Newtonian Matter.js fall, bounce & tuck for Office
 
 (function () {
     "use strict";
@@ -13,17 +11,14 @@
     // Fallback defaults when config.js omits individual GATEWAY_CONFIG.portalTransition keys
     const DEFAULT_PORTAL_CFG = {
         enabled: true,
-        mode: "handoff",
-        targets: ["office"],
+        mode: "curtain",
+        kitchenMode: "pot",
+        targets: ["office", "kitchen"],
         lockRollDuration: 380,
         lockHold: 80,
         isolateDuration: 280,
         centerGlideDuration: 960,
         isolateHold: 100,
-        expandDuration: 860,
-        expandScale: 3.4,
-        expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
-        handoffFadeDuration: 260,
         curtainBounce: 20,
         curtainBounceTilt: 2.2,
         curtainBounceVariance: 0.25,
@@ -32,7 +27,6 @@
         curtainInertiaVariance: 0.30,
         curtainDropDuration: 420,
         curtainRetractDuration: 280,
-        kitchenMode: "pot",
         potFallDuration: 300,
         potSinkDuration: 1150,
         potHoldAfterSink: 80,
@@ -41,11 +35,10 @@
         potSplashIntensity: 1.0,
         potSplashDroplets: 1.0,
         enterDuration: 520,
-        enterScale: 0.96,
         mobileDurationScale: 1.2
     };
 
-    const VALID_MODES = new Set(["zoom", "handoff", "curtain", "pot"]);
+    const VALID_MODES = new Set(["curtain", "pot"]);
 
     // -------------------------------------------------------------------------
     // DOM & Typography Helpers
@@ -97,10 +90,6 @@
                 }
             }
         } catch (_) {}
-        // ---------------------------------------------------------------------
-        // Public API
-        // ---------------------------------------------------------------------
-
         return { visualBottomOffset, visibleGlyphH };
     }
 
@@ -116,24 +105,6 @@
         phrase.style.lineHeight = lineHeight || "1.2";
         phrase.style.color = color;
         return phrase;
-    }
-
-    // Approximate landing coordinates & scale for the /office/ hero subtitle across
-    // breakpoints (mirrors index.css layout geometry for "handoff" mode).
-    function getOfficeSubtitleAnchor(currentFontPx) {
-        const vw = window.innerWidth;
-        const wrapperLeft = Math.max(0, (vw - 1440) / 2);
-        if (vw > 1024) {
-            const subPx = Math.min(44, Math.max(34.4, vw * 0.0305));
-            return { x: wrapperLeft + 80, y: 242, scale: subPx / currentFontPx };
-        }
-        if (vw > 900) {
-            return { x: 40, y: 227, scale: 35.2 / currentFontPx };
-        }
-        if (vw > 480) {
-            return { x: 20, y: 127, scale: 35.2 / currentFontPx };
-        }
-        return { x: 18, y: 102, scale: 28.8 / currentFontPx };
     }
 
     // Swap out the in-flow reel (and divider when promoted) on the same frame the portal mounts
@@ -156,7 +127,7 @@
         const portalCfg = Object.assign({}, DEFAULT_PORTAL_CFG, (options && options.portalConfig) || {});
         const prefersReducedMotion = Boolean(options && options.prefersReducedMotion);
         const previewMode = (options && options.previewMode) || null;
-        const activePortalMode = VALID_MODES.has(previewMode) ? previewMode : (portalCfg.mode || "zoom");
+        const activePortalMode = VALID_MODES.has(previewMode) ? previewMode : (portalCfg.mode || "curtain");
 
         let timers = [];
         let curtainPhysicsRafId = null;
@@ -201,18 +172,12 @@
                 ? portalCfg.mobileDurationScale
                 : 1;
             const s = (ms) => Math.round(ms * scale);
-            // ---------------------------------------------------------------------
-        // Public API
-        // ---------------------------------------------------------------------
-
-        return {
+            return {
                 lockRollDuration: s(portalCfg.lockRollDuration),
                 lockHold: s(portalCfg.lockHold),
                 isolateDuration: s(portalCfg.isolateDuration),
                 centerGlideDuration: s(portalCfg.centerGlideDuration),
                 isolateHold: s(portalCfg.isolateHold),
-                expandDuration: s(portalCfg.expandDuration),
-                handoffFadeDuration: s(portalCfg.handoffFadeDuration),
                 curtainDropDuration: s(portalCfg.curtainDropDuration),
                 curtainRetractDuration: s(portalCfg.curtainRetractDuration),
                 potFallDuration: s(portalCfg.potFallDuration),
@@ -222,30 +187,25 @@
             };
         }
 
-        // Push JS-configured durations and easing into CSS custom properties consumed by gateway.css.
+        // Push JS-configured durations into CSS custom properties consumed by index.css.
         function syncCssVars(timings) {
             const root = document.documentElement.style;
             root.setProperty("--portal-isolate-duration", `${timings.isolateDuration}ms`);
             root.setProperty("--portal-glide-duration", `${timings.centerGlideDuration}ms`);
             root.setProperty("--portal-line-duration", `${Math.round(timings.centerGlideDuration * 0.36)}ms`);
-            root.setProperty("--portal-expand-duration", `${timings.expandDuration}ms`);
-            root.setProperty("--portal-expand-scale", String(portalCfg.expandScale));
-            root.setProperty("--portal-expand-easing", portalCfg.expandEasing);
-            root.setProperty("--portal-handoff-fade-duration", `${timings.handoffFadeDuration}ms`);
             root.setProperty("--portal-curtain-drop-duration", `${timings.curtainDropDuration}ms`);
             root.setProperty("--portal-curtain-retract-duration", `${timings.curtainRetractDuration}ms`);
         }
 
-        // Hand off transition metadata via sessionStorage so the destination page's inline
-        // <head> script can apply the matching arrival class before first paint.
-        function navigateWithHandoff(targetKey, targetHref, mode, enterDuration) {
+        // Hand off transition metadata via sessionStorage so js/portal-enter.js (and the
+        // untouched kitchen/index.html arrival script) apply portal-enter-curtain before first paint.
+        function navigateWithHandoff(targetKey, targetHref, enterDuration) {
             try {
                 sessionStorage.setItem("gateway-portal-enter", JSON.stringify({
                     target: targetKey,
-                    mode,
+                    mode: "curtain",
                     ts: Date.now(),
-                    enterDuration: typeof enterDuration === "number" ? enterDuration : portalCfg.enterDuration,
-                    enterScale: portalCfg.enterScale
+                    enterDuration: typeof enterDuration === "number" ? enterDuration : portalCfg.enterDuration
                 }));
             } catch (_) {}
             window.location.href = targetHref;
@@ -290,7 +250,7 @@
                     activePotTransition.destroy();
                     activePotTransition = null;
                 }
-                navigateWithHandoff(targetKey, targetHref, "curtain", t.enterDuration);
+                navigateWithHandoff(targetKey, targetHref, t.enterDuration);
             };
 
             cancelPhysics();
@@ -322,46 +282,6 @@
                 phrase.style.transform = `translate3d(-50%, ${(horizonY + 14).toFixed(2)}px, 0)`;
                 scheduleTimer(completePotHandoff, t.potFallDuration + t.potSinkDuration);
             }
-        }
-
-        // ---------------------------------------------------------------------
-        // Mode: "handoff" (Spatial Glide to Hero Subtitle)
-        // ---------------------------------------------------------------------
-        // Glides and scales the isolated phrase directly to the destination hero subtitle's
-        // coordinates, then dissolves into the incoming page.
-        function runHandoffMode(ctx) {
-            const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t, settleDelayMs } = ctx;
-            const phrase = createPortalPhrase(activeItem.textContent, styles, "gateway-handoff-phrase", phraseColor, "1.2");
-            portal.appendChild(phrase);
-            document.body.appendChild(portal);
-
-            const pW = phrase.offsetWidth;
-            const pH = phrase.offsetHeight;
-            const startX = (rect.left + rect.width / 2) - (pW / 2);
-            const startY = (rect.top + rect.height / 2) - (pH / 2);
-            const currentFontPx = parseFloat(styles.fontSize) || 56;
-            const anchor = getOfficeSubtitleAnchor(currentFontPx);
-
-            // Commit starting transform with transitions disabled, force layout flush, then re-enable
-            phrase.style.transition = "none";
-            phrase.style.transform = `translate3d(${startX.toFixed(2)}px, ${startY.toFixed(2)}px, 0) scale(1)`;
-            void phrase.offsetWidth;
-            phrase.style.transition = "";
-
-            beginIsolation({ portal, reelEl, dividerEl: null, card, footer, targetKey, onIsolate: ctx.onIsolate });
-
-            requestAnimationFrame(() => {
-                phrase.style.transform = `translate3d(${anchor.x.toFixed(2)}px, ${anchor.y.toFixed(2)}px, 0) scale(${anchor.scale.toFixed(4)})`;
-                phrase.style.color = "var(--text-subtitle, #4b5563)";
-            });
-
-            scheduleTimer(() => {
-                portal.classList.add("is-handoff-fading");
-            }, settleDelayMs);
-
-            scheduleTimer(() => {
-                navigateWithHandoff(targetKey, targetHref, "handoff", t.enterDuration);
-            }, settleDelayMs + t.handoffFadeDuration);
         }
 
         // ---------------------------------------------------------------------
@@ -636,37 +556,8 @@
             }, retractStartMs);
 
             scheduleTimer(() => {
-                navigateWithHandoff(targetKey, targetHref, "curtain", t.enterDuration);
+                navigateWithHandoff(targetKey, targetHref, t.enterDuration);
             }, retractStartMs + t.curtainRetractDuration);
-        }
-
-        // ---------------------------------------------------------------------
-        // Mode: "zoom" (Center Isolate & Scale-Up Dissolve)
-        // ---------------------------------------------------------------------
-        function runZoomMode(ctx) {
-            const { portal, activeItem, rect, styles, phraseColor, reelEl, card, footer, targetKey, targetHref, t, settleDelayMs } = ctx;
-            const phrase = createPortalPhrase(activeItem.textContent, styles, "gateway-portal-phrase", phraseColor, styles.lineHeight);
-            const dx = (rect.left + rect.width / 2) - (window.innerWidth / 2);
-            const dy = (rect.top + rect.height / 2) - (window.innerHeight / 2);
-            phrase.style.transform = `translate3d(calc(-50% + ${dx.toFixed(2)}px), calc(-50% + ${dy.toFixed(2)}px), 0) scale(1)`;
-
-            portal.appendChild(phrase);
-            document.body.appendChild(portal);
-
-            void phrase.offsetWidth;
-            beginIsolation({ portal, reelEl, dividerEl: null, card, footer, targetKey, onIsolate: ctx.onIsolate });
-
-            requestAnimationFrame(() => {
-                phrase.style.transform = "translate3d(-50%, -50%, 0) scale(1)";
-            });
-
-            scheduleTimer(() => {
-                portal.classList.add("is-expanding");
-            }, settleDelayMs);
-
-            scheduleTimer(() => {
-                navigateWithHandoff(targetKey, targetHref, "zoom", t.enterDuration);
-            }, settleDelayMs + t.expandDuration);
         }
 
         syncCssVars(getScaledTimings());
@@ -730,12 +621,8 @@
 
                     if (effectiveMode === "pot") {
                         runPotMode(ctx);
-                    } else if (effectiveMode === "handoff") {
-                        runHandoffMode(ctx);
-                    } else if (effectiveMode === "curtain") {
-                        runCurtainMode(ctx);
                     } else {
-                        runZoomMode(ctx);
+                        runCurtainMode(ctx);
                     }
                 };
 

@@ -30,7 +30,7 @@
                 const isKitchen = link.url.includes("kitchen");
                 const extraClass = isKitchen ? "gateway-link-kitchen" : "gateway-link-office";
                 const targetKey = isKitchen ? "kitchen" : "office";
-                const linkHtml = `<a href="${link.url}" class="gateway-link ${extraClass}" data-reel="${targetKey}" data-door="${targetKey}">${link.label}</a>`;
+                const linkHtml = `<a href="${link.url}" class="gateway-link ${extraClass}" data-reel="${targetKey}">${link.label}</a>`;
                 return index < config.links.length - 1
                     ? `${linkHtml}<span class="gateway-divider" aria-hidden="true">|</span>`
                     : linkHtml;
@@ -50,7 +50,7 @@
             if (it.id && it.color) itemColors[it.id] = it.color;
         });
         const kitchenColor = itemColors.cook || (config.reel && config.reel.colors && config.reel.colors.kitchen) || "#b83b14";
-        const officeColor = itemColors.scientist || (config.reel && config.reel.colors && config.reel.colors.office) || "#2b4162";
+        const officeColor = itemColors.scientist || (config.reel && config.reel.colors && config.reel.colors.office) || "#3d68a8";
         document.documentElement.style.setProperty("--gateway-kitchen-color", kitchenColor);
         document.documentElement.style.setProperty("--gateway-office-color", officeColor);
 
@@ -109,13 +109,26 @@
             trackEl.innerHTML = trackHtml;
         }
 
-        function getItemHeight() {
+        // Cache row height to avoid forcing synchronous layout reflows on every 60fps frame
+        let cachedItemHeight = 0;
+        function measureItemHeight() {
             if (anchorEl) {
                 const rectH = anchorEl.getBoundingClientRect().height;
-                if (rectH > 0) return rectH;
-                if (anchorEl.offsetHeight > 0) return anchorEl.offsetHeight;
+                if (rectH > 0) {
+                    cachedItemHeight = rectH;
+                    return cachedItemHeight;
+                }
+                if (anchorEl.offsetHeight > 0) {
+                    cachedItemHeight = anchorEl.offsetHeight;
+                    return cachedItemHeight;
+                }
             }
-            return 68;
+            cachedItemHeight = 68;
+            return cachedItemHeight;
+        }
+
+        function getItemHeight() {
+            return cachedItemHeight > 0 ? cachedItemHeight : measureItemHeight();
         }
 
         // Tight single-row barrel: viewport height is 1 * H, center is 0.5 * H.
@@ -168,6 +181,7 @@
 
         let leaveTimer = null;
         let animRafId = null;
+        let activeReelEngine = null;
         let momentumRafId = null;
         let autoplayTimer = null;
         let isLinkHovered = false;
@@ -609,10 +623,23 @@
             bamfAnimId = requestAnimationFrame(step);
         }
 
+        function clearLeaveTimer() {
+            if (leaveTimer) {
+                clearTimeout(leaveTimer);
+                leaveTimer = null;
+            }
+        }
+
         function cancelAnimation() {
             if (animRafId) {
                 cancelAnimationFrame(animRafId);
                 animRafId = null;
+            }
+            if (activeReelEngine && typeof Matter !== "undefined") {
+                Matter.Events.off(activeReelEngine);
+                Matter.World.clear(activeReelEngine.world, false);
+                Matter.Engine.clear(activeReelEngine);
+                activeReelEngine = null;
             }
         }
 
@@ -678,6 +705,7 @@
                     const angleDeg = Math.max(-72, Math.min(72, -d * 62));
                     const scale = Math.max(0.84, 1 - absD * 0.14);
                     const opacity = Math.max(0, 1 - absD * 1.12);
+                    el._isHidden = false;
                     el.style.opacity = opacity.toFixed(3);
                     el.style.transform = absD < 0.01
                         ? "none"
@@ -689,11 +717,12 @@
                     } else if (absD < 0.35 && itemId === "scientist" && currentState === "office") {
                         el.style.color = officeColor;
                     } else if (absD < 0.45) {
-                        el.style.color = "var(--text-title, #1e293b)";
+                        el.style.color = "var(--text-title, #18181b)";
                     } else {
                         el.style.color = "var(--text-muted, #6b7280)";
                     }
-                } else {
+                } else if (!el._isHidden) {
+                    el._isHidden = true;
                     el.style.opacity = "0";
                     el.style.transform = "none";
                 }
@@ -728,6 +757,7 @@
                     positionIterations: 2,
                     velocityIterations: 2
                 });
+                activeReelEngine = engine;
                 const reelBody = Bodies.circle(0, startT, 8, {
                     frictionAir: 0.115,
                     mass: 1
@@ -773,10 +803,7 @@
                     if (!settled && elapsed < maxDuration) {
                         animRafId = requestAnimationFrame(physicsStep);
                     } else {
-                        animRafId = null;
-                        Events.off(engine);
-                        World.clear(engine.world, false);
-                        Engine.clear(engine);
+                        cancelAnimation();
                         currentT = endT;
                         activeIndex = ((Math.round(currentT / H) % N) + N) % N;
                         renderTrack();
@@ -818,10 +845,7 @@
             }
             currentState = newState;
 
-            if (leaveTimer) {
-                clearTimeout(leaveTimer);
-                leaveTimer = null;
-            }
+            clearLeaveTimer();
 
             if (reelEl) {
                 reelEl.setAttribute("data-state", newState);
@@ -869,7 +893,6 @@
 
         // Expose globally for tests and inspectability
         window.setReelState = setReelState;
-        window.setDoorState = setReelState; // Backward compatibility alias
 
         // =====================================================================
         // Free-Scroll & Magnetic Snap Physics (Vertical Cylindrical Barrel)
@@ -1043,6 +1066,7 @@
         }
 
         function syncStaticPosition() {
+            measureItemHeight();
             if (isSmokeMode) {
                 ensureBamfStage();
                 applyStaticSmokeItem(activeIndex, currentState);
@@ -1060,6 +1084,7 @@
         }
 
         // Initial render & start descriptor cadence
+        measureItemHeight();
         if (isSmokeMode) {
             ensureBamfStage();
             applyStaticSmokeItem(activeIndex, currentState);
@@ -1118,7 +1143,7 @@
 
         if (linksContainer) {
             linksContainer.addEventListener("click", (event) => {
-                const link = event.target.closest("a[data-reel], a[data-door]");
+                const link = event.target.closest("a[data-reel]");
                 if (!link) return;
 
                 // Support keyboard modifiers (Cmd+Click, Ctrl+Click, Shift+Click) to open new tabs natively
@@ -1130,7 +1155,7 @@
                 if (isNavigating) return;
                 isNavigating = true;
 
-                const targetKey = link.getAttribute("data-reel") || link.getAttribute("data-door");
+                const targetKey = link.getAttribute("data-reel");
                 const targetHref = link.getAttribute("href");
 
                 // Add active class for immediate tactile feedback
@@ -1174,23 +1199,24 @@
             // Wire hover listeners with a 100ms grace period on mouseleave to avoid flicker
             linksContainer.addEventListener("mouseover", (event) => {
                 if (isNavigating) return;
-                const link = event.target.closest("a[data-reel], a[data-door]");
+                const link = event.target.closest("a[data-reel]");
                 if (link) {
                     isLinkHovered = true;
-                    const targetKey = link.getAttribute("data-reel") || link.getAttribute("data-door");
+                    const targetKey = link.getAttribute("data-reel");
                     setReelState(targetKey);
                 }
             });
 
             linksContainer.addEventListener("mouseout", (event) => {
                 if (isNavigating) return;
-                const fromLink = event.target.closest("a[data-reel], a[data-door]");
+                const fromLink = event.target.closest("a[data-reel]");
                 if (!fromLink) return;
                 const toLink = event.relatedTarget && event.relatedTarget.closest
-                    ? event.relatedTarget.closest("a[data-reel], a[data-door]")
+                    ? event.relatedTarget.closest("a[data-reel]")
                     : null;
                 if (toLink === fromLink || toLink) return;
                 isLinkHovered = false;
+                clearLeaveTimer();
                 leaveTimer = setTimeout(() => {
                     setReelState("resting");
                 }, 100);
@@ -1199,16 +1225,17 @@
             // Mirror hover behavior for keyboard focus
             linksContainer.addEventListener("focusin", (event) => {
                 if (isNavigating) return;
-                const link = event.target.closest("a[data-reel], a[data-door]");
+                const link = event.target.closest("a[data-reel]");
                 if (link) {
                     isLinkHovered = true;
-                    const targetKey = link.getAttribute("data-reel") || link.getAttribute("data-door");
+                    const targetKey = link.getAttribute("data-reel");
                     setReelState(targetKey);
                 }
             });
 
             linksContainer.addEventListener("focusout", () => {
                 if (isNavigating) return;
+                clearLeaveTimer();
                 leaveTimer = setTimeout(() => {
                     if (!linksContainer.contains(document.activeElement)) {
                         isLinkHovered = false;

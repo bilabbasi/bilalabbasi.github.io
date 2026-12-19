@@ -28,7 +28,7 @@ const GATEWAY_CONFIG = {
     // - In resting state: all options are visible in faded grey, with the midline
     //   between "the cook" and "the scientist" centered on the second line.
     // - Hovering/clicking "kitchen": smoothly rolls "the cook" into alignment (terracotta).
-    // - Hovering/clicking "office": smoothly rolls "the scientist" into alignment (slate grey).
+    // - Hovering/clicking "office": smoothly rolls "the scientist" into alignment (scientist blue).
     // - Scrolling (mouse wheel, drag, or touch swipe): lets visitors explore all other descriptors (easter egg).
     reel: {
         // Descriptor transition style:
@@ -107,7 +107,7 @@ const GATEWAY_CONFIG = {
     portalTransition: {
         // --- General ---
         enabled: true,                  // Master on/off switch (false = simple fade transition)
-        mode: "curtain",                // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink) | "handoff" (Spatial Handoff) | "zoom" (Expand)
+        mode: "curtain",                // "curtain" (Hairline Curtain) | "pot" (Pot-Rim Wave Sink)
         kitchenMode: "pot",             // Per-target override for "kitchen" ("pot" | "curtain")
         targets: ["office", "kitchen"], // Link targets using this transition
         mobileDurationScale: 1.2,       // Duration multiplier on mobile (<= 900px); 1.2 = 20% slower
@@ -141,26 +141,7 @@ const GATEWAY_CONFIG = {
         potSplashDroplets: 1.0,         // multiplier: droplet count (0 = liquid crests only, 1.0 = default, 2.0 = dense spray)
 
         // --- Destination Arrival ---
-        enterDuration: 520,             // ms: destination page arrival duration
-        enterScale: 0.96,               // starting scale on destination page before settling to 1 (zoom mode)
-
-        // --- Alternative Modes ("zoom" & "handoff") ---
-        expandDuration: 860,            // ms: zoom-out dissolve duration (zoom mode)
-        expandScale: 3.4,               // final scale multiplier of the expanding phrase (zoom mode)
-        expandEasing: "cubic-bezier(0.45, 0, 0.15, 1)",
-        handoffFadeDuration: 260        // ms: final dissolve duration once phrase settles at hero anchor (handoff mode)
-    },
-
-    // Backward compatibility for existing door references
-    door: {
-        office: {
-            text: "the scientist",
-            color: "#3d68a8"
-        },
-        kitchen: {
-            text: "the cook",
-            color: "#b83b14"
-        }
+        enterDuration: 520              // ms: destination page arrival duration
     }
 };
 
