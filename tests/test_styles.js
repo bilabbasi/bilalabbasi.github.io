@@ -10,8 +10,16 @@
 const assert = require('assert');
 const fs = require('fs');
 
+const indexCss = fs.readFileSync(__dirname + '/../index.css', 'utf-8');
+const officeCss = fs.readFileSync(__dirname + '/../office/office.css', 'utf-8');
 const kitchenCss = fs.readFileSync(__dirname + '/../kitchen.css', 'utf-8');
 const recipeCss = fs.readFileSync(__dirname + '/../kitchen/recipes/recipe.css', 'utf-8');
+
+assert.doesNotMatch(indexCss, /@import\s+url\(/, 'index.css should not use CSS @import (link Google Fonts in HTML <head>)');
+assert.doesNotMatch(indexCss, /\.contact-modal/, 'Office-only .contact-modal styles should live in office/office.css, not index.css');
+assert.match(indexCss, /\.stealth-back-link/, 'index.css should retain .stealth-back-link for shared Office & Kitchen WIP use');
+assert.match(officeCss, /\.contact-modal/, 'office/office.css should define .contact-modal');
+assert.match(officeCss, /\.office-back-link/, 'office/office.css should define .office-back-link');
 
 // -----------------------------------------------------------------------------
 // 1. kitchen.css Invariants
