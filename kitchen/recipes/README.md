@@ -70,6 +70,8 @@ Each recipe stores YAML inside a JS template literal (`const RECIPE_DATA = \`...
 
 ### Classic Recipe Example (Static Sketches)
 
+Both top-level `ingredients` and per-step `steps[].ingredients` use the same strict catalog-backed format (`{ name, form?, amount, unit?, note? }`) defined in `kitchen/ingredients/ingredients.py`. Any item with a `note` adds a numbered superscript (`1`, `2`, …) and a verbatim footnote at the bottom of the Ingredients list.
+
 ```javascript
 const RECIPE_DATA = `
 title: "Dish Name"
@@ -80,9 +82,19 @@ image: "../../../assets/kitchen_sketch.png" # Or local "assets/my_sketch.png"
 ingredients:
   - section: "Tempering / Base"
     items:
-      - "2 tbsp Ghee (گھی)"
-      - "1 tsp Cumin Seeds (سفید زیرہ)"
-      - "1 medium Onion, finely chopped (پیاز)"
+      - name: ghee
+        form: melted
+        amount: 2
+        unit: tbsp
+      - name: cumin_seeds
+        form: whole
+        amount: 1
+        unit: tsp
+      - name: onion
+        form: chopped
+        amount: 1
+        unit: medium
+        note: "Finely chopped"
 
 steps:
   - section: "Preparation"
@@ -100,7 +112,7 @@ steps:
 
 ### Structured Recipe Example (Floating Ingredient Stage)
 
-Steps can also declare structured `ingredients:` and `tools:` entries backed by `kitchen/ingredients/ingredients.py`:
+Steps can also declare structured `ingredients:` and `tools:` entries backed by `kitchen/ingredients/ingredients.py`. Total step quantities are validated by `kitchen/recipes/validate.js` (run in `node tests/run_all.js`, `new.js`, or directly via `node kitchen/recipes/validate.js <file>`) to ensure steps never exceed the top-level `ingredients` section when matched by `(name, form, unit)` (with `tsp`/`tbsp`/`cup` volume conversion). Distinct preparation forms (e.g. diced vs. sliced garlic) should be listed as separate entries in `ingredients`.
 
 ```yaml
 steps:
@@ -142,8 +154,8 @@ python3 kitchen/ingredients/export_catalog.py
 | `subtitle` | `string` | Secondary title or Urdu name. |
 | `description` | `string` | Short intro shown on the recipe cover. |
 | `image` | `string` | Hero illustration (`assets/sketch.png` or `../../../assets/kitchen_sketch.png`). |
-| `ingredients` | `list` | Grouped ingredient sections (`section:` + `items:` list of strings). |
-| `steps` | `list` | Step sections (`section:` + `items:`), with optional `image:`, `ingredients:`, and `tools:`. |
+| `ingredients` | `list` | Grouped ingredient sections (`section:` + `items:` list of structured `{ name, form?, amount, unit?, note? }` objects backed by `ingredients.py`). `note` renders verbatim as a numbered footnote. |
+| `steps` | `list` | Step sections (`section:` + `items:`), with optional `image:`, `ingredients:` (must not exceed top-level `ingredients`), and `tools:`. |
 
 ---
 

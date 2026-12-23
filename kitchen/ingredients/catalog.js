@@ -22,6 +22,21 @@ const INGREDIENT_CATALOG = {
       "en": "cups",
       "ur": "کپ"
     },
+    "g": {
+      "key": "g",
+      "en": "g",
+      "ur": "گرام"
+    },
+    "can": {
+      "key": "can",
+      "en": "can",
+      "ur": "کین"
+    },
+    "handful": {
+      "key": "handful",
+      "en": "handful",
+      "ur": "مٹھی بھر"
+    },
     "cloves": {
       "key": "cloves",
       "en": "cloves",
@@ -81,7 +96,8 @@ const INGREDIENT_CATALOG = {
       "ur": "ٹماٹر",
       "forms": {
         "whole": "../../ingredients/images/tomato/whole.png",
-        "chopped": "../../ingredients/images/tomato/chopped.png"
+        "chopped": "../../ingredients/images/tomato/chopped.png",
+        "diced": "../../ingredients/images/tomato/diced.png"
       },
       "default_form": "chopped"
     },
@@ -257,7 +273,8 @@ const INGREDIENT_CATALOG = {
       "en": "Cilantro",
       "ur": "ہرا دھنیا",
       "forms": {
-        "fresh": "../../ingredients/images/cilantro/fresh.png"
+        "fresh": "../../ingredients/images/cilantro/fresh.png",
+        "chopped": "../../ingredients/images/cilantro/chopped.png"
       },
       "default_form": "fresh"
     },
@@ -323,6 +340,126 @@ const INGREDIENT_CATALOG = {
         "whole": "../../ingredients/images/roti/whole.png"
       },
       "default_form": "whole"
+    },
+    "cloves": {
+      "key": "cloves",
+      "en": "Cloves",
+      "ur": "لونگ",
+      "forms": {
+        "whole": "../../ingredients/images/cloves/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "star_anise": {
+      "key": "star_anise",
+      "en": "Star Anise",
+      "ur": "بادیان کا پھول",
+      "forms": {
+        "whole": "../../ingredients/images/star_anise/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "dried_red_chilli": {
+      "key": "dried_red_chilli",
+      "en": "Dried Red Chillies",
+      "ur": "ثابت لال مرچ",
+      "forms": {
+        "whole": "../../ingredients/images/dried_red_chilli/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "coriander_seeds": {
+      "key": "coriander_seeds",
+      "en": "Coriander Seeds",
+      "ur": "ثابت دھنیا",
+      "forms": {
+        "whole": "../../ingredients/images/coriander_seeds/whole.png"
+      },
+      "default_form": "whole"
+    },
+    "daliya": {
+      "key": "daliya",
+      "en": "Daliya",
+      "ur": "دلیہ",
+      "forms": {
+        "dry": "../../ingredients/images/daliya/dry.png"
+      },
+      "default_form": "dry"
+    },
+    "black_pepper": {
+      "key": "black_pepper",
+      "en": "Black Pepper",
+      "ur": "کالی مرچ",
+      "forms": {
+        "powder": "../../ingredients/images/black_pepper/powder.png",
+        "whole": "../../ingredients/images/black_pepper/whole.png"
+      },
+      "default_form": "powder"
+    },
+    "veal_lamb": {
+      "key": "veal_lamb",
+      "en": "Veal or Lamb",
+      "ur": "بچھڑے یا بکرے کا گوشت",
+      "forms": {
+        "cubed": "../../ingredients/images/veal_lamb/cubed.png"
+      },
+      "default_form": "cubed"
+    },
+    "vegetable_oil": {
+      "key": "vegetable_oil",
+      "en": "Vegetable Oil",
+      "ur": "تیل",
+      "forms": {
+        "liquid": "../../ingredients/images/vegetable_oil/liquid.png"
+      },
+      "default_form": "liquid"
+    },
+    "curry_leaves": {
+      "key": "curry_leaves",
+      "en": "Curry Leaves",
+      "ur": "کڑی پتہ",
+      "forms": {
+        "fresh": "../../ingredients/images/curry_leaves/fresh.png",
+        "dry": "../../ingredients/images/curry_leaves/dry.png"
+      },
+      "default_form": "fresh"
+    },
+    "coconut_milk": {
+      "key": "coconut_milk",
+      "en": "Coconut Milk",
+      "ur": "ناریل کا دودھ",
+      "forms": {
+        "liquid": "../../ingredients/images/coconut_milk/liquid.png"
+      },
+      "default_form": "liquid"
+    },
+    "yogurt": {
+      "key": "yogurt",
+      "en": "Yogurt",
+      "ur": "دہی",
+      "forms": {
+        "plain": "../../ingredients/images/yogurt/plain.png"
+      },
+      "default_form": "plain"
+    },
+    "ground_beef": {
+      "key": "ground_beef",
+      "en": "Ground Beef",
+      "ur": "گائے کا قیمہ",
+      "forms": {
+        "ground": "../../ingredients/images/ground_beef/ground.png"
+      },
+      "default_form": "ground"
+    },
+    "peas": {
+      "key": "peas",
+      "en": "Peas",
+      "ur": "مٹر",
+      "forms": {
+        "frozen": "../../ingredients/images/peas/frozen.png",
+        "fresh": "../../ingredients/images/peas/fresh.png"
+      },
+      "default_form": "frozen"
     }
   },
   "tools": {

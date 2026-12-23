@@ -297,6 +297,69 @@
         return imgPath;
     }
 
+    const IMPLICIT_INGREDIENT_FORMS = new Set([
+        "whole", "dry", "liquid", "powder", "melted", "granulated", "plain", "ground"
+    ]);
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function formatIngredientItem(entry) {
+        if (!entry || typeof entry !== "object") {
+            return { text: typeof entry === "string" ? entry : "", note: "" };
+        }
+        const catalog = (typeof INGREDIENT_CATALOG !== "undefined")
+            ? INGREDIENT_CATALOG
+            : { ingredients: {}, units: {} };
+        const nameKey = entry.name || entry.id || "";
+        const item = (catalog.ingredients && catalog.ingredients[nameKey]) || {
+            en: String(nameKey).replace(/_/g, " "),
+            ur: "",
+            default_form: "whole"
+        };
+        const form = entry.form || entry.mode || item.default_form || "whole";
+        const unitKey = entry.unit || "";
+        const unitObj = (catalog.units && catalog.units[unitKey]) || null;
+        const unitLabel = unitObj ? unitObj.en : unitKey;
+
+        const amountRaw = (entry.amount !== undefined && entry.amount !== null)
+            ? String(entry.amount).trim()
+            : "";
+
+        let namePart = item.en;
+        if (form === "paste") {
+            namePart = `${item.en} paste`;
+        } else if (form && !IMPLICIT_INGREDIENT_FORMS.has(form)) {
+            namePart = `${item.en}, ${form}`;
+        }
+
+        const isQuantified = /^\d/.test(amountRaw);
+        let mainText = "";
+        if (amountRaw && unitLabel) {
+            const sep = unitLabel === "g" ? "" : " ";
+            mainText = `${amountRaw}${sep}${unitLabel} ${namePart}`;
+        } else if (amountRaw && isQuantified) {
+            mainText = `${amountRaw} ${namePart}`;
+        } else if (amountRaw) {
+            mainText = `${namePart}, ${amountRaw}`;
+        } else {
+            mainText = namePart;
+        }
+
+        if (item.ur) {
+            mainText = `${mainText} (${item.ur})`;
+        }
+
+        const note = (typeof entry.note === "string") ? entry.note.trim() : "";
+        return { text: mainText, note };
+    }
+
     // Render Recipe Content
     function renderRecipe(recipe) {
         currentRecipeTitle = (recipe.title || "the recipe").toLowerCase();
@@ -336,25 +399,51 @@
         const ingredientsContainer = document.getElementById("ingredients-list-container");
         if (recipe.ingredients && recipe.ingredients.length > 0) {
             let ingIdx = 0;
-            ingredientsContainer.innerHTML = recipe.ingredients.map(sec => `
+            const footnotes = [];
+            const sectionsHtml = recipe.ingredients.map(sec => `
                 <div class="recipe-section">
                     <h4 class="recipe-section-title">
                         <button type="button" class="recipe-section-toggle" aria-expanded="true">
-                            <span>${sec.section}</span>
+                            <span>${escapeHtml(sec.section || "")}</span>
                             <svg class="collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <polyline points="6 9 12 15 18 9"></polyline>
                             </svg>
                         </button>
                     </h4>
                     <div class="recipe-section-content">
-                        ${(sec.items || []).map(item => `
+                        ${(sec.items || []).map(item => {
+                            const formatted = formatIngredientItem(item);
+                            let footnoteSupHtml = "";
+                            if (formatted.note) {
+                                const fnNum = footnotes.length + 1;
+                                footnotes.push({ num: fnNum, text: formatted.note });
+                                footnoteSupHtml = `<sup class="ingredient-footnote-ref" aria-label="Note ${fnNum}">${fnNum}</sup>`;
+                            }
+                            return `
                             <div class="menu-item" data-ingredient-idx="${ingIdx++}">
-                                <p class="recipe-description"><span class="ingredient-text">${item}</span></p>
-                            </div>
-                        `).join("")}
+                                <p class="recipe-description"><span class="ingredient-text">${escapeHtml(formatted.text)}</span>${footnoteSupHtml}</p>
+                            </div>`;
+                        }).join("")}
                     </div>
                 </div>
             `).join("");
+
+            const footnotesHtml = footnotes.length > 0
+                ? `
+                <aside class="recipe-footnotes" aria-label="Ingredient notes">
+                    <h4 class="recipe-footnotes-title">notes</h4>
+                    <ol class="recipe-footnotes-list">
+                        ${footnotes.map(fn => `
+                            <li class="recipe-footnote-item">
+                                <span class="recipe-footnote-num">${fn.num}</span>
+                                <span class="recipe-footnote-text">${escapeHtml(fn.text)}</span>
+                            </li>
+                        `).join("")}
+                    </ol>
+                </aside>`
+                : "";
+
+            ingredientsContainer.innerHTML = sectionsHtml + footnotesHtml;
         } else {
             ingredientsContainer.innerHTML = `<p class="recipe-description">No ingredients listed.</p>`;
         }
@@ -1112,4 +1201,7 @@
             }
         }
     });
+    if (typeof window !== "undefined") {
+        window.RecipeEngineFormatters = { formatIngredientItem };
+    }
 })();

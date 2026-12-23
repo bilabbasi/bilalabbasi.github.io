@@ -569,6 +569,62 @@ body {
     margin-bottom: 32px;
 }
 
+.ingredient-footnote-ref {
+    font-size: 0.68em;
+    font-weight: 600;
+    color: var(--link-color);
+    margin-left: 3px;
+    vertical-align: super;
+    line-height: 0;
+}
+
+.recipe-footnotes {
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.recipe-footnotes-title {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 0 0 10px 0;
+}
+
+.recipe-footnotes-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.recipe-footnote-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.recipe-footnote-num {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--link-color);
+    min-width: 14px;
+    flex-shrink: 0;
+}
+
+.recipe-footnote-text {
+    min-width: 0;
+}
+
 .recipe-section-title {
     font-family: var(--font-sans);
     font-size: 0.85rem;

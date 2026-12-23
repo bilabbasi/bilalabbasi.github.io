@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { loadCatalog, loadYamlParser, validateRecipe } = require('./validate');
 
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -131,6 +132,23 @@ if (secondArg && /\.(ya?ml)$/i.test(secondArg)) {
         process.exit(1);
     }
     const rawYaml = fs.readFileSync(yamlPath, 'utf8').trim();
+    const jsyaml = loadYamlParser();
+    const catalog = loadCatalog();
+    let parsedYaml;
+    try {
+        parsedYaml = jsyaml.load(rawYaml);
+    } catch (err) {
+        console.error(`Error: failed to parse YAML in ${secondArg}: ${err.message}`);
+        process.exit(1);
+    }
+    const validationErrors = validateRecipe(parsedYaml, catalog, secondArg);
+    if (validationErrors.length > 0) {
+        console.error(`Error: recipe validation failed for ${secondArg}:`);
+        for (const err of validationErrors) {
+            console.error(`  - ${err}`);
+        }
+        process.exit(1);
+    }
     const yamlText = processYamlImages(rawYaml);
     title = readYamlScalar(yamlText, 'title') || title;
     description = readYamlScalar(yamlText, 'description') || description;
@@ -151,7 +169,14 @@ image: "../../../assets/kitchen_sketch.png"
 ingredients:
   - section: "Main Ingredients"
     items:
-      - "1 cup ..."
+      - name: onion
+        form: chopped
+        amount: 1
+        unit: medium
+        note: "Optional footnote text rendered verbatim"
+      - name: salt
+        form: powder
+        amount: to taste
 
 steps:
   - section: "Preparation"
