@@ -1,5 +1,5 @@
 // Auto-generated from kitchen/ingredients/ingredients.py
-// Run: uv run python kitchen/ingredients/export_catalog.py
+// Run: python3 kitchen/ingredients/export_catalog.py
 const INGREDIENT_CATALOG = {
   "units": {
     "tsp": {

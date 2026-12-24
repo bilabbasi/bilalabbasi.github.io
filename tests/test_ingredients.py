@@ -1,14 +1,17 @@
 """Tests for kitchen/ingredients/ingredients.py and export_catalog.py."""
 
 import json
+import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
 
 INGREDIENTS_DIR = Path(__file__).resolve().parent.parent / "kitchen" / "ingredients"
+REPO_ROOT = INGREDIENTS_DIR.parent.parent
 sys.path.insert(0, str(INGREDIENTS_DIR))
 
-from export_catalog import build_catalog  # noqa: E402
+from export_catalog import build_catalog, render_ingredients_markdown  # noqa: E402
 from ingredients import INGREDIENTS, TOOLS, UNITS  # noqa: E402
 
 
@@ -42,6 +45,65 @@ class TestIngredientsCatalog(unittest.TestCase):
         sample_recipe_dir = INGREDIENTS_DIR.parent / "recipes" / "_sample"
         for rel_path in parsed["existingAssets"]:
             self.assertTrue((sample_recipe_dir / rel_path).resolve().is_file(), f"Missing asset listed in existingAssets: {rel_path}")
+
+    def test_ingredients_markdown_matches_registry(self):
+        md_path = INGREDIENTS_DIR / "INGREDIENTS.md"
+        self.assertTrue(md_path.is_file(), "Missing generated kitchen/ingredients/INGREDIENTS.md")
+        actual = md_path.read_text(encoding="utf-8")
+        expected = render_ingredients_markdown()
+        self.assertEqual(
+            actual,
+            expected,
+            "INGREDIENTS.md is out of date — run `python3 kitchen/ingredients/export_catalog.py`",
+        )
+        self.assertIn("`garlic`", actual)
+        self.assertIn("`pressure_cooker`", actual)
+
+    def test_kitchen_cli_smoke(self):
+        if not shutil.which("uv"):
+            self.skipTest("uv not installed")
+        cli = str(REPO_ROOT / "kitchen" / "cli.py")
+
+        # 1. Non-TTY invocation must not crash (prints status cleanly)
+        non_tty = subprocess.run([cli], stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertEqual(non_tty.returncode, 0, non_tty.stderr)
+        self.assertIn("yellowdaal", non_tty.stdout)
+
+        # 2. JSON status excludes test_recipe from production counts & includes closestToReady
+        st = subprocess.run([cli, "status", "--json-output"], capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertEqual(st.returncode, 0, st.stderr)
+        st_data = json.loads(st.stdout)
+        self.assertEqual(st_data["productionTotalCount"], 4)
+        self.assertEqual(st_data["productionReadyCount"], 0)
+        self.assertEqual(st_data["closestToReady"], "dahi_bhagar")
+
+        # 3. Tools --missing-only excludes optional image="" tools (bowl) and ready tools (karahi)
+        tools = subprocess.run(
+            [cli, "ingredients", "--section", "tools", "--missing-only", "--json-output"],
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
+        )
+        self.assertEqual(tools.returncode, 0, tools.stderr)
+        tool_keys = set(json.loads(tools.stdout)["tools"].keys())
+        self.assertNotIn("bowl", tool_keys)
+        self.assertNotIn("karahi", tool_keys)
+        self.assertIn("saucepan", tool_keys)
+
+        # 4. show cloves surfaces unit:cloves collision hint
+        cloves = subprocess.run([cli, "show", "cloves"], capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertEqual(cloves.returncode, 0, cloves.stderr)
+        self.assertIn("unit:cloves", cloves.stdout)
+
+        # 5. Unknown unit typo writes suggestion to stderr and exits non-zero
+        bad = subprocess.run([cli, "show", "tbs"], capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("tbsp", bad.stderr)
+
+        # 6. Single-target validate passes on yellowdaal
+        val = subprocess.run([cli, "validate", "yellowdaal", "--json-output"], capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertEqual(val.returncode, 0, val.stderr)
+        self.assertTrue(json.loads(val.stdout)["valid"])
 
 
 if __name__ == "__main__":

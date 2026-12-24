@@ -10,9 +10,11 @@ Recipe pages intentionally load `../../../index.css` plus the four files under `
 
 ```text
 kitchen/
+├── cli.py                          # Interactive inline catalog, fuzzy finder & status CLI
 ├── ingredients/
 │   ├── ingredients.py              # Central registry of ingredients, forms, units, and tools
-│   ├── export_catalog.py           # Exports ingredients.py -> catalog.js
+│   ├── export_catalog.py           # Exports ingredients.py -> catalog.js + INGREDIENTS.md
+│   ├── INGREDIENTS.md              # Auto-generated Markdown reference table of all catalog keys
 │   ├── catalog.js                  # Generated static catalog loaded by recipe pages
 │   └── images/                     # Transparent PNGs for the floating ingredient stage
 └── recipes/
@@ -138,10 +140,20 @@ steps:
 - Every referenced ingredient form and tool must have an existing PNG listed in `catalog.js` (`existingAssets`).
 - If any PNG is missing, the page falls back cleanly to static sketches. You can force-preview the floating stage with placeholders by appending `?floating=1` to the URL.
 
-After adding images or entries in `kitchen/ingredients/ingredients.py`, rebuild `catalog.js`:
+After adding images or entries in `kitchen/ingredients/ingredients.py`, rebuild `catalog.js` and `INGREDIENTS.md`:
 
 ```bash
 python3 kitchen/ingredients/export_catalog.py
+```
+
+To browse available recipes, ingredient keys, forms, and PNG readiness interactively in the terminal (or open [`kitchen/ingredients/INGREDIENTS.md`](../ingredients/INGREDIENTS.md)):
+
+```bash
+./kitchen/cli.py                # Interactive fuzzy-finder menu
+./kitchen/cli.py status         # Full Kitchen readiness dashboard
+./kitchen/cli.py show garlic    # Ingredient forms, recipe usage & YAML snippet
+./kitchen/cli.py missing        # Missing PNG backlog ranked by recipe impact
+./kitchen/cli.py export         # Regenerate catalog.js + INGREDIENTS.md
 ```
 
 ---

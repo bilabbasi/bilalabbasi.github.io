@@ -66,19 +66,30 @@ Elements across `/office/index.html`, `/kitchen/index.html`, essay pages (`kitch
 Recipes live in self-contained folders under `kitchen/recipes/<slug>/`:
 
 ```text
-kitchen/recipes/
-├── css/                        # Modular recipe stylesheets (base, side-by-side, step-by-step, progress-bar)
-├── js/                         # floating-stage.js (ingredient lens), qalam-progress.js (progress track)
-├── recipe-engine.js            # Shared rendering engine, mode toggles, and step observer
-├── new.js                      # CLI scaffolder: node kitchen/recipes/new.js <slug> [path/to/recipe.yaml]
-└── <slug>/
-    ├── index.html              # Declarative shell loader
-    ├── recipe.js               # YAML stored inside `const RECIPE_DATA = \`...\`;`
-    └── assets/                 # Optional recipe-specific sketches/photos
+kitchen/
+├── cli.py                      # Full-screen split-pane Kitchen TUI (Neovim `/` fuzzy search) & tyro CLI (`./kitchen/cli.py`)
+├── README.md                   # Kitchen layout, catalog CLI, and recipe authoring workflow
+├── ingredients/
+│   ├── ingredients.py          # Central registry of ingredients, forms, units, and tools
+│   ├── export_catalog.py       # Exports ingredients.py -> catalog.js + INGREDIENTS.md
+│   ├── INGREDIENTS.md          # Auto-generated Markdown reference of keys, forms, and PNG status
+│   ├── catalog.js              # Generated static catalog loaded by recipe pages
+│   └── images/                 # Transparent PNGs powering the floating ingredient stage
+└── recipes/
+    ├── css/                    # Modular recipe stylesheets (base, side-by-side, step-by-step, progress-bar)
+    ├── js/                     # floating-stage.js (ingredient lens), qalam-progress.js (progress track)
+    ├── recipe-engine.js        # Shared rendering engine, mode toggles, structured ingredients/footnotes, step observer
+    ├── validate.js             # Strict schema & (name, form, unit) step-budget validator
+    ├── new.js                  # CLI scaffolder: node kitchen/recipes/new.js <slug> [path/to/recipe.yaml]
+    └── <slug>/
+        ├── index.html          # Declarative shell loader
+        ├── recipe.js           # YAML stored inside `const RECIPE_DATA = \`...\`;`
+        └── assets/             # Optional recipe-specific sketches/photos
 ```
 
 * **Why `.js` instead of raw `.yaml`?** Browsers block local `fetch()` on `file:///` due to CORS. Loading `recipe.js` via `<script src="recipe.js"></script>` works cleanly both locally and on GitHub Pages.
-* **Ingredient Catalog Pipeline**: `kitchen/ingredients/` manages normalized ingredient imagery (`ingredients.py`, `export_catalog.py` -> `catalog.js`) powering the floating ingredient stage (`floating-stage.js`).
+* **Strict Structured Ingredients & Validator**: Both top-level `ingredients` and `steps[].ingredients` use catalog-backed `{ name, form?, amount, unit?, note? }` entries (`note` renders verbatim as a numbered footnote). `kitchen/recipes/validate.js` enforces schema validity and ensures total step quantities never exceed top-level `ingredients` matched by `(name, form, unit)`.
+* **Ingredient Catalog & Kitchen TUI**: `kitchen/ingredients/export_catalog.py` generates both `catalog.js` and `INGREDIENTS.md` (verified fresh in `tests/test_ingredients.py`). Use `./kitchen/cli.py` (PEP 723 `uv` script—no repo venv) for the full-screen split-pane Kitchen TUI (tabs for Recipes, Ingredients, Missing PNGs, Tools & Units + `/` fuzzy search) or non-interactive subcommands (`status`, `recipes`, `ingredients`, `missing`, `show`, `validate`, `export`, `--json-output`).
 
 ### B. Dual Recipe Views
 1. **Side-by-Side View (`#menu`)**: Two columns (Ingredients left, collapsible/snapping step cards right) with an automatic floating circular scroll button when steps overflow.
