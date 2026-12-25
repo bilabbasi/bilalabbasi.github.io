@@ -134,17 +134,9 @@ assert.ok(heroStageHtml.includes('floating-text-en') && heroStageHtml.includes('
 assert.doesNotMatch(floatingJs, /if\s*\(\s*anyMoving\s*\|\|\s*pointerX\s*!==\s*null\s*\)/, 'Floating stage lens must stop its rAF loop once springs settle');
 
 // 6. Verify strict structured ingredients schema, note footnotes, and steps <= ingredients budget across all recipes
-const { loadCatalog, loadYamlParser, validateRecipe } = require(path.join(recipesDir, 'validate.js'));
+const { loadCatalog, loadYamlParser, loadRecipeFile, validateRecipe } = require(path.join(recipesDir, 'validate.js'));
 const catalog = loadCatalog();
 const jsyaml = loadYamlParser();
-
-function loadRecipeJs(filePath) {
-    const src = fs.readFileSync(filePath, 'utf8');
-    const rCtx = {};
-    vm.createContext(rCtx);
-    vm.runInContext(src + '\nthis.__YAML__ = RECIPE_DATA;', rCtx);
-    return jsyaml.load(rCtx.__YAML__);
-}
 
 let validatedRecipeCount = 0;
 for (const entry of fs.readdirSync(recipesDir, { withFileTypes: true })) {
@@ -153,7 +145,7 @@ for (const entry of fs.readdirSync(recipesDir, { withFileTypes: true })) {
     if (!fs.existsSync(recipeJsPath)) continue;
 
     const rel = path.relative(rootDir, recipeJsPath);
-    const parsed = loadRecipeJs(recipeJsPath);
+    const parsed = loadRecipeFile(recipeJsPath, jsyaml);
     const errs = validateRecipe(parsed, catalog, rel);
     assert.deepStrictEqual(errs, [], `Recipe validation failed for ${rel}:\n  - ${errs.join('\n  - ')}`);
     validatedRecipeCount++;
@@ -164,7 +156,7 @@ assert.ok(validatedRecipeCount >= 5, `Expected at least 5 validated recipes, fou
 for (const tplName of ['recipe_template.yaml', 'test_recipe.yaml']) {
     const tplPath = path.join(rootDir, 'kitchen', 'ingredients', tplName);
     if (!fs.existsSync(tplPath)) continue;
-    const parsed = jsyaml.load(fs.readFileSync(tplPath, 'utf8'));
+    const parsed = loadRecipeFile(tplPath, jsyaml);
     const errs = validateRecipe(parsed, catalog, tplName);
     assert.deepStrictEqual(errs, [], `Template validation failed for ${tplName}:\n  - ${errs.join('\n  - ')}`);
 }

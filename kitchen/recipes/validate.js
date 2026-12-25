@@ -42,6 +42,18 @@ function loadYamlParser(yamlLibPath) {
     return ctx.jsyaml || ctx.window.jsyaml;
 }
 
+function loadRecipeFile(filePath, jsyaml) {
+    const parser = jsyaml || loadYamlParser();
+    const raw = fs.readFileSync(filePath, 'utf8');
+    if (/\.js$/i.test(filePath)) {
+        const ctx = {};
+        vm.createContext(ctx);
+        vm.runInContext(raw + '\nthis.__YAML__ = RECIPE_DATA;', ctx);
+        return parser.load(ctx.__YAML__);
+    }
+    return parser.load(raw);
+}
+
 function parseSingleNumber(raw) {
     if (typeof raw === 'number') {
         return Number.isFinite(raw) ? raw : NaN;
@@ -142,8 +154,8 @@ function validateIngredientEntry(entry, catalog, location, sectionLabel, errors)
         errors.push(`${location}: missing required field "amount" for "${nameKey}"`);
     } else if (typeof entry.amount !== 'number' && typeof entry.amount !== 'string') {
         errors.push(`${location}: "amount" for "${nameKey}" must be a number or string`);
-    } else if (typeof entry.amount === 'number' && (!Number.isFinite(entry.amount) || entry.amount <= 0)) {
-        errors.push(`${location}: numeric "amount" for "${nameKey}" must be positive`);
+    } else if (typeof entry.amount === 'number' && !Number.isFinite(entry.amount)) {
+        errors.push(`${location}: numeric "amount" for "${nameKey}" must be finite`);
     }
 
     let unitKey = '';
@@ -186,7 +198,6 @@ function accumulateBucket(map, item) {
             form: item.form,
             bucket: item.bucketInfo.bucket,
             displayUnit: item.bucketInfo.displayUnit,
-            minNumeric: 0,
             maxNumeric: 0,
             hasNumeric: false,
             hasQualitative: false,
@@ -201,7 +212,6 @@ function accumulateBucket(map, item) {
         form: item.form,
     });
     if (item.parsed.kind === 'numeric') {
-        acc.minNumeric += item.parsed.min * item.bucketInfo.factor;
         acc.maxNumeric += item.parsed.max * item.bucketInfo.factor;
         acc.hasNumeric = true;
     } else if (item.parsed.kind === 'qualitative') {
@@ -361,17 +371,7 @@ if (require.main === module) {
     }
     const targetPath = path.resolve(process.cwd(), targetArg);
     const catalog = loadCatalog();
-    const jsyaml = loadYamlParser();
-    const raw = fs.readFileSync(targetPath, 'utf8');
-    let parsed;
-    if (/\.js$/i.test(targetPath)) {
-        const ctx = {};
-        vm.createContext(ctx);
-        vm.runInContext(raw + '\nthis.__YAML__ = RECIPE_DATA;', ctx);
-        parsed = jsyaml.load(ctx.__YAML__);
-    } else {
-        parsed = jsyaml.load(raw);
-    }
+    const parsed = loadRecipeFile(targetPath);
     const errs = validateRecipe(parsed, catalog, targetArg);
     if (errs.length > 0) {
         console.error(`Validation failed for ${targetArg}:`);
@@ -384,6 +384,7 @@ if (require.main === module) {
 module.exports = {
     loadCatalog,
     loadYamlParser,
+    loadRecipeFile,
     parseAmountRange,
     normalizeUnitBucket,
     validateRecipe,

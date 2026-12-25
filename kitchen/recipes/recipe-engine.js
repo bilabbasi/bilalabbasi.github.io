@@ -1247,19 +1247,14 @@
         bindQalamStrikeContainer(document.getElementById('steps-scroll-container'));
         bindFootnotePopoverInteractions();
 
-        const ingScrollEl = document.getElementById('ingredients-list-container');
-        if (ingScrollEl && !ingScrollEl.dataset.footnoteScrollBound) {
-            ingScrollEl.dataset.footnoteScrollBound = "true";
-            ingScrollEl.addEventListener('scroll', () => {
-                if (activeFootnoteBtn) closeFootnotePopover(false);
-            }, { passive: true });
-        }
-        if (menuGrid && !menuGrid.dataset.footnoteSwipeBound) {
-            menuGrid.dataset.footnoteSwipeBound = "true";
-            menuGrid.addEventListener('scroll', () => {
-                if (activeFootnoteBtn) closeFootnotePopover(false);
-            }, { passive: true });
-        }
+        [document.getElementById('ingredients-list-container'), menuGrid].forEach(scrollEl => {
+            if (scrollEl && !scrollEl.dataset.footnoteScrollBound) {
+                scrollEl.dataset.footnoteScrollBound = "true";
+                scrollEl.addEventListener('scroll', () => {
+                    if (activeFootnoteBtn) closeFootnotePopover(false);
+                }, { passive: true });
+            }
+        });
 
         // Urdu Qalam Progress Bar
         setupQalamProgressBar();
