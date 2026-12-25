@@ -271,6 +271,27 @@
         } else if (progressContainer.parentElement !== document.body) {
             document.body.appendChild(progressContainer);
         }
+
+        // Single floating footnote card mounted on body so it never clips inside scroll containers
+        let footnotePopover = document.getElementById("footnote-popover");
+        if (!footnotePopover) {
+            footnotePopover = document.createElement("div");
+            footnotePopover.className = "footnote-popover";
+            footnotePopover.id = "footnote-popover";
+            footnotePopover.setAttribute("role", "dialog");
+            footnotePopover.setAttribute("aria-label", "Ingredient note");
+            footnotePopover.hidden = true;
+            footnotePopover.innerHTML = `
+                <div class="footnote-popover-header">
+                    <span class="footnote-popover-label" id="footnote-popover-label"></span>
+                    <button type="button" class="footnote-popover-close" id="footnote-popover-close" aria-label="Close note">&times;</button>
+                </div>
+                <p class="footnote-popover-text" id="footnote-popover-text"></p>
+            `;
+            document.body.appendChild(footnotePopover);
+        } else if (footnotePopover.parentElement !== document.body) {
+            document.body.appendChild(footnotePopover);
+        }
     }
 
     // Helper function to normalize and resolve image paths
@@ -417,7 +438,7 @@
                             if (formatted.note) {
                                 const fnNum = footnotes.length + 1;
                                 footnotes.push({ num: fnNum, text: formatted.note });
-                                footnoteSupHtml = `<sup class="ingredient-footnote-ref" aria-label="Note ${fnNum}">${fnNum}</sup>`;
+                                footnoteSupHtml = `<sup class="ingredient-footnote-sup"><button type="button" class="ingredient-footnote-ref" data-footnote-num="${fnNum}" data-footnote-text="${escapeHtml(formatted.note)}" aria-expanded="false" aria-label="View note ${fnNum}">${fnNum}</button></sup>`;
                             }
                             return `
                             <div class="menu-item" data-ingredient-idx="${ingIdx++}">
@@ -443,7 +464,18 @@
                 </aside>`
                 : "";
 
-            ingredientsContainer.innerHTML = sectionsHtml + footnotesHtml;
+            const strikeHintSeen = (() => {
+                try {
+                    return window.localStorage && window.localStorage.getItem("kitchen_strike_hint_seen") === "1";
+                } catch (e) {
+                    return false;
+                }
+            })();
+            const mobileHintHtml = strikeHintSeen
+                ? ""
+                : `<p class="mobile-ingredient-hint" aria-hidden="true">tap to cross off</p>`;
+
+            ingredientsContainer.innerHTML = mobileHintHtml + sectionsHtml + footnotesHtml;
         } else {
             ingredientsContainer.innerHTML = `<p class="recipe-description">No ingredients listed.</p>`;
         }
@@ -663,8 +695,125 @@
         });
     }
 
+    let activeFootnoteBtn = null;
+    let footnoteHideTimer = null;
+
+    function closeFootnotePopover(restoreFocus = false) {
+        const popover = document.getElementById("footnote-popover");
+        const prevBtn = activeFootnoteBtn;
+        if (prevBtn) {
+            prevBtn.classList.remove("is-open");
+            prevBtn.setAttribute("aria-expanded", "false");
+            activeFootnoteBtn = null;
+        }
+        if (popover && !popover.hidden) {
+            popover.classList.remove("is-visible");
+            if (footnoteHideTimer) clearTimeout(footnoteHideTimer);
+            footnoteHideTimer = setTimeout(() => {
+                footnoteHideTimer = null;
+                if (!activeFootnoteBtn) popover.hidden = true;
+            }, 190);
+        }
+        if (restoreFocus && prevBtn && typeof prevBtn.focus === "function") {
+            prevBtn.focus();
+        }
+    }
+
+    function openFootnotePopover(btn) {
+        const popover = document.getElementById("footnote-popover");
+        if (!popover || !btn) return;
+
+        if (activeFootnoteBtn === btn) {
+            closeFootnotePopover(false);
+            return;
+        }
+
+        if (footnoteHideTimer) {
+            clearTimeout(footnoteHideTimer);
+            footnoteHideTimer = null;
+        }
+        if (activeFootnoteBtn) {
+            activeFootnoteBtn.classList.remove("is-open");
+            activeFootnoteBtn.setAttribute("aria-expanded", "false");
+        }
+
+        const fnNum = btn.getAttribute("data-footnote-num") || "";
+        const fnText = btn.getAttribute("data-footnote-text") || "";
+        const labelEl = document.getElementById("footnote-popover-label");
+        const textEl = document.getElementById("footnote-popover-text");
+        if (labelEl) labelEl.textContent = fnNum ? `note ${fnNum}` : "note";
+        if (textEl) textEl.textContent = fnText;
+
+        activeFootnoteBtn = btn;
+        btn.classList.add("is-open");
+        btn.setAttribute("aria-expanded", "true");
+
+        popover.hidden = false;
+        popover.classList.remove("is-visible", "is-below");
+        popover.style.left = "0px";
+        popover.style.top = "0px";
+
+        const anchorRect = btn.getBoundingClientRect();
+        const cardW = popover.offsetWidth || 240;
+        const cardH = popover.offsetHeight || 76;
+        const margin = 16;
+        const gap = 10;
+        const navH = window.innerWidth <= 900 ? 48 : 60;
+
+        const anchorCenterX = anchorRect.left + anchorRect.width / 2;
+        const left = Math.max(margin, Math.min(window.innerWidth - cardW - margin, anchorCenterX - cardW / 2));
+
+        let top = anchorRect.top - cardH - gap;
+        let isBelow = false;
+        if (top < navH + 10) {
+            top = anchorRect.bottom + gap;
+            isBelow = true;
+        }
+
+        const caretX = Math.max(16, Math.min(cardW - 16, anchorCenterX - left));
+        popover.style.left = `${Math.round(left)}px`;
+        popover.style.top = `${Math.round(top)}px`;
+        popover.style.setProperty("--caret-x", `${Math.round(caretX)}px`);
+        popover.classList.toggle("is-below", isBelow);
+
+        requestAnimationFrame(() => {
+            if (activeFootnoteBtn === btn) {
+                popover.classList.add("is-visible");
+            }
+        });
+    }
+
+    function bindFootnotePopoverInteractions() {
+        if (document.documentElement.dataset.footnotePopoverBound) return;
+        document.documentElement.dataset.footnotePopoverBound = "true";
+
+        document.addEventListener("click", (e) => {
+            const refBtn = e.target.closest(".ingredient-footnote-ref");
+            if (refBtn) {
+                e.stopPropagation();
+                openFootnotePopover(refBtn);
+                return;
+            }
+            if (e.target.closest("#footnote-popover-close")) {
+                closeFootnotePopover(true);
+                return;
+            }
+            if (activeFootnoteBtn && !e.target.closest("#footnote-popover")) {
+                closeFootnotePopover(false);
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && activeFootnoteBtn) {
+                e.preventDefault();
+                closeFootnotePopover(true);
+            }
+        });
+    }
+
     // View mode toggling ("short" = compact overview, "long" = guided walkthrough)
     window.selectRecipeMode = function (mode, shouldScroll = true, instantSwap = false) {
+        closeFootnotePopover(false);
         const normalized = normalizeRecipeMode(mode);
         const sideBySideSection = document.getElementById('menu');
         const stepByStepSection = document.getElementById('step-by-step');
@@ -1050,8 +1199,17 @@
                 const isChecked = menuItem.classList.toggle('is-checked');
                 const ingIdx = menuItem.getAttribute('data-ingredient-idx');
                 if (ingIdx !== null) {
-                    if (isChecked) checkedIngredientIndices.add(ingIdx);
-                    else checkedIngredientIndices.delete(ingIdx);
+                    if (isChecked) {
+                        checkedIngredientIndices.add(ingIdx);
+                        try {
+                            if (window.localStorage) window.localStorage.setItem("kitchen_strike_hint_seen", "1");
+                        } catch (e) {}
+                        document.querySelectorAll(".mobile-ingredient-hint:not(.is-dismissed)").forEach(hintEl => {
+                            hintEl.classList.add("is-dismissed");
+                        });
+                    } else {
+                        checkedIngredientIndices.delete(ingIdx);
+                    }
 
                     const twinId = containerEl.id === 'ingredients-centered-list'
                         ? 'ingredients-list-container'
@@ -1087,6 +1245,21 @@
         bindQalamStrikeContainer(document.getElementById('ingredients-list-container'));
         bindQalamStrikeContainer(document.getElementById('ingredients-centered-list'));
         bindQalamStrikeContainer(document.getElementById('steps-scroll-container'));
+        bindFootnotePopoverInteractions();
+
+        const ingScrollEl = document.getElementById('ingredients-list-container');
+        if (ingScrollEl && !ingScrollEl.dataset.footnoteScrollBound) {
+            ingScrollEl.dataset.footnoteScrollBound = "true";
+            ingScrollEl.addEventListener('scroll', () => {
+                if (activeFootnoteBtn) closeFootnotePopover(false);
+            }, { passive: true });
+        }
+        if (menuGrid && !menuGrid.dataset.footnoteSwipeBound) {
+            menuGrid.dataset.footnoteSwipeBound = "true";
+            menuGrid.addEventListener('scroll', () => {
+                if (activeFootnoteBtn) closeFootnotePopover(false);
+            }, { passive: true });
+        }
 
         // Urdu Qalam Progress Bar
         setupQalamProgressBar();
@@ -1152,6 +1325,7 @@
     }
 
     window.addEventListener('resize', () => {
+        if (activeFootnoteBtn) closeFootnotePopover(false);
         updateScrollButtonVisibility();
         if (window.RecipeQalamProgress) {
             window.RecipeQalamProgress.positionQalamProgressBar();
@@ -1169,6 +1343,7 @@
 
     let scrollRafId = null;
     window.addEventListener('scroll', () => {
+        if (activeFootnoteBtn) closeFootnotePopover(false);
         if (scrollRafId) return;
         scrollRafId = requestAnimationFrame(() => {
             scrollRafId = null;

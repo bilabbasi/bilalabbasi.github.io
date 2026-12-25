@@ -18,6 +18,8 @@ assert.match(engineJs, /<button type="button" class="scroll-indicator/, 'Recipe 
 assert.doesNotMatch(engineJs, /indShort\.classList\.add\(['"]active['"]\)|indLong\.classList\.add\(['"]active['"]\)/, 'Cover mode triggers must remain neutral rather than persisting an active highlight');
 assert.match(engineJs, /id="recipe-mode-caption"/, 'Cover mode indicators must include hover caption slot');
 assert.match(engineJs, /<button type="button" class="recipe-section-toggle" aria-expanded="true">/, 'Collapsible recipe headings must use semantic <button> with aria-expanded');
+assert.match(engineJs, /<button type="button" class="ingredient-footnote-ref"/, 'Ingredient footnote superscripts must be semantic <button> triggers');
+assert.match(engineJs, /footnotePopover\.id = "footnote-popover"/, 'Recipe engine must mount the interactive footnote popover card');
 assert.doesNotMatch(engineJs, /updateRecipeNavbarState/, 'Scroll handler must not rebuild recipe navbar on scroll');
 
 const configJs = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');

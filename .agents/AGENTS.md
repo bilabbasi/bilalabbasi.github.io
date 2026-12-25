@@ -131,7 +131,8 @@ Register each recipe in `KITCHEN_CONFIG.recipes` using its folder `url`:
 * Mobile-specific changes must leave desktop layout, typography, interactions, and aesthetics 100% unchanged—and vice versa.
 * Encapsulate every mobile override strictly inside `@media` blocks (e.g. `@media (max-width: 900px)`, `@media (max-width: 768px)`) and verify both viewports to confirm zero unintended bleed.
 
-### F. Git & Safety Guidelines
+### F. Git, PR & Safety Guidelines
 * Always inspect `git status` and `git diff` before committing.
 * Do not stage or commit changes unless explicitly requested by the user.
 * Avoid committing sensitive files (`.env`, credentials, SSH keys).
+* **PR Examples Mandate**: For any PR that changes the developer or content-authoring workflow (e.g. recipe schema updates, new fields like `note`, validators, scaffolders, or CLI tools), always include concrete usage/code examples alongside the documented changes in the PR description.

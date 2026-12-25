@@ -230,6 +230,13 @@
     opacity: 0.52;
 }
 
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+    #ingredients-list-container .menu-item:not(.is-checked):not(:has(.ingredient-footnote-ref:hover)):hover .recipe-description {
+        color: var(--text-muted);
+        opacity: 0.62;
+    }
+}
+
 .ingredient-qalam-strike {
     display: block;
     position: absolute;
@@ -524,6 +531,10 @@
         font-size: 0.96rem;
         line-height: 1.8;
         color: var(--text-body);
+    }
+
+    #ingredients-list-container .menu-item:active .recipe-description {
+        opacity: 0.65;
     }
 
     .step-card {
