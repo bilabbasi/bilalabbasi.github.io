@@ -18,6 +18,8 @@ assert.match(engineJs, /<button type="button" class="scroll-indicator/, 'Recipe 
 assert.doesNotMatch(engineJs, /indShort\.classList\.add\(['"]active['"]\)|indLong\.classList\.add\(['"]active['"]\)/, 'Cover mode triggers must remain neutral rather than persisting an active highlight');
 assert.match(engineJs, /id="recipe-mode-caption"/, 'Cover mode indicators must include hover caption slot');
 assert.match(engineJs, /<button type="button" class="recipe-section-toggle" aria-expanded="true">/, 'Collapsible recipe headings must use semantic <button> with aria-expanded');
+assert.match(engineJs, /<button type="button" class="ingredient-footnote-ref"/, 'Ingredient footnote superscripts must be semantic <button> triggers');
+assert.match(engineJs, /footnotePopover\.id = "footnote-popover"/, 'Recipe engine must mount the interactive footnote popover card');
 assert.doesNotMatch(engineJs, /updateRecipeNavbarState/, 'Scroll handler must not rebuild recipe navbar on scroll');
 
 const configJs = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf8');
@@ -130,5 +132,174 @@ const heroStageHtml = Floating.renderFloatingStageHtml(completeCollected, { isSt
 assert.ok(!heroStageHtml.includes('floating-stage-hint'), 'Hero floating stage should not render the removed Urdu hint line');
 assert.ok(heroStageHtml.includes('floating-text-en') && heroStageHtml.includes('floating-text-ur'), 'Floating stage items should render stacked EN/UR bilingual spans');
 assert.doesNotMatch(floatingJs, /if\s*\(\s*anyMoving\s*\|\|\s*pointerX\s*!==\s*null\s*\)/, 'Floating stage lens must stop its rAF loop once springs settle');
+
+// 6. Verify strict structured ingredients schema, note footnotes, and steps <= ingredients budget across all recipes
+const { loadCatalog, loadYamlParser, loadRecipeFile, validateRecipe } = require(path.join(recipesDir, 'validate.js'));
+const catalog = loadCatalog();
+const jsyaml = loadYamlParser();
+
+let validatedRecipeCount = 0;
+for (const entry of fs.readdirSync(recipesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'css' || entry.name === 'js') continue;
+    const recipeJsPath = path.join(recipesDir, entry.name, 'recipe.js');
+    if (!fs.existsSync(recipeJsPath)) continue;
+
+    const rel = path.relative(rootDir, recipeJsPath);
+    const parsed = loadRecipeFile(recipeJsPath, jsyaml);
+    const errs = validateRecipe(parsed, catalog, rel);
+    assert.deepStrictEqual(errs, [], `Recipe validation failed for ${rel}:\n  - ${errs.join('\n  - ')}`);
+    validatedRecipeCount++;
+}
+assert.ok(validatedRecipeCount >= 5, `Expected at least 5 validated recipes, found ${validatedRecipeCount}`);
+
+// Also validate YAML templates under kitchen/ingredients/
+for (const tplName of ['recipe_template.yaml', 'test_recipe.yaml']) {
+    const tplPath = path.join(rootDir, 'kitchen', 'ingredients', tplName);
+    if (!fs.existsSync(tplPath)) continue;
+    const parsed = loadRecipeFile(tplPath, jsyaml);
+    const errs = validateRecipe(parsed, catalog, tplName);
+    assert.deepStrictEqual(errs, [], `Template validation failed for ${tplName}:\n  - ${errs.join('\n  - ')}`);
+}
+
+// 7. Unit tests for validateRecipe edge cases
+assert.ok(
+    validateRecipe({
+        ingredients: [{ section: 'Main', items: ['1 cup Toor Daal'] }],
+        steps: []
+    }, catalog, 'string-item').length > 0,
+    'Plain string ingredient must be rejected'
+);
+
+assert.ok(
+    validateRecipe({
+        ingredients: [{ section: 'Main', items: [{ name: 'onion', form: 'whole', amount: 1, unit: 'medium', unknownField: true }] }],
+        steps: []
+    }, catalog, 'unknown-field').length > 0,
+    'Unknown ingredient field must be rejected'
+);
+
+assert.deepStrictEqual(
+    validateRecipe({
+        ingredients: [{
+            section: 'Aromatics',
+            items: [
+                { name: 'garlic', form: 'diced', amount: 4, unit: 'cloves' },
+                { name: 'garlic', form: 'sliced', amount: 2, unit: 'cloves' }
+            ]
+        }],
+        steps: [
+            { section: 'Temper', ingredients: [{ name: 'garlic', form: 'diced', amount: 4, unit: 'cloves' }] },
+            { section: 'Finish', ingredients: [{ name: 'garlic', form: 'sliced', amount: 2, unit: 'cloves' }] }
+        ]
+    }, catalog, 'separate-forms'),
+    [],
+    'Separate entries per preparation form must pass'
+);
+
+const formMismatchErrors = validateRecipe({
+    ingredients: [{ section: 'Aromatics', items: [{ name: 'garlic', form: 'whole', amount: 6, unit: 'cloves' }] }],
+    steps: [
+        { section: 'Temper', ingredients: [{ name: 'garlic', form: 'diced', amount: 4, unit: 'cloves' }] },
+        { section: 'Finish', ingredients: [{ name: 'garlic', form: 'sliced', amount: 2, unit: 'cloves' }] }
+    ]
+}, catalog, 'form-mismatch');
+assert.strictEqual(formMismatchErrors.length, 2, 'Mismatched forms in steps must each report an error');
+assert.ok(
+    formMismatchErrors[0].includes('"garlic" (form: diced)') &&
+    formMismatchErrors[0].includes('"Temper": 4 cloves') &&
+    formMismatchErrors[0].includes('"Aromatics": 6 cloves (whole)'),
+    `Form mismatch error must name exact ingredient, form, step usage, and declared ingredients; got: ${formMismatchErrors[0]}`
+);
+
+const overBudgetErrors = validateRecipe({
+    ingredients: [{ section: 'Main', items: [{ name: 'onion', form: 'diced', amount: 1, unit: 'medium' }] }],
+    steps: [
+        { section: 'S1', ingredients: [{ name: 'onion', form: 'diced', amount: 0.5, unit: 'medium' }] },
+        { section: 'S2', ingredients: [{ name: 'onion', form: 'diced', amount: 0.75, unit: 'medium' }] }
+    ]
+}, catalog, 'over-budget');
+assert.ok(
+    overBudgetErrors.some(e =>
+        e.includes('"onion" (form: diced)') &&
+        e.includes('"S1": 0.5 medium') &&
+        e.includes('"S2": 0.75 medium') &&
+        e.includes('"Main": 1 medium') &&
+        e.includes('exceeding')
+    ),
+    `Over-budget error must name exact ingredient, form, step breakdown, and declared total; got: ${overBudgetErrors[0]}`
+);
+
+assert.deepStrictEqual(
+    validateRecipe({
+        ingredients: [{ section: 'Main', items: [{ name: 'garlic', form: 'paste', amount: 1, unit: 'tbsp' }] }],
+        steps: [
+            { section: 'S1', ingredients: [{ name: 'garlic', form: 'paste', amount: 1.5, unit: 'tsp' }] },
+            { section: 'S2', ingredients: [{ name: 'garlic', form: 'paste', amount: 1.5, unit: 'tsp' }] }
+        ]
+    }, catalog, 'volume-conversion'),
+    [],
+    'Volume conversion (1.5 tsp + 1.5 tsp <= 1 tbsp) must pass'
+);
+
+assert.ok(
+    validateRecipe({
+        ingredients: [{ section: 'Main', items: [{ name: 'garlic', form: 'paste', amount: 1, unit: 'tbsp' }] }],
+        steps: [
+            { section: 'S1', ingredients: [{ name: 'garlic', form: 'paste', amount: 4, unit: 'tsp' }] }
+        ]
+    }, catalog, 'volume-over-budget').some(e => e.includes('exceeding')),
+    'Volume over budget (4 tsp > 1 tbsp) must fail'
+);
+
+const undeclaredErrors = validateRecipe({
+    ingredients: [{ section: 'Main', items: [{ name: 'onion', form: 'whole', amount: 1, unit: 'medium' }] }],
+    steps: [
+        { section: 'S1', ingredients: [{ name: 'garlic', form: 'paste', amount: 1, unit: 'tsp' }] }
+    ]
+}, catalog, 'undeclared-step-ingredient');
+assert.ok(
+    undeclaredErrors.some(e => e.includes('"garlic" (form: paste)') && e.includes('"S1": 1 tsp') && e.includes('not listed')),
+    `Undeclared ingredient error must name exact ingredient, form, and step; got: ${undeclaredErrors[0]}`
+);
+
+assert.ok(
+    validateRecipe({
+        ingredients: [{ section: 'Main', items: [{ name: 'green_chilli', form: 'whole', amount: 5 }] }],
+        steps: [
+            { section: 'S1', ingredients: [{ name: 'green_chilli', form: 'whole', amount: '5-6' }] }
+        ]
+    }, catalog, 'range-over-budget').some(e => e.includes('exceeding')),
+    'Step range upper bound (6) exceeding ingredients amount (5) must fail'
+);
+
+// 8. Verify formatIngredientItem formatting & verbatim note extraction
+const engineCtx = {
+    window: { addEventListener: () => {} },
+    document: { addEventListener: () => {}, documentElement: { dataset: {} } }
+};
+vm.createContext(engineCtx);
+vm.runInContext(catalogJs + '\n' + engineJs, engineCtx);
+const { formatIngredientItem } = engineCtx.window.RecipeEngineFormatters;
+
+assert.deepStrictEqual(
+    { ...formatIngredientItem({ name: 'toor_daal', form: 'dry', amount: '1/2', unit: 'cup' }) },
+    { text: '1/2 cup Toor Daal (تور دال)', note: '' }
+);
+assert.deepStrictEqual(
+    { ...formatIngredientItem({ name: 'garlic', form: 'paste', amount: 2, unit: 'tsp', note: 'or 4-6 cloves, minced' }) },
+    { text: '2 tsp Garlic paste (لہسن)', note: 'or 4-6 cloves, minced' }
+);
+assert.deepStrictEqual(
+    { ...formatIngredientItem({ name: 'onion', form: 'sliced', amount: '1/2', unit: 'medium', note: 'thinly sliced' }) },
+    { text: '1/2 medium Yellow Onion, sliced (پیاز)', note: 'thinly sliced' }
+);
+assert.deepStrictEqual(
+    { ...formatIngredientItem({ name: 'salt', form: 'powder', amount: 'to taste' }) },
+    { text: 'Salt, to taste (نمک)', note: '' }
+);
+assert.deepStrictEqual(
+    { ...formatIngredientItem({ name: 'ground_beef', form: 'ground', amount: 500, unit: 'g' }) },
+    { text: '500g Ground Beef (گائے کا قیمہ)', note: '' }
+);
 
 console.log('PASS: test_recipes.js passed all checks.');

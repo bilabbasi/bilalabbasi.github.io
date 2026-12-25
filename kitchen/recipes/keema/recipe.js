@@ -7,28 +7,79 @@ image: "../../../assets/kitchen_sketch.png"
 ingredients:
   - section: "Keema Base (قیمہ)"
     items:
-      - "500g Ground Beef (گائے کا قیمہ)"
-      - "1 cup Frozen Peas (مٹر)"
-      - "1 medium Onion, diced (پیاز)"
-      - "1 medium Tomato, diced (ٹماٹر)"
-      - "1 cup Water (پانی)"
+      - name: ground_beef
+        form: ground
+        amount: 500
+        unit: g
+      - name: peas
+        form: frozen
+        amount: 1
+        unit: cup
+      - name: onion
+        form: diced
+        amount: 1
+        unit: medium
+      - name: tomato
+        form: diced
+        amount: 1
+        unit: medium
+      - name: water
+        form: liquid
+        amount: 1
+        unit: cup
 
   - section: "Spices & Aromatics (مصالحہ جات)"
     items:
-      - "1/4 cup Neutral Oil, vegetable preferred (تیل)"
-      - "1 tbsp Garlic Paste (لہسن کا پیسٹ)"
-      - "2 tsp Ginger Paste (ادرک کا پیسٹ)"
-      - "1 tbsp Coriander Powder / Dhaniya (دھنیا پاؤڈر)"
-      - "1 tsp Turmeric / Haldi (ہلدی)"
-      - "2 tsp Cumin Seeds / Zeera (سفید زیرہ)"
-      - "2 tsp Salt or to taste (نمک)"
-      - "2 tsp Black Pepper Powder (کالی مرچ)"
-      - "2 tsp Kashmiri Chili Powder (کشمیری لال مرچ)"
-      - "3-4 Indian Green Chilies, sliced lengthwise (ہری مرچیں)"
+      - name: vegetable_oil
+        form: liquid
+        amount: "1/4"
+        unit: cup
+        note: "Neutral oil, vegetable preferred"
+      - name: garlic
+        form: paste
+        amount: 1
+        unit: tbsp
+      - name: ginger
+        form: paste
+        amount: 2
+        unit: tsp
+      - name: coriander_powder
+        form: powder
+        amount: 1
+        unit: tbsp
+      - name: turmeric
+        form: powder
+        amount: 1
+        unit: tsp
+      - name: cumin_seeds
+        form: whole
+        amount: 2
+        unit: tsp
+      - name: salt
+        form: powder
+        amount: 2
+        unit: tsp
+        note: "Or to taste"
+      - name: black_pepper
+        form: powder
+        amount: 2
+        unit: tsp
+      - name: kashmiri_chili
+        form: powder
+        amount: 2
+        unit: tsp
+      - name: green_chilli
+        form: sliced
+        amount: "3-4"
+        note: "Indian green chillies, sliced lengthwise"
 
   - section: "Garnish (گارنش)"
     items:
-      - "Handful of fresh Coriander, chopped (ہرا دھنیا)"
+      - name: cilantro
+        form: chopped
+        amount: 1
+        unit: handful
+        note: "Fresh coriander, chopped"
 
 steps:
   - section: "Initial Simmer"

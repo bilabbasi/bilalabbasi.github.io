@@ -7,15 +7,53 @@ image: "assets/kitchen_sketch.png"
 ingredients:
   - section: "Main Base (بنیاد)"
     items:
-      - "2 medium Potatoes, diced (آلو)"
-      - "2 medium Tomatoes, chopped (ٹماٹر)"
-      - "2 tsp Green Chilli Paste, split (ہری مرچ)"
+      - name: potato
+        form: diced
+        amount: 2
+        unit: medium
+      - name: tomato
+        form: chopped
+        amount: 2
+        unit: medium
+      - name: green_chilli
+        form: paste
+        amount: 2
+        unit: tsp
+        note: "Split across steps (1.5 tsp simmer, 0.5 tsp finish)"
   - section: "Aromatics & Tarka (مصالحہ اور تڑکا)"
     items:
-      - "1 medium Yellow Onion, split: 1/2 sliced, 1/2 diced (پیاز)"
-      - "2 tsp Garlic Paste + 6 Garlic cloves (4 diced, 2 sliced) (لہسن)"
-      - "1 tsp Ginger Paste + 1 piece Ginger, diced (ادرک)"
-      - "3 Green Chillies, sliced, split across steps (ہری مرچ)"
+      - name: onion
+        form: sliced
+        amount: "1/2"
+        unit: medium
+      - name: onion
+        form: diced
+        amount: "1/2"
+        unit: medium
+      - name: garlic
+        form: paste
+        amount: 2
+        unit: tsp
+      - name: garlic
+        form: diced
+        amount: 4
+        unit: cloves
+      - name: garlic
+        form: sliced
+        amount: 2
+        unit: cloves
+      - name: ginger
+        form: paste
+        amount: 1
+        unit: tsp
+      - name: ginger
+        form: diced
+        amount: 1
+        unit: piece
+      - name: green_chilli
+        form: sliced
+        amount: 3
+        note: "Split across steps (2 in base, 1 to finish)"
 
 steps:
   - section: "Simmer Potatoes & Masala"

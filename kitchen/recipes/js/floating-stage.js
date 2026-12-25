@@ -324,7 +324,7 @@
     }
 
     function formatFloatingItemLabel(item) {
-        const implicitForms = new Set(["whole", "dry", "liquid", "powder", "melted", "granulated"]);
+        const implicitForms = new Set(["whole", "dry", "liquid", "powder", "melted", "granulated", "plain", "ground"]);
         if (item.kind === "tool" || !item.form || implicitForms.has(item.form)) {
             return item.en;
         }

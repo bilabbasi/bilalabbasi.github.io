@@ -118,6 +118,13 @@
     opacity: 0.52;
 }
 
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+    .ingredients-centered-list .menu-item:not(.is-checked):not(:has(.ingredient-footnote-ref:hover)):hover .recipe-description {
+        color: var(--text-muted);
+        opacity: 0.62;
+    }
+}
+
 .ingredients-centered-list .recipe-section-title {
     margin-top: 0;
     margin-bottom: 12px;
@@ -140,6 +147,14 @@
     max-height: none !important;
     opacity: 1 !important;
     overflow: visible !important;
+}
+
+.ingredients-centered-list .recipe-footnotes {
+    flex: 1 0 100%;
+    max-width: 680px;
+    width: 100%;
+    margin: 8px auto 0;
+    text-align: left;
 }
 
 /* -------------------------------------------------------------------------
@@ -527,6 +542,26 @@
 
     .ingredients-centered-list .menu-item {
         padding: 6px 4px;
+    }
+
+    .ingredients-centered-list .menu-item:active .recipe-description {
+        opacity: 0.65;
+    }
+
+    .ingredients-centered-list .mobile-ingredient-hint {
+        width: 100%;
+        text-align: center;
+        margin: -18px 0 -24px 0;
+    }
+
+    .ingredients-centered-list .mobile-ingredient-hint.is-dismissed {
+        margin: 0;
+    }
+
+    .ingredients-centered-list .recipe-footnotes {
+        max-width: 340px;
+        margin-top: -24px;
+        padding-bottom: 24px;
     }
 
     .visual-sticky-column {

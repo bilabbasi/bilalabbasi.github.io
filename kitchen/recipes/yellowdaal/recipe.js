@@ -7,33 +7,103 @@ image: "../../../assets/kitchen_sketch.png"
 ingredients:
   - section: "Daal (دال)"
     items:
-      - "1/2 cup Toor Daal (تور دال)"
-      - "1 tbsp Chana Daal (چنا دال)"
-      - "1/2 medium Yellow Onion, thinly sliced (پیاز)"
-      - "1/2 medium Tomato, chopped (ٹماٹر)"
-      - "2 tsp Garlic Paste or 4-6 cloves, minced (لہسن کا پیسٹ)"
-      - "2 tsp Ginger Paste or 2-3cm piece, minced (ادرک کا پیسٹ)"
-      - "1/2 tsp Turmeric / Haldi (ہلدی)"
-      - "1.5 tsp Coriander Powder / Dhaniya Powder (دھنیا پاؤڈر)"
-      - "5-6 Indian Green Chillies, whole or sliced (ہری مرچیں)"
-      - "4 tsp Olive Oil (زیتون کا تیل)"
-      - "1.5 cups Water (پانی)"
-      - "Salt to taste (نمک)"
+      - name: toor_daal
+        form: dry
+        amount: "1/2"
+        unit: cup
+      - name: chana_daal
+        form: dry
+        amount: 1
+        unit: tbsp
+      - name: onion
+        form: sliced
+        amount: "1/2"
+        unit: medium
+        note: "Yellow onion, thinly sliced"
+      - name: tomato
+        form: chopped
+        amount: "1/2"
+        unit: medium
+      - name: garlic
+        form: paste
+        amount: 2
+        unit: tsp
+        note: "Garlic paste or 4-6 cloves, minced"
+      - name: ginger
+        form: paste
+        amount: 2
+        unit: tsp
+        note: "Ginger paste or 2-3cm piece, minced"
+      - name: turmeric
+        form: powder
+        amount: "1/2"
+        unit: tsp
+      - name: coriander_powder
+        form: powder
+        amount: 1.5
+        unit: tsp
+      - name: green_chilli
+        form: whole
+        amount: "5-6"
+        note: "Indian green chillies, whole or sliced"
+      - name: olive_oil
+        form: liquid
+        amount: 4
+        unit: tsp
+      - name: water
+        form: liquid
+        amount: 1.5
+        unit: cups
+      - name: salt
+        form: powder
+        amount: to taste
   - section: "Tarka (تڑکا)"
     items:
-      - "3 tbsp Ghee (گھی)"
-      - "2 tbsp Cumin Seeds (زیرہ)"
-      - "1/4 medium Yellow Onion, chopped (پیاز)"
-      - "5 Garlic cloves, minced (لہسن)"
+      - name: ghee
+        form: melted
+        amount: 3
+        unit: tbsp
+      - name: cumin_seeds
+        form: whole
+        amount: 2
+        unit: tbsp
+      - name: onion
+        form: chopped
+        amount: "1/4"
+        unit: medium
+      - name: garlic
+        form: minced
+        amount: 5
+        unit: cloves
   - section: "Kachumbar - Optional (کچومبر)"
     items:
-      - "1/4 medium Yellow Onion, chopped (پیاز)"
-      - "1 tsp Vinegar (سرکہ)"
-      - "1 Green Chilli, sliced (ہری مرچ)"
-      - "Pinch of Sugar (چینی)"
-      - "Pinch of Kashmiri Chili Powder (کشمیری لال مرچ)"
-      - "Salt to taste (نمک)"
-      - "Juice from half a lemon / ~1 tbsp (لیموں کا رس)"
+      - name: onion
+        form: chopped
+        amount: "1/4"
+        unit: medium
+      - name: vinegar
+        form: liquid
+        amount: 1
+        unit: tsp
+      - name: green_chilli
+        form: sliced
+        amount: 1
+      - name: sugar
+        form: granulated
+        amount: 1
+        unit: pinch
+      - name: kashmiri_chili
+        form: powder
+        amount: 1
+        unit: pinch
+      - name: salt
+        form: powder
+        amount: to taste
+      - name: lemon_juice
+        form: liquid
+        amount: 1
+        unit: tbsp
+        note: "Juice from half a lemon (~1 tbsp)"
 
 steps:
   - section: "Pressure Cooker Method"
