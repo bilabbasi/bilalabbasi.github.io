@@ -283,19 +283,24 @@ const KITCHEN_CONFIG = {
     },
 
     // -------------------------------------------------------------------------
-    // Layered Watercolor Stack Choreography (kitchen/layer-stack.js)
+    // Layered Watercolor Stack Physics (kitchen/layer-stack.js + Matter.js)
     // -------------------------------------------------------------------------
-    // Shared defaults for sequential bottom-up ingredient-into-vessel unfurl
-    // animations on /kitchen/ and any opt-in recipe page using KitchenLayerStack.
+    // Newtonian rigid-body upward launch & ceiling-bounce choreography shared
+    // by /kitchen/ and any opt-in recipe page using KitchenLayerStack.
     layerStack: {
         enabled: true,             // Master switch (false = static resting diagram)
         oncePerSession: true,      // Play once per session per route; settled on SPA tab returns
-        directDelayMs: 180,        // Beat before unfurling on direct page load
+        directDelayMs: 180,        // Beat before launch on direct page load
         afterPortalDelayMs: 160,   // Settling beat AFTER gateway portal transition finishes
-        staggerMs: 115,            // Stagger between each layer rising out of the vessel
-        durationMs: 620,           // Rise & settle duration per layer
-        labelDelayMs: 120,         // Delay before hairline leader & bilingual label draw in
-        clickToggle: true          // Easter egg: click/tap the anchor vessel to tuck/expand layers
+        staggerMs: 120,            // Stagger between each layer launching out of the vessel
+        riseDurationMs: 280,       // Calibrated launch time from vessel to first ceiling impact
+        settleDurationMs: 920,     // Total physics window per layer (rise + multi-bounce settle)
+        bouncePx: 22,              // Base first ceiling rebound drop in px (0 = no bounce, 22 = crisp, 34 = bouncier)
+        bounceTiltDeg: 3.4,        // Base rotational rock on ceiling impact in deg (0 = flat)
+        bounceVariance: 0.22,      // +/- fraction randomized per layer/toss on bounce height
+        tiltVariance: 0.30,        // +/- fraction randomized per layer/toss on impact tilt
+        hoverNudge: true,          // Subtle lift & tilt when hovering resting ingredients
+        clickToggle: true          // Easter egg: click/tap the anchor vessel to drop/launch layers
     },
 
     // -------------------------------------------------------------------------

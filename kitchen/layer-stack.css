@@ -1,15 +1,14 @@
 /* =========================================================================
    REUSABLE LAYERED STACK DIAGRAM STYLESHEET (kitchen/layer-stack.css)
    =========================================================================
-   Self-contained styles and GPU-composited unfurl choreography for vertical
+   Self-contained layout and physics-driven reveal styles for vertical
    ingredient-into-vessel watercolor diagrams. Shared by /kitchen/ and
    opt-in for any recipe page without requiring kitchen/kitchen.css.
 
-   Usage:
-     1. Link in <head> in parallel with index.css (add data-animate-on-load on
-        pages that should arm the zero-FOUC pre-paint state via js/theme.js).
-     2. Load kitchen/layer-stack.js and call KitchenLayerStack.init(el) or
-        KitchenLayerStack.render(container, spec).
+   Rigid-body launch, ceiling-collision multi-bounce, rotational inertia,
+   and gravity drop are driven at 120Hz by kitchen/layer-stack.js (Matter.js
+   with pure Newtonian fallback). CSS owns layout, resting/tucked states,
+   impact-triggered label reveals, hover nudges, and reduced-motion.
    ========================================================================= */
 
 .layer-stack {
@@ -18,18 +17,19 @@
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    max-width: 580px;
+    max-width: 470px;
     height: min(630px, calc(100vh - 235px));
     max-height: calc(100vh - 235px);
     margin: 0 auto;
     padding: 0;
+    box-sizing: border-box;
 }
 
 .layer-stack-tier {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) clamp(26px, 3.6vw, 48px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.05fr) clamp(24px, 2.8vw, 38px) minmax(0, 1fr);
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     min-height: 0;
     width: 100%;
     position: relative;
@@ -75,14 +75,16 @@
     height: 1px;
     background-color: #d1d5db;
     transform-origin: left center;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, background-color 220ms ease;
 }
 
 .layer-stack-label {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
     white-space: nowrap;
     min-width: 0;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1) 45ms, opacity 240ms ease 45ms;
 }
 
 .layer-stack-en {
@@ -90,6 +92,7 @@
     font-style: normal;
     font-size: clamp(0.9rem, 1.05vw, 1.02rem);
     font-weight: 400;
+    line-height: 1;
     text-transform: lowercase;
     color: var(--text-body);
     letter-spacing: 0;
@@ -98,6 +101,7 @@
 .layer-stack-sep {
     font-family: var(--font-sans);
     font-size: 0.9rem;
+    line-height: 1;
     color: var(--text-muted);
     opacity: 0.55;
 }
@@ -106,69 +110,50 @@
     font-family: var(--font-urdu);
     font-size: clamp(0.95rem, 1.35vw, 1.25rem);
     font-weight: 400;
-    line-height: 1.75;
+    line-height: 1.55;
+    padding: 0.12em 0;
+    transform: translateY(-0.1em);
     color: var(--color-urdu, #35592e);
 }
 
 /* -------------------------------------------------------------------------
-   Sequential bloom-out-of-vessel animation & click-to-tuck easter egg
+   Pre-paint / tucked states & impact-triggered hairline/label reveal
    ------------------------------------------------------------------------- */
 
-html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art,
+html.layer-stack-pending .layer-stack:not(.is-expanded):not(.is-simulating) .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art,
 .layer-stack.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art {
-    transform: translate3d(0, var(--stack-origin-y, 120px), 0) scale(0.54);
     opacity: 0;
     pointer-events: none;
 }
 
-html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-leader,
-.layer-stack.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-leader {
+/* Hide leaders & labels until each tier's rigid body strikes its ceiling (.is-revealed) */
+html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.layer-stack-tier--anchor):not(.is-revealed) .layer-stack-leader,
+.layer-stack.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-leader,
+.layer-stack.is-simulating .layer-stack-tier:not(.layer-stack-tier--anchor):not(.is-revealed) .layer-stack-leader {
     transform: scaleX(0);
     opacity: 0;
 }
 
-html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-label,
-.layer-stack.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-label {
+html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.layer-stack-tier--anchor):not(.is-revealed) .layer-stack-label,
+.layer-stack.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-label,
+.layer-stack.is-simulating .layer-stack-tier:not(.layer-stack-tier--anchor):not(.is-revealed) .layer-stack-label {
     transform: translate3d(-8px, 0, 0);
     opacity: 0;
 }
 
-/* Active GPU transitions (armed only after JS measures exact anchor offsets) */
-.layer-stack.is-animated .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art {
-    transition:
-        transform var(--stack-dur, 620ms) cubic-bezier(0.22, 1, 0.36, 1) var(--tier-delay, 0ms),
-        opacity calc(var(--stack-dur, 620ms) * 0.58) cubic-bezier(0.22, 1, 0.36, 1) var(--tier-delay, 0ms);
-}
+/* Subtle hover nudge on resting ingredients (desktop pointer devices) */
+@media (hover: hover) and (pointer: fine) {
+    .layer-stack.has-hover-nudge.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art {
+        transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
-.layer-stack.is-animated .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-leader {
-    transition:
-        transform 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--leader-delay, 120ms),
-        opacity 240ms ease var(--leader-delay, 120ms);
-}
+    .layer-stack.has-hover-nudge.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor):hover .layer-stack-art {
+        transform: translate3d(0, -4px, 0) scale(1.04) rotate(var(--tier-hover-rot, 1.8deg));
+    }
 
-.layer-stack.is-animated .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-label {
-    transition:
-        transform 340ms cubic-bezier(0.22, 1, 0.36, 1) var(--label-delay, 180ms),
-        opacity 280ms ease var(--label-delay, 180ms);
-}
-
-/* Snappier top-down tuck when collapsing back into the anchor vessel */
-.layer-stack.is-animated.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art {
-    transition:
-        transform 440ms cubic-bezier(0.4, 0, 0.2, 1) var(--collapse-delay, 0ms),
-        opacity 280ms ease calc(var(--collapse-delay, 0ms) + 80ms);
-}
-
-.layer-stack.is-animated.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-leader {
-    transition:
-        transform 220ms cubic-bezier(0.4, 0, 0.2, 1) var(--collapse-label-delay, 0ms),
-        opacity 180ms ease var(--collapse-label-delay, 0ms);
-}
-
-.layer-stack.is-animated.is-collapsed .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-label {
-    transition:
-        transform 200ms ease var(--collapse-label-delay, 0ms),
-        opacity 160ms ease var(--collapse-label-delay, 0ms);
+    .layer-stack.has-hover-nudge.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor):hover .layer-stack-leader {
+        background-color: var(--color-accent, #35592e);
+    }
 }
 
 /* Subtle interactive easter-egg affordance on the anchor vessel */
@@ -179,12 +164,15 @@ html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.l
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.layer-stack.is-interactive .layer-stack-tier--anchor .layer-stack-art:hover {
+.layer-stack.is-interactive.is-simulating .layer-stack-tier--anchor .layer-stack-art {
+    transition: none;
+}
+
+.layer-stack.is-interactive:not(.is-simulating) .layer-stack-tier--anchor .layer-stack-art:hover {
     transform: scale(1.025);
 }
 
-.layer-stack.is-interactive .layer-stack-tier--anchor .layer-stack-art:active,
-.layer-stack.is-interactive .layer-stack-tier--anchor .layer-stack-art.is-settling {
+.layer-stack.is-interactive:not(.is-simulating) .layer-stack-tier--anchor .layer-stack-art:active {
     transform: scale(0.98);
 }
 
@@ -202,14 +190,14 @@ html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.l
         height: 100%;
         max-height: 100%;
         width: 100%;
-        max-width: 340px;
+        max-width: 320px;
         gap: 2px;
         padding: 4px 0;
     }
 
     .hero-section .layer-stack-tier {
-        grid-template-columns: minmax(0, 1.15fr) 22px minmax(0, 1fr);
-        gap: 8px;
+        grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+        gap: 7px;
     }
 
     .hero-section .layer-stack-label {
