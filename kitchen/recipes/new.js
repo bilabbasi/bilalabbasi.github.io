@@ -46,10 +46,10 @@ if (fs.existsSync(targetDir) && !force) {
     process.exit(1);
 }
 
-function readYamlScalar(yamlText, key) {
-    const match = yamlText.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
-    if (!match) return '';
-    return match[1].trim().replace(/^["']|["']$/g, '');
+function escapeYamlQuoted(str) {
+    return String(str == null ? '' : str)
+        .replace(/\\/g, '\\\\')
+        .replace(/"/g, '\\"');
 }
 
 function escapeHtmlAttr(str) {
@@ -74,7 +74,7 @@ let categoryUrdu = 'سبزی';
 let recipeJsContent = '';
 const imagesToCopy = [];
 
-function processYamlImages(yamlText) {
+function processYamlImages(yamlText, yamlDir) {
     const usedNames = new Map();
     const lines = yamlText.split(/\r?\n/);
 
@@ -92,20 +92,27 @@ function processYamlImages(yamlText) {
         }
 
         const imgPath = rawVal.replace(/^["']|["']$/g, '').trim();
-        if (!imgPath) return line;
+        if (!imgPath || /^(https?:|data:)/.test(imgPath)) return line;
 
+        // Pass through shared repo-relative assets (e.g. "../../../assets/kitchen_sketch.png") if they resolve from targetDir
         if (!path.isAbsolute(imgPath)) {
-            console.error(`Error: image path "${imgPath}" must be an absolute path.`);
-            process.exit(1);
+            const fromTarget = path.resolve(targetDir, imgPath);
+            if (fs.existsSync(fromTarget)) {
+                return line;
+            }
         }
-        if (!fs.existsSync(imgPath)) {
-            console.error(`Error: image file not found: ${imgPath}`);
+
+        const resolvedSrc = path.isAbsolute(imgPath)
+            ? imgPath
+            : path.resolve(yamlDir || process.cwd(), imgPath);
+        if (!fs.existsSync(resolvedSrc)) {
+            console.error(`Error: image file not found: ${imgPath} (resolved: ${resolvedSrc})`);
             process.exit(1);
         }
 
-        let destName = usedNames.get(imgPath);
+        let destName = usedNames.get(resolvedSrc);
         if (!destName) {
-            const base = path.basename(imgPath);
+            const base = path.basename(resolvedSrc);
             destName = base;
             let counter = 2;
             while ([...usedNames.values()].includes(destName)) {
@@ -114,8 +121,8 @@ function processYamlImages(yamlText) {
                 destName = `${stem}_${counter}${ext}`;
                 counter++;
             }
-            usedNames.set(imgPath, destName);
-            imagesToCopy.push({ src: imgPath, destName });
+            usedNames.set(resolvedSrc, destName);
+            imagesToCopy.push({ src: resolvedSrc, destName });
         }
 
         return `${prefix}"assets/${destName}"${comment}`;
@@ -149,11 +156,11 @@ if (secondArg && /\.(ya?ml)$/i.test(secondArg)) {
         }
         process.exit(1);
     }
-    const yamlText = processYamlImages(rawYaml);
-    title = readYamlScalar(yamlText, 'title') || title;
-    description = readYamlScalar(yamlText, 'description') || description;
-    category = readYamlScalar(yamlText, 'category') || category;
-    categoryUrdu = readYamlScalar(yamlText, 'categoryUrdu') || categoryUrdu;
+    const yamlText = processYamlImages(rawYaml, path.dirname(yamlPath));
+    title = (parsedYaml && parsedYaml.title) ? String(parsedYaml.title) : title;
+    description = (parsedYaml && parsedYaml.description) ? String(parsedYaml.description) : description;
+    category = (parsedYaml && parsedYaml.category) ? String(parsedYaml.category) : category;
+    categoryUrdu = (parsedYaml && parsedYaml.categoryUrdu) ? String(parsedYaml.categoryUrdu) : categoryUrdu;
 
     recipeJsContent = `const RECIPE_DATA = \`\n${escapeTemplateLiteral(yamlText)}\n\`;\n`;
 } else {
@@ -161,9 +168,9 @@ if (secondArg && /\.(ya?ml)$/i.test(secondArg)) {
     if (positional[2]) description = positional[2];
 
     recipeJsContent = `const RECIPE_DATA = \`
-title: "${title}"
+title: "${escapeTemplateLiteral(escapeYamlQuoted(title))}"
 subtitle: ""
-description: "${description}"
+description: "${escapeTemplateLiteral(escapeYamlQuoted(description))}"
 image: "../../../assets/kitchen_sketch.png"
 
 ingredients:

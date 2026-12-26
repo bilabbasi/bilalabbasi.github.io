@@ -132,7 +132,7 @@ Register each recipe in `KITCHEN_CONFIG.recipes` using its folder `url`:
 * Encapsulate every mobile override strictly inside `@media` blocks (e.g. `@media (max-width: 900px)`, `@media (max-width: 768px)`) and verify both viewports to confirm zero unintended bleed.
 
 ### F. Kitchen Full Audit Protocol (`kitchen-audit` Skill)
-* Whenever asked to run an audit or full review of The Kitchen (site, recipes, or CLI), follow `.agents/skills/kitchen-audit/SKILL.md`: dispatch **three independent subagents in parallel**—(1) **Code Inspection** (Senior Web Developer), (2) **Visual Inspection** (Senior Graphic Designer inspecting real desktop & mobile screenshots), and (3) **Workflow Inspection** (Senior Home Cook)—consolidate their feedback into an **untracked Markdown report artifact before making any edits** (documenting findings and proposed changes, never committed to git), then implement the agreed changes and verify across all three lenses.
+* Whenever asked to run an audit or full review of The Kitchen (site, recipes, or CLI), follow `.agents/skills/kitchen-audit/SKILL.md`: dispatch **three independent subagents in parallel**—(1) **Code Inspection** (Senior Web Developer), (2) **Visual Inspection** (Senior Graphic Designer inspecting real desktop & mobile screenshots), and (3) **Workflow Inspection** (Senior Home Cook)—consolidate their feedback into an **untracked Markdown report artifact** AND print a clean dated **PDF inside the gitignored `audits/` folder** (e.g. `audits/kitchen_audit_YYYY-MM-DD.pdf`) **before making any edits**, then implement the agreed changes and verify across all three lenses.
 
 ### G. Git, PR & Safety Guidelines
 * Always inspect `git status` and `git diff` before committing.

@@ -10,6 +10,11 @@
     let desktopMarkers = [];
     let mobileMarkers = [];
     let dom = {};
+    let lastClosestIdx = -1;
+    let lastClipH = "";
+    let lastMobileClipW = "";
+    let lastAriaVal = -1;
+    let lastVisible = null;
 
     const INK_BLOT_PATHS = [
         {
@@ -81,6 +86,18 @@
         }
     }
 
+    function prefersReducedMotion() {
+        return typeof window !== "undefined" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    function scrollToSlide(slide, instant = false) {
+        if (!slide) return;
+        const behavior = (instant || prefersReducedMotion()) ? "auto" : "smooth";
+        slide.scrollIntoView({ behavior });
+    }
+
     function setupQalamProgressBar() {
         const container = document.getElementById("qalam-progress-container");
         const markersContainer = document.getElementById("qalam-progress-markers");
@@ -95,6 +112,7 @@
             clipRect: document.getElementById("progress-clip-rect"),
             mobileClip: document.getElementById("mobile-qalam-clip-rect"),
             mobileTrack: document.getElementById("mobile-qalam-progress-track"),
+            mobileLabel: document.getElementById("mobile-qalam-label"),
             mobileSwipeViewport: document.querySelector(".mobile-step-swipe-viewport"),
             hero: document.querySelector(".hero-section")
         };
@@ -103,6 +121,11 @@
         if (mobileMarkersContainer) mobileMarkersContainer.innerHTML = "";
         desktopMarkers = [];
         mobileMarkers = [];
+        lastClosestIdx = -1;
+        lastClipH = "";
+        lastMobileClipW = "";
+        lastAriaVal = -1;
+        lastVisible = null;
 
         progressSlides = [
             document.getElementById("step-page-ingredients"),
@@ -118,44 +141,50 @@
             const title = getSlideTitle(slide, idx);
             const pct = total > 1 ? (idx / (total - 1)) * 100 : 50;
 
-            const marker = document.createElement("div");
+            const marker = document.createElement("button");
+            marker.type = "button";
             marker.className = "qalam-step-marker";
             marker.setAttribute("data-step-index", idx);
             marker.setAttribute("data-title", title);
             marker.setAttribute("title", title);
+            marker.setAttribute("aria-label", `Jump to ${title}`);
             marker.innerHTML = blotMarkup;
             marker.style.top = `${pct}%`;
 
             if (tooltip) {
-                marker.addEventListener("mouseenter", () => {
+                const showTip = () => {
                     tooltip.textContent = title;
                     tooltip.style.top = `${pct}%`;
                     tooltip.classList.add("is-visible");
-                });
-                marker.addEventListener("mouseleave", () => {
+                };
+                const hideTip = () => {
                     tooltip.classList.remove("is-visible");
-                });
+                };
+                marker.addEventListener("mouseenter", showTip);
+                marker.addEventListener("mouseleave", hideTip);
+                marker.addEventListener("focus", showTip);
+                marker.addEventListener("blur", hideTip);
             }
 
             marker.addEventListener("click", (e) => {
                 e.stopPropagation();
-                slide.scrollIntoView({ behavior: "smooth" });
+                scrollToSlide(slide, false);
             });
             markersContainer.appendChild(marker);
             desktopMarkers.push(marker);
 
             if (mobileMarkersContainer) {
-                const mMarker = document.createElement("div");
+                const mMarker = document.createElement("button");
+                mMarker.type = "button";
                 mMarker.className = "mobile-qalam-marker";
                 mMarker.setAttribute("data-step-index", idx);
                 mMarker.setAttribute("data-title", title);
-                mMarker.setAttribute("aria-label", title);
-                mMarker.setAttribute("role", "button");
+                mMarker.setAttribute("aria-label", `Jump to ${title}`);
                 mMarker.innerHTML = blotMarkup;
                 mMarker.style.left = `${pct}%`;
                 mMarker.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    slide.scrollIntoView({ behavior: "smooth" });
+                    scrollToSlide(slide, false);
                 });
                 mobileMarkersContainer.appendChild(mMarker);
                 mobileMarkers.push(mMarker);
@@ -169,26 +198,39 @@
                 const rect = track.getBoundingClientRect();
                 const ratio = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
                 const targetIdx = Math.round(ratio * (progressSlides.length - 1));
-                if (progressSlides[targetIdx]) {
-                    progressSlides[targetIdx].scrollIntoView({ behavior: "smooth" });
-                }
+                scrollToSlide(progressSlides[targetIdx], false);
             });
         }
 
         if (dom.mobileTrack && !dom.mobileTrack.dataset.listenerAdded) {
             dom.mobileTrack.dataset.listenerAdded = "true";
-            const handleScrub = (clientX) => {
+            dom.mobileTrack.setAttribute("tabindex", "0");
+            let lastScrubIdx = -1;
+            const handleScrub = (clientX, isDrag) => {
                 const bRect = dom.mobileTrack.getBoundingClientRect();
                 const clickRatio = Math.max(0, Math.min(1, (clientX - bRect.left) / bRect.width));
                 const targetIdx = Math.round(clickRatio * (progressSlides.length - 1));
-                if (progressSlides[targetIdx]) {
-                    progressSlides[targetIdx].scrollIntoView({ behavior: "smooth" });
-                }
+                if (isDrag && targetIdx === lastScrubIdx) return;
+                lastScrubIdx = targetIdx;
+                scrollToSlide(progressSlides[targetIdx], isDrag);
             };
-            dom.mobileTrack.addEventListener("click", (e) => handleScrub(e.clientX));
+            dom.mobileTrack.addEventListener("click", (e) => handleScrub(e.clientX, false));
+            dom.mobileTrack.addEventListener("touchstart", () => { lastScrubIdx = -1; }, { passive: true });
             dom.mobileTrack.addEventListener("touchmove", (e) => {
-                if (e.touches && e.touches[0]) handleScrub(e.touches[0].clientX);
+                if (e.touches && e.touches[0]) handleScrub(e.touches[0].clientX, true);
             }, { passive: true });
+            dom.mobileTrack.addEventListener("keydown", (e) => {
+                const curIdx = Math.max(0, mobileMarkers.findIndex(m => m.classList.contains("is-active")));
+                let nextIdx = -1;
+                if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = Math.min(progressSlides.length - 1, curIdx + 1);
+                else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = Math.max(0, curIdx - 1);
+                else if (e.key === "Home") nextIdx = 0;
+                else if (e.key === "End") nextIdx = progressSlides.length - 1;
+                if (nextIdx !== -1 && nextIdx !== curIdx) {
+                    e.preventDefault();
+                    scrollToSlide(progressSlides[nextIdx], false);
+                }
+            });
         }
 
         positionQalamProgressBar();
@@ -200,7 +242,10 @@
         if (!stepSection || !container || progressSlides.length === 0) return;
 
         if (stepSection.style.display === "none") {
-            container.classList.remove("is-visible");
+            if (lastVisible !== false) {
+                lastVisible = false;
+                container.classList.remove("is-visible");
+            }
             return;
         }
 
@@ -210,22 +255,28 @@
         const isMobile = window.innerWidth <= 900;
 
         if (!isInView) {
-            container.classList.remove("is-visible");
+            if (lastVisible !== false) {
+                lastVisible = false;
+                container.classList.remove("is-visible");
+            }
             if (mobileSwipeViewport && isMobile && window.RecipeFloatingStage) {
                 window.RecipeFloatingStage.updateMobileSwipeStage(mobileSwipeViewport, window.innerHeight * 0.72, progressSlides);
             }
             return;
         }
 
-        const wasVisible = container.classList.contains("is-visible");
-        container.classList.add("is-visible");
-        if (!wasVisible) {
+        if (lastVisible !== true) {
+            lastVisible = true;
+            container.classList.add("is-visible");
             positionQalamProgressBar();
         }
 
         const total = progressSlides.length;
         if (total <= 1) {
-            if (clipRect) clipRect.setAttribute("height", "240");
+            if (clipRect && lastClipH !== "240") {
+                lastClipH = "240";
+                clipRect.setAttribute("height", "240");
+            }
             return;
         }
 
@@ -254,24 +305,51 @@
             ? Math.max(0, Math.min(1, (targetY - firstCenter) / totalDist))
             : closestIdx / (total - 1);
 
-        if (clipRect) {
-            clipRect.setAttribute("height", Math.max(0, Math.min(240, ratio * 240)).toFixed(1));
+        if (!isMobile && clipRect) {
+            const nextH = Math.max(0, Math.min(240, ratio * 240)).toFixed(1);
+            if (nextH !== lastClipH) {
+                lastClipH = nextH;
+                clipRect.setAttribute("height", nextH);
+            }
         }
 
-        if (mobileClip) {
-            mobileClip.setAttribute("width", Math.max(0, Math.min(250, ratio * 250)).toFixed(1));
+        if (isMobile) {
+            if (mobileClip) {
+                const nextW = Math.max(0, Math.min(250, ratio * 250)).toFixed(1);
+                if (nextW !== lastMobileClipW) {
+                    lastMobileClipW = nextW;
+                    mobileClip.setAttribute("width", nextW);
+                }
+            }
+
+            if (mobileSwipeViewport && window.RecipeFloatingStage) {
+                window.RecipeFloatingStage.updateMobileSwipeStage(mobileSwipeViewport, targetY, progressSlides, slideRects);
+            }
+
+            if (mobileTrack) {
+                const pctVal = Math.round(ratio * 100);
+                if (pctVal !== lastAriaVal) {
+                    lastAriaVal = pctVal;
+                    mobileTrack.setAttribute("aria-valuenow", pctVal);
+                }
+                if (closestIdx !== lastClosestIdx) {
+                    const curTitle = getSlideTitle(progressSlides[closestIdx], closestIdx);
+                    mobileTrack.setAttribute("aria-valuetext", curTitle);
+                    if (dom.mobileLabel) {
+                        const stepTotal = Math.max(1, total - 1);
+                        dom.mobileLabel.textContent = closestIdx === 0
+                            ? "mise en place"
+                            : `${closestIdx}/${stepTotal} · ${curTitle}`;
+                    }
+                }
+            }
         }
 
-        if (mobileSwipeViewport && isMobile && window.RecipeFloatingStage) {
-            window.RecipeFloatingStage.updateMobileSwipeStage(mobileSwipeViewport, targetY, progressSlides, slideRects);
+        if (closestIdx !== lastClosestIdx) {
+            lastClosestIdx = closestIdx;
+            syncMarkerStates(desktopMarkers, closestIdx);
+            if (isMobile) syncMarkerStates(mobileMarkers, closestIdx);
         }
-
-        if (mobileTrack) {
-            mobileTrack.setAttribute("aria-valuenow", Math.round(ratio * 100));
-        }
-
-        syncMarkerStates(desktopMarkers, closestIdx);
-        syncMarkerStates(mobileMarkers, closestIdx);
     }
 
     window.RecipeQalamProgress = {

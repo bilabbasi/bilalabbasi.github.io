@@ -1,7 +1,7 @@
 title: "Test Tarka Aloo"
 subtitle: "ٹیسٹ تڑکا آلو"
 description: "A 4-step stress-test recipe using only real hand-drawn ingredient and tool PNGs across repeated forms and quantities."
-image: "/Users/bilalabbasi/bilalabbasi.github.io/assets/kitchen_sketch.png"
+image: "../../../assets/kitchen_sketch.png"
 
 ingredients:
   - section: "Main Base (بنیاد)"

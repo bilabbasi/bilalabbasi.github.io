@@ -18,13 +18,13 @@
 .menu-section {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    /* Ensures the section is tall enough to scroll fully into view on all screens */
+    min-height: calc(100vh - 60px);
+    /* Fills viewport cleanly below the 60px sticky navbar without leaking hero above or footer below */
     background-color: var(--bg-main);
     position: relative;
     z-index: 1;
-    padding-top: 32px;
-    padding-bottom: 64px;
+    padding-top: 24px;
+    padding-bottom: 24px;
     justify-content: space-between;
     flex-shrink: 0;
     /* Prevent flex shrinking to respect min-height */
@@ -32,6 +32,20 @@
     /* Enable snap alignment */
     scroll-margin-top: 60px;
     /* Offset for sticky 60px navbar */
+}
+
+.menu-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.menu-title-actions {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 14px;
 }
 
 .menu-title {
@@ -42,7 +56,7 @@
     color: var(--text-title);
     letter-spacing: -1px;
     text-transform: lowercase;
-    margin-bottom: 28px;
+    margin: 0;
 }
 
 /* 2-column responsive grid layout */
@@ -110,18 +124,21 @@
     overflow-x: hidden;
     /* Hide horizontal overflow */
 
-    /* scroll-snap-type: enables custom vertical pagination snapping. 
-       "y mandatory" forces the browser to snap perfectly to step cards when scrolling. */
-    scroll-snap-type: y mandatory;
+    /* Use y proximity so section titles aren't forcibly skipped past during scrolling */
+    scroll-snap-type: y proximity;
     scrollbar-width: none;
     /* Hides standard scrollbar on Firefox for cleaner UI */
-    padding-bottom: 24px;
+    padding-bottom: 28px;
     /* Spacing at bottom to avoid card shadow cuts and button overlay */
     scroll-behavior: smooth;
     /* Smooth scroll slide transitions when clicking buttons */
     width: 100%;
-    max-height: max(420px, calc(100vh - 275px));
+    max-height: max(380px, calc(100vh - 325px));
     height: auto;
+}
+
+.steps-scroll-container .recipe-section-title {
+    scroll-snap-align: start;
 }
 
 /* Hide standard scrollbars on Chrome, Safari, and Edge browser engines */
@@ -131,14 +148,26 @@
 
 /* Ingredients list container scrolling on desktop */
 #ingredients-list-container {
-    max-height: max(420px, calc(100vh - 275px));
+    max-height: max(380px, calc(100vh - 325px));
     height: auto;
     overflow-y: auto;
     /* Enable scroll */
     overflow-x: hidden;
     scrollbar-width: none;
     /* Hide Firefox scrollbar */
-    padding-bottom: 24px;
+    padding-bottom: 32px;
+}
+
+/* Paper bottom fade cue via sticky gradient pseudo-element (avoids GPU mask-image re-rasterization on scroll) */
+#ingredients-list-container.has-overflow-bottom::after {
+    content: "";
+    display: block;
+    position: sticky;
+    bottom: -32px;
+    height: 44px;
+    margin-top: -44px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, var(--bg-main, #ffffff) 92%);
 }
 
 #ingredients-list-container::-webkit-scrollbar {
@@ -175,6 +204,13 @@
     border-color: var(--text-subtitle);
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+}
+
+.step-card:focus-visible,
+#ingredients-list-container .menu-item:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 2px;
+    border-radius: 6px;
 }
 
 .step-card-num {
@@ -267,8 +303,8 @@
 
 .scroll-down-btn {
     position: absolute;
-    bottom: -22px;
-    /* Overlaps the bottom boundary */
+    bottom: -16px;
+    /* Overlaps the bottom boundary cleanly above the footer */
     left: 50%;
     transform: translateX(-50%);
     width: 44px;
@@ -380,9 +416,26 @@
         overflow: hidden;
     }
 
+    .menu-title-row,
     .menu-title,
     .menu-section .column-title,
     .menu-section .footer {
+        display: none;
+    }
+
+    .mobile-reset-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .mobile-reset-bar.is-visible {
+        display: flex;
+    }
+
+    #ingredients-list-container.has-overflow-bottom::after {
         display: none;
     }
 

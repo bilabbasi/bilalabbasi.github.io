@@ -180,7 +180,7 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     header.setAttribute('data-current', 'kitchen');
     context.window.renderSiteNavbar(header);
 
-    assert.ok(header.innerHTML.includes('<span class="nav-indicator" aria-hidden="true"></span>'), 'Should include persistent nav-indicator');
+    assert.ok(header.innerHTML.includes('<li class="nav-indicator" aria-hidden="true" role="presentation"></li>'), 'Should include semantic <li> nav-indicator inside <ul>');
     assert.ok(header.innerHTML.includes('data-nav-id="kitchen"'), 'Should include data-nav-id="kitchen"');
     assert.ok(header.innerHTML.includes('data-nav-id="customs"'), 'Should include data-nav-id="customs"');
     assert.ok(header.innerHTML.includes('data-nav-id="ammi"'), 'Should include data-nav-id="ammi"');
@@ -196,12 +196,12 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     assert.ok(header.innerHTML.includes('href="./"'), 'Kitchen tab should have href="./"');
     assert.ok(header.innerHTML.includes('href="customs/"'), 'Customs tab should have href="customs/"');
     assert.ok(header.innerHTML.includes('href="ammi/"'), 'Ammi tab should have href="ammi/"');
-    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-en">abu</span>'), 'Mobile dropdown should include abu');
-    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-ur">ابو</span>'), 'Mobile dropdown should include abu in Urdu');
-    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-en">bhaiya</span>'), 'Mobile dropdown should include bhaiya');
-    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-ur">بھیا</span>'), 'Mobile dropdown should include bhaiya in Urdu');
+    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-en">abu <span class="mobile-nav-soon">soon</span></span>'), 'Mobile dropdown should include abu with soon cue');
+    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-ur" lang="ur" dir="rtl">ابو</span>'), 'Mobile dropdown should include abu in Urdu');
+    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-en">bhaiya <span class="mobile-nav-soon">soon</span></span>'), 'Mobile dropdown should include bhaiya with soon cue');
+    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-ur" lang="ur" dir="rtl">بھیا</span>'), 'Mobile dropdown should include bhaiya in Urdu');
     assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-en">bilal</span>'), 'Mobile dropdown should include bilal');
-    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-ur">بلال</span>'), 'Mobile dropdown should include بلال');
+    assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-ur" lang="ur" dir="rtl">بلال</span>'), 'Mobile dropdown should include بلال');
     assert.ok(header.innerHTML.includes('<a href="../" class="mobile-nav-link" data-mobile-nav-id="bilal"'), 'Mobile dropdown bilal link on /kitchen/ should point to "../"');
     console.log('PASS: renderNavbar produces correct markup and relative paths on /kitchen/.');
 }
@@ -279,7 +279,7 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     splitHeader.setAttribute('data-space', 'customs');
     context.window.renderSplitHeaders();
 
-    assert.ok(splitHeader.innerHTML.includes('<h2 class="about-title">customs</h2>'), 'Should contain title customs');
+    assert.ok(splitHeader.innerHTML.includes('<h1 class="about-title">customs</h1>'), 'Should contain h1 title customs');
     assert.ok(splitHeader.innerHTML.includes('dir="rtl" lang="ur" style="color: #b83b14;">رسم و رواج</div>'), 'Should contain Urdu script with urduColor from config');
     assert.ok(!splitHeader.innerHTML.includes('split-title-roman'), 'Should omit roman transliteration');
 
@@ -287,7 +287,7 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     splitHeader.setAttribute('data-space', 'ammi');
     context.window.renderSplitHeaders();
 
-    assert.ok(splitHeader.innerHTML.includes('<h2 class="about-title">ammi</h2>'), 'Should contain title ammi');
+    assert.ok(splitHeader.innerHTML.includes('<h1 class="about-title">ammi</h1>'), 'Should contain h1 title ammi');
     assert.ok(splitHeader.innerHTML.includes('dir="rtl" lang="ur" style="color: #b83b14;">امی</div>'), 'Should contain Urdu script for ammi with urduColor from config');
     assert.ok(!splitHeader.innerHTML.includes('split-title-roman'), 'Should omit roman transliteration');
     console.log('PASS: renderSplitHeaders stamps correct title, Urdu script, and configured color from config.js.');
@@ -495,6 +495,32 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     context.window.renderRecipeNavbar(header, 'Ammi’s Yellow Daal', '../../');
     assert.strictEqual(innerHtmlWrites, 0, 'Repeated renderRecipeNavbar calls for same recipe must not rewrite innerHTML');
     console.log('PASS: Recipe stationary navbar "← the kitchen | <recipe_name>" and idempotency verified.');
+}
+
+// 13. Regression checks: mobile drawer .is-active sync, hidden-tab indicator hide, & file: protocol guard
+assert.ok(
+    navCode.includes('mobileLink.classList.toggle("is-active", isTarget)'),
+    'performPageTransition must sync .is-active on mobile drawer links across SPA transitions'
+);
+assert.ok(
+    navCode.includes('window.location.protocol === "file:"'),
+    'onNavbarClick must skip SPA fetch on file: protocol'
+);
+{
+    const { context } = createNavTestEnv('/kitchen/ammi/index.html');
+    navScript.runInContext(context);
+    let hasInd = true;
+    const mockInd = { style: { width: '120px', transform: 'translateX(40px)' }, _inkState: { left: 40, width: 120 } };
+    const mockNavLinks = {
+        classList: { add: () => { hasInd = true; }, remove: (c) => { if (c === 'has-indicator') hasInd = false; } },
+        getBoundingClientRect: () => ({ left: 100, top: 0, width: 200, height: 40 }),
+        querySelector: (sel) => (sel === '.nav-indicator' ? mockInd : null),
+        contains: () => true
+    };
+    const hiddenTab = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) };
+    context.window.updateNavIndicator(mockNavLinks, hiddenTab, true);
+    assert.strictEqual(hasInd, false, 'Hidden collapsible tab (width=0 on mobile) must clear has-indicator');
+    assert.strictEqual(mockInd.style.width, '0px', 'Hidden collapsible tab must reset indicator width to 0px');
 }
 
 console.log('ALL NAV TESTS PASSED!');

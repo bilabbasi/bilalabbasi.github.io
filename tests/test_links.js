@@ -57,14 +57,53 @@ function findHtmlFiles(dir) {
 
 const htmlFiles = findHtmlFiles(rootDir);
 for (const htmlFile of htmlFiles) {
-    const html = fs.readFileSync(htmlFile, 'utf-8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    // Strip only inline script bodies so <script src="..."> attributes stay validated
+    const html = fs.readFileSync(htmlFile, 'utf-8').replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/gi, '$1$2');
     const dir = path.dirname(htmlFile);
     const matches = [...html.matchAll(/(?:href|src)="([^"]+)"/g)];
     for (const [, ref] of matches) {
         if (/^(https?:|mailto:|#|data:)/.test(ref)) continue;
+        assert.ok(!/\?v=/.test(ref), `Cache-busting query string "${ref}" breaks file:/// in ${path.relative(rootDir, htmlFile)}`);
         const resolved = path.resolve(dir, ref);
         assert.ok(fs.existsSync(resolved), `Broken reference "${ref}" in ${path.relative(rootDir, htmlFile)}`);
     }
+}
+
+// 3. Verify zero CSS @import statements across all local stylesheets
+function findCssFiles(dir) {
+    let results = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            results = results.concat(findCssFiles(full));
+        } else if (entry.name.endsWith('.css')) {
+            results.push(full);
+        }
+    }
+    return results;
+}
+
+for (const cssFile of findCssFiles(rootDir)) {
+    const css = fs.readFileSync(cssFile, 'utf-8');
+    assert.doesNotMatch(css, /@import\b/i, `CSS @import is forbidden (breaks parallel loading / file:///) in ${path.relative(rootDir, cssFile)}`);
+}
+
+// 4. Verify file:/// companion essay JS wrappers stay in sync with Markdown sources
+for (const [mdRel, jsRel, globalVar] of [
+    ['kitchen/customs/this_space.md', 'kitchen/customs/this_space.js', 'KITCHEN_CUSTOMS_MD'],
+    ['kitchen/ammi/us.md', 'kitchen/ammi/us.js', 'KITCHEN_AMMI_MD'],
+]) {
+    const mdText = fs.readFileSync(path.join(rootDir, mdRel), 'utf-8').trim();
+    const jsText = fs.readFileSync(path.join(rootDir, jsRel), 'utf-8');
+    const essayCtx = { window: {} };
+    vm.createContext(essayCtx);
+    vm.runInContext(jsText, essayCtx);
+    assert.strictEqual(
+        (essayCtx.window[globalVar] || '').trim(),
+        mdText,
+        `${jsRel} (${globalVar}) must stay in sync with ${mdRel}`
+    );
 }
 
 console.log('PASS: test_links.js passed all checks.');

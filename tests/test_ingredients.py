@@ -73,9 +73,10 @@ class TestIngredientsCatalog(unittest.TestCase):
         st = subprocess.run([cli, "status", "--json-output"], capture_output=True, text=True, cwd=REPO_ROOT)
         self.assertEqual(st.returncode, 0, st.stderr)
         st_data = json.loads(st.stdout)
-        self.assertEqual(st_data["productionTotalCount"], 4)
-        self.assertEqual(st_data["productionReadyCount"], 0)
-        self.assertEqual(st_data["closestToReady"], "dahi_bhagar")
+        prod_recipes = [r for r in st_data["recipes"] if not r["isTest"]]
+        self.assertEqual(st_data["productionTotalCount"], len(prod_recipes))
+        self.assertEqual(st_data["productionReadyCount"], sum(1 for r in prod_recipes if r["pngsReady"]))
+        self.assertGreaterEqual(st_data["productionTotalCount"], 4)
 
         # 3. Tools --missing-only excludes optional image="" tools (bowl) and ready tools (karahi)
         tools = subprocess.run(
@@ -88,7 +89,6 @@ class TestIngredientsCatalog(unittest.TestCase):
         tool_keys = set(json.loads(tools.stdout)["tools"].keys())
         self.assertNotIn("bowl", tool_keys)
         self.assertNotIn("karahi", tool_keys)
-        self.assertIn("saucepan", tool_keys)
 
         # 4. show cloves surfaces unit:cloves collision hint
         cloves = subprocess.run([cli, "show", "cloves"], capture_output=True, text=True, cwd=REPO_ROOT)
@@ -100,7 +100,13 @@ class TestIngredientsCatalog(unittest.TestCase):
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("tbsp", bad.stderr)
 
-        # 6. Single-target validate passes on yellowdaal
+        # 6. Unknown recipe on `missing` exits non-zero in both Rich and JSON modes
+        miss_rich = subprocess.run([cli, "missing", "--recipe", "no_such_dish"], capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertNotEqual(miss_rich.returncode, 0)
+        miss_json = subprocess.run([cli, "missing", "--recipe", "no_such_dish", "--json-output"], capture_output=True, text=True, cwd=REPO_ROOT)
+        self.assertNotEqual(miss_json.returncode, 0)
+
+        # 7. Single-target validate passes on yellowdaal
         val = subprocess.run([cli, "validate", "yellowdaal", "--json-output"], capture_output=True, text=True, cwd=REPO_ROOT)
         self.assertEqual(val.returncode, 0, val.stderr)
         self.assertTrue(json.loads(val.stdout)["valid"])

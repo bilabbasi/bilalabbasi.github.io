@@ -5,7 +5,77 @@
 
 (function () {
     let currentRecipeTitle = "";
+    let currentRecipeStorageKey = "";
     const checkedIngredientIndices = new Set();
+    const checkedStepIndices = new Set();
+    let wakeLockSentinel = null;
+    let wakeLockAttempted = false;
+
+    function getRecipeStorageKey(title) {
+        const pathPart = (typeof window !== "undefined" && window.location && window.location.pathname) || "";
+        const slugMatch = pathPart.match(/\/recipes\/([^/]+)/);
+        const slug = (slugMatch && slugMatch[1]) || String(title || "recipe").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+        return `kitchen_state:${slug}`;
+    }
+
+    function loadPersistedRecipeState(key) {
+        checkedIngredientIndices.clear();
+        checkedStepIndices.clear();
+        if (!key) return;
+        try {
+            if (!window.localStorage) return;
+            const raw = window.localStorage.getItem(key);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.ingredients)) {
+                parsed.ingredients.forEach(idx => checkedIngredientIndices.add(String(idx)));
+            }
+            if (Array.isArray(parsed.steps)) {
+                parsed.steps.forEach(idx => checkedStepIndices.add(String(idx)));
+            }
+        } catch (e) {}
+    }
+
+    function savePersistedRecipeState() {
+        if (!currentRecipeStorageKey) return;
+        try {
+            if (!window.localStorage) return;
+            if (checkedIngredientIndices.size === 0 && checkedStepIndices.size === 0) {
+                window.localStorage.removeItem(currentRecipeStorageKey);
+            } else {
+                window.localStorage.setItem(currentRecipeStorageKey, JSON.stringify({
+                    ingredients: Array.from(checkedIngredientIndices),
+                    steps: Array.from(checkedStepIndices)
+                }));
+            }
+        } catch (e) {}
+    }
+
+    function updateResetButtonsVisibility() {
+        const hasAny = checkedIngredientIndices.size > 0 || checkedStepIndices.size > 0;
+        document.querySelectorAll('.recipe-progress-reset, .mobile-reset-bar').forEach(el => {
+            el.classList.toggle('is-visible', hasAny);
+        });
+    }
+
+    async function requestCookingWakeLock() {
+        if (wakeLockAttempted || wakeLockSentinel || typeof navigator === "undefined" || !navigator.wakeLock) return;
+        wakeLockAttempted = true;
+        try {
+            wakeLockSentinel = await navigator.wakeLock.request("screen");
+            wakeLockSentinel.addEventListener("release", () => {
+                wakeLockSentinel = null;
+            });
+        } catch (e) {
+            wakeLockSentinel = null;
+        }
+    }
+
+    function prefersReducedMotion() {
+        return typeof window !== "undefined" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
 
     function getRecipeModesConfig() {
         if (typeof window !== "undefined" && typeof window.getRecipeModesConfig === "function") {
@@ -75,7 +145,7 @@
             const nb = document.querySelector("header.navbar");
             if (nb && currentRecipeTitle && typeof window.renderRecipeNavbar === "function") {
                 window.renderRecipeNavbar(nb, currentRecipeTitle, "../../");
-                const isLong = document.getElementById('step-by-step')?.style.display === 'block';
+                const isLong = document.getElementById('step-by-step')?.style.display !== 'none';
                 syncNavbarModeButtons(isLong ? 'long' : 'short');
                 updateNavbarScrollState();
             }
@@ -115,6 +185,7 @@
                         </div>
 
                         <p class="bio-paragraph" id="bio-text">loading...</p>
+                        <p class="recipe-cover-meta" id="recipe-cover-meta" hidden></p>
 
                         <div class="external-links" id="links-list"></div>
                     </div>
@@ -130,30 +201,38 @@
                 <!-- Mode selectors pointing to the short/long recipe layouts below (always neutral entry triggers) -->
                 <div class="recipe-indicators" id="recipe-indicators" role="group" aria-label="Recipe layout view">
                     <div class="recipe-indicators-row">
-                        <button type="button" class="scroll-indicator" id="indicator-short" data-mode="short" data-caption="${modes.short.caption}" onclick="selectRecipeMode('short')">
-                            <span class="scroll-text">${modes.short.label}</span>
+                        <button type="button" class="scroll-indicator" id="indicator-short" data-mode="short" data-caption="${escapeHtml(modes.short.caption)}" onclick="selectRecipeMode('short')">
+                            <span class="scroll-text">${escapeHtml(modes.short.label)}</span>
+                            <span class="recipe-mode-touch-hint" aria-hidden="true">all at once</span>
                             <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <polyline points="6 9 12 15 18 9"></polyline>
                             </svg>
                         </button>
                         <span class="recipe-indicators-divider" aria-hidden="true">|</span>
-                        <button type="button" class="scroll-indicator" id="indicator-long" data-mode="long" data-caption="${modes.long.caption}" onclick="selectRecipeMode('long')">
-                            <span class="scroll-text">${modes.long.label}</span>
+                        <button type="button" class="scroll-indicator" id="indicator-long" data-mode="long" data-caption="${escapeHtml(modes.long.caption)}" onclick="selectRecipeMode('long')">
+                            <span class="scroll-text">${escapeHtml(modes.long.label)}</span>
+                            <span class="recipe-mode-touch-hint" aria-hidden="true">step by step</span>
                             <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <polyline points="6 9 12 15 18 9"></polyline>
                             </svg>
                         </button>
                     </div>
                     <div class="recipe-mode-caption" id="recipe-mode-caption" aria-live="polite">
-                        <span class="recipe-mode-caption-item" data-caption-mode="short">${modes.short.caption}</span>
-                        <span class="recipe-mode-caption-item" data-caption-mode="long">${modes.long.caption}</span>
+                        <span class="recipe-mode-caption-item" data-caption-mode="short">${escapeHtml(modes.short.caption)}</span>
+                        <span class="recipe-mode-caption-item" data-caption-mode="long">${escapeHtml(modes.long.caption)}</span>
                     </div>
                 </div>
             </section>
 
             <!-- Menu Section (Second Page / Short View) -->
             <section class="menu-section" id="menu" style="${isLongMode ? 'display: none;' : ''}">
-                <h2 class="menu-title">the recipe</h2>
+                <div class="menu-title-row">
+                    <h2 class="menu-title">the recipe</h2>
+                    <div class="menu-title-actions">
+                        <span class="desktop-strike-hint" id="desktop-strike-hint" aria-hidden="true">click any ingredient or step to cross off</span>
+                        <button type="button" class="recipe-progress-reset" aria-label="Reset crossed-off items">reset</button>
+                    </div>
+                </div>
 
                 <div class="mobile-menu-tabs" id="mobile-menu-tabs" role="tablist" aria-label="Recipe sections">
                     <button type="button" class="mobile-menu-tab is-active" id="mobile-tab-ingredients" role="tab" aria-selected="true" aria-controls="menu-col-ingredients" data-pane="0">
@@ -167,13 +246,13 @@
 
                 <div class="menu-grid" id="menu-grid">
                     <!-- INGREDIENTS COLUMN -->
-                    <div class="menu-column" id="menu-col-ingredients" role="tabpanel" aria-labelledby="mobile-tab-ingredients">
+                    <div class="menu-column" id="menu-col-ingredients">
                         <h3 class="column-title">ingredients</h3>
                         <div class="menu-items" id="ingredients-list-container"></div>
                     </div>
 
                     <!-- STEPS COLUMN -->
-                    <div class="menu-column steps-column" id="menu-col-steps" role="tabpanel" aria-labelledby="mobile-tab-steps">
+                    <div class="menu-column steps-column" id="menu-col-steps">
                         <h3 class="column-title">steps</h3>
                         <div class="steps-scroll-wrapper">
                             <div class="menu-items steps-scroll-container" id="steps-scroll-container"></div>
@@ -194,11 +273,14 @@
             </section>
 
             <!-- Step-by-Step Section (Alternative View / Long Walkthrough View) -->
-            <section class="step-by-step-section" id="step-by-step" style="${isLongMode ? 'display: block;' : 'display: none;'}">
+            <section class="step-by-step-section" id="step-by-step" style="${isLongMode ? '' : 'display: none;'}">
                 <!-- Centered Ingredients Page -->
                 <div class="step-page ingredients-centered-page" id="step-page-ingredients" data-step="0">
                     <div class="centered-ingredients-content">
-                        <h2 class="ingredients-centered-title">mise en place</h2>
+                        <div class="ingredients-centered-header">
+                            <h2 class="ingredients-centered-title">mise en place</h2>
+                            <button type="button" class="recipe-progress-reset" aria-label="Reset crossed-off items">reset</button>
+                        </div>
                         <div class="ingredients-centered-list" id="ingredients-centered-list"></div>
                     </div>
                 </div>
@@ -210,6 +292,7 @@
                         <div class="sticky-sketch-container">
                             <div class="sketch-layers" id="sketch-layers"></div>
                         </div>
+                        <div class="mobile-qalam-label" id="mobile-qalam-label" aria-hidden="true">mise en place</div>
                         <div class="mobile-qalam-progress-track" id="mobile-qalam-progress-track" aria-label="Step progress" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                             <svg class="qalam-track-svg" viewBox="0 0 240 16" preserveAspectRatio="none" focusable="false" aria-hidden="true">
                                 <defs>
@@ -331,9 +414,17 @@
             .replace(/'/g, "&#39;");
     }
 
+    function formatInlineUrduParentheticalsHtml(rawText) {
+        const escaped = escapeHtml(rawText || "");
+        return escaped.replace(/\(([^()]*[\u0600-\u06FF][^()]*)\)/g, (_, urInner) => {
+            return `<span class="urdu-paren">(<bdi lang="ur" dir="rtl" class="urdu-inline">${urInner}</bdi>)</span>`;
+        });
+    }
+
     function formatIngredientItem(entry) {
         if (!entry || typeof entry !== "object") {
-            return { text: typeof entry === "string" ? entry : "", note: "" };
+            const raw = typeof entry === "string" ? entry : "";
+            return { text: raw, html: formatInlineUrduParentheticalsHtml(raw), note: "" };
         }
         const catalog = (typeof INGREDIENT_CATALOG !== "undefined")
             ? INGREDIENT_CATALOG
@@ -346,8 +437,10 @@
         };
         const form = entry.form || entry.mode || item.default_form || "whole";
         const unitKey = entry.unit || "";
-        const unitObj = (catalog.units && catalog.units[unitKey]) || null;
-        const unitLabel = unitObj ? unitObj.en : unitKey;
+        const suppressWholeUnit = unitKey === "whole" && form !== "whole";
+        const effectiveUnitKey = suppressWholeUnit ? "" : unitKey;
+        const unitObj = (effectiveUnitKey && catalog.units && catalog.units[effectiveUnitKey]) || null;
+        const unitLabel = unitObj ? unitObj.en : effectiveUnitKey;
 
         const amountRaw = (entry.amount !== undefined && entry.amount !== null)
             ? String(entry.amount).trim()
@@ -361,24 +454,70 @@
         }
 
         const isQuantified = /^\d/.test(amountRaw);
-        let mainText = "";
+        let baseText = "";
         if (amountRaw && unitLabel) {
             const sep = unitLabel === "g" ? "" : " ";
-            mainText = `${amountRaw}${sep}${unitLabel} ${namePart}`;
+            baseText = `${amountRaw}${sep}${unitLabel} ${namePart}`;
         } else if (amountRaw && isQuantified) {
-            mainText = `${amountRaw} ${namePart}`;
+            baseText = `${amountRaw} ${namePart}`;
         } else if (amountRaw) {
-            mainText = `${namePart}, ${amountRaw}`;
+            baseText = `${namePart}, ${amountRaw}`;
         } else {
-            mainText = namePart;
+            baseText = namePart;
         }
 
-        if (item.ur) {
-            mainText = `${mainText} (${item.ur})`;
-        }
+        const mainText = item.ur ? `${baseText} (${item.ur})` : baseText;
+        const mainHtml = item.ur
+            ? `${escapeHtml(baseText)} <span class="urdu-paren">(<bdi lang="ur" dir="rtl" class="urdu-inline">${escapeHtml(item.ur)}</bdi>)</span>`
+            : escapeHtml(baseText);
 
         const note = (typeof entry.note === "string") ? entry.note.trim() : "";
-        return { text: mainText, note };
+        return { text: mainText, html: mainHtml, note };
+    }
+
+    function renderStepInlineIngredientsHtml(sec) {
+        if (!sec || typeof sec !== "object") return "";
+        const stepIngs = Array.isArray(sec.ingredients) ? sec.ingredients : [];
+        const stepTools = Array.isArray(sec.tools) ? sec.tools : [];
+        if (stepIngs.length === 0 && stepTools.length === 0) return "";
+
+        const catalog = (typeof INGREDIENT_CATALOG !== "undefined") ? INGREDIENT_CATALOG : { tools: {} };
+        const ingParts = stepIngs.map(entry => {
+            const formatted = formatIngredientItem(entry);
+            return formatted.text.replace(/\s*\([^()]*[\u0600-\u06FF][^()]*\)/g, "").trim();
+        }).filter(Boolean);
+        const toolParts = stepTools.map(toolKey => {
+            const tool = catalog.tools && catalog.tools[toolKey];
+            return (tool && tool.en ? tool.en : String(toolKey).replace(/_/g, " ")).toLowerCase();
+        }).filter(Boolean);
+
+        return `
+            <div class="step-inline-ingredients">
+                <span class="step-inline-ingredients-label">for this step</span>
+                ${ingParts.length > 0 ? `<p class="step-inline-ingredients-list">${escapeHtml(ingParts.join(" · "))}</p>` : ""}
+                ${toolParts.length > 0 ? `<p class="step-inline-ingredients-tools">tools: ${escapeHtml(toolParts.join(", "))}</p>` : ""}
+            </div>
+        `;
+    }
+
+    function buildCoverMetaText(recipe) {
+        const parts = [];
+        if (recipe.time) parts.push(String(recipe.time).trim());
+        if (recipe.serves) parts.push(`serves ${String(recipe.serves).trim()}`);
+        const catalog = (typeof INGREDIENT_CATALOG !== "undefined") ? INGREDIENT_CATALOG : { tools: {} };
+        const toolSet = new Set();
+        (recipe.steps || []).forEach(sec => {
+            if (sec && Array.isArray(sec.tools)) {
+                sec.tools.forEach(tKey => {
+                    const t = catalog.tools && catalog.tools[tKey];
+                    toolSet.add((t && t.en ? t.en : String(tKey).replace(/_/g, " ")).toLowerCase());
+                });
+            }
+        });
+        if (toolSet.size > 0) {
+            parts.push(`tools: ${Array.from(toolSet).join(", ")}`);
+        }
+        return parts.join(" · ");
     }
 
     // Render Recipe Content
@@ -399,15 +538,32 @@
         }
 
         // 1. Update Title and Headers
+        currentRecipeStorageKey = getRecipeStorageKey(recipe.title);
+        loadPersistedRecipeState(currentRecipeStorageKey);
+
         document.title = (recipe.title || "Recipe") + " — the kitchen";
         const titleEl = document.getElementById("main-title");
         if (titleEl) titleEl.textContent = recipe.title || "Recipe Name";
 
         const subtitleEl = document.getElementById("main-subtitle");
-        if (subtitleEl) subtitleEl.textContent = recipe.subtitle || "";
+        if (subtitleEl) {
+            const subText = recipe.subtitle || "";
+            if (/[\u0600-\u06FF]/.test(subText)) {
+                subtitleEl.innerHTML = `<bdi lang="ur" dir="rtl">${escapeHtml(subText)}</bdi>`;
+            } else {
+                subtitleEl.textContent = subText;
+            }
+        }
 
         const bioEl = document.getElementById("bio-text");
         if (bioEl) bioEl.textContent = recipe.description || "";
+
+        const coverMetaEl = document.getElementById("recipe-cover-meta");
+        if (coverMetaEl) {
+            const metaText = buildCoverMetaText(recipe);
+            coverMetaEl.textContent = metaText;
+            coverMetaEl.hidden = !metaText;
+        }
 
         const defaultRecipeImg = resolveImagePath(recipe.image || '../../../assets/kitchen_sketch.png');
         const mainImgEl = document.querySelector(".sketch-img");
@@ -416,7 +572,6 @@
         }
 
         // 2. Render Ingredients Column (Side-by-Side View)
-        checkedIngredientIndices.clear();
         const ingredientsContainer = document.getElementById("ingredients-list-container");
         if (recipe.ingredients && recipe.ingredients.length > 0) {
             let ingIdx = 0;
@@ -425,7 +580,7 @@
                 <div class="recipe-section">
                     <h4 class="recipe-section-title">
                         <button type="button" class="recipe-section-toggle" aria-expanded="true">
-                            <span>${escapeHtml(sec.section || "")}</span>
+                            <span>${formatInlineUrduParentheticalsHtml(sec.section || "")}</span>
                             <svg class="collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                 <polyline points="6 9 12 15 18 9"></polyline>
                             </svg>
@@ -440,9 +595,11 @@
                                 footnotes.push({ num: fnNum, text: formatted.note });
                                 footnoteSupHtml = `<sup class="ingredient-footnote-sup"><button type="button" class="ingredient-footnote-ref" data-footnote-num="${fnNum}" data-footnote-text="${escapeHtml(formatted.note)}" aria-expanded="false" aria-label="View note ${fnNum}">${fnNum}</button></sup>`;
                             }
+                            const curIdx = String(ingIdx++);
+                            const isChecked = checkedIngredientIndices.has(curIdx);
                             return `
-                            <div class="menu-item" data-ingredient-idx="${ingIdx++}">
-                                <p class="recipe-description"><span class="ingredient-text">${escapeHtml(formatted.text)}</span>${footnoteSupHtml}</p>
+                            <div class="menu-item${isChecked ? " is-checked" : ""}" data-ingredient-idx="${curIdx}" role="checkbox" tabindex="0" aria-checked="${isChecked ? "true" : "false"}">
+                                <p class="recipe-description"><span class="ingredient-text">${formatted.html}</span>${footnoteSupHtml}</p>
                             </div>`;
                         }).join("")}
                     </div>
@@ -471,11 +628,16 @@
                     return false;
                 }
             })();
+            const desktopHintEl = document.getElementById("desktop-strike-hint");
+            if (desktopHintEl) {
+                desktopHintEl.classList.toggle("is-dismissed", strikeHintSeen);
+            }
             const mobileHintHtml = strikeHintSeen
                 ? ""
                 : `<p class="mobile-ingredient-hint" aria-hidden="true">tap to cross off</p>`;
+            const mobileResetHtml = `<div class="mobile-reset-bar"><button type="button" class="recipe-progress-reset" aria-label="Reset crossed-off items">reset</button></div>`;
 
-            ingredientsContainer.innerHTML = mobileHintHtml + sectionsHtml + footnotesHtml;
+            ingredientsContainer.innerHTML = mobileResetHtml + mobileHintHtml + sectionsHtml + footnotesHtml;
         } else {
             ingredientsContainer.innerHTML = `<p class="recipe-description">No ingredients listed.</p>`;
         }
@@ -489,6 +651,7 @@
         let stepsStepByStepHtml = "";
         let sketchLayersHtml = "";
         let globalStepCounter = 0;
+        let displayStepCounter = 0;
         let globalSectionCounter = 0;
 
         if (recipe.steps && recipe.steps.length > 0) {
@@ -532,7 +695,7 @@
                         <div class="recipe-section">
                             <h4 class="recipe-section-title">
                                 <button type="button" class="recipe-section-toggle" aria-expanded="true">
-                                    <span>${sectionTitle}</span>
+                                    <span>${formatInlineUrduParentheticalsHtml(sectionTitle)}</span>
                                     <svg class="collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                                         <polyline points="6 9 12 15 18 9"></polyline>
                                     </svg>
@@ -542,13 +705,20 @@
                     `;
                 }
 
-                sectionItems.forEach(item => {
+                const isAlternativeSection = /^alternative\b/i.test(sectionTitle.trim());
+                const sectionStepIndices = [];
+                sectionItems.forEach((item, localIdx) => {
                     globalStepCounter++;
+                    if (!isAlternativeSection) displayStepCounter++;
+                    const stepKey = String(globalStepCounter);
+                    sectionStepIndices.push(stepKey);
                     const stepText = typeof item === 'string' ? item : (item.text || item.step || "");
-                    const formattedStepNum = String(globalStepCounter).padStart(2, '0');
+                    const numForCard = isAlternativeSection ? (localIdx + 1) : displayStepCounter;
+                    const formattedStepNum = String(numForCard).padStart(2, '0');
+                    const isChecked = checkedStepIndices.has(stepKey);
 
                     stepsSideBySideHtml += `
-                        <div class="menu-item step-card" data-step="${globalStepCounter}">
+                        <div class="menu-item step-card${isChecked ? " is-checked" : ""}" data-step="${globalStepCounter}" data-step-idx="${stepKey}" role="checkbox" tabindex="0" aria-checked="${isChecked ? "true" : "false"}">
                             <span class="step-card-num">${formattedStepNum}</span>
                             <p class="recipe-description"><span class="step-card-text">${stepText}</span></p>
                         </div>
@@ -563,23 +733,31 @@
                 }
 
                 // Step-by-Step View
+                const inlineStepIngsHtml = !useFloatingStage ? renderStepInlineIngredientsHtml(sec) : "";
                 if (sectionTitle) {
                     stepsStepByStepHtml += `
                         <div class="step-slide" data-step="${globalSectionCounter}">
-                            <h3 class="step-section-heading">${sectionTitle}</h3>
+                            <h3 class="step-section-heading">${formatInlineUrduParentheticalsHtml(sectionTitle)}</h3>
+                            ${inlineStepIngsHtml}
                             <ol class="step-section-list">
-                                ${sectionItems.map(item => `
-                                    <li class="step-section-item">${typeof item === 'string' ? item : (item.text || item.step || "")}</li>
-                                `).join("")}
+                                ${sectionItems.map((item, localIdx) => {
+                                    const stepKey = sectionStepIndices[localIdx];
+                                    const isChecked = checkedStepIndices.has(stepKey);
+                                    const stepText = typeof item === 'string' ? item : (item.text || item.step || "");
+                                    return `<li class="step-section-item${isChecked ? " is-checked" : ""}" data-step-idx="${stepKey}" role="checkbox" tabindex="0" aria-checked="${isChecked ? "true" : "false"}"><span class="step-card-text">${stepText}</span></li>`;
+                                }).join("")}
                             </ol>
                         </div>
                     `;
                 } else {
+                    const stepKey = sectionStepIndices[0];
+                    const isChecked = checkedStepIndices.has(stepKey);
                     const stepText = typeof sectionItems[0] === 'string' ? sectionItems[0] : (sectionItems[0].text || sectionItems[0].step || "");
                     stepsStepByStepHtml += `
                         <div class="step-slide" data-step="${globalSectionCounter}">
                             <span class="step-number">step ${formattedSectionNum}</span>
-                            <p class="step-text">${stepText}</p>
+                            ${inlineStepIngsHtml}
+                            <p class="step-text step-section-item${isChecked ? " is-checked" : ""}" data-step-idx="${stepKey}" role="checkbox" tabindex="0" aria-checked="${isChecked ? "true" : "false"}"><span class="step-card-text">${stepText}</span></p>
                         </div>
                     `;
                 }
@@ -588,7 +766,7 @@
                 if (!useFloatingStage) {
                     const stepVisualSrc = resolveImagePath(sectionImage || defaultRecipeImg);
                     sketchLayersHtml += `
-                        <img src="${stepVisualSrc}" alt="Step ${globalSectionCounter} visual" class="sketch-layer" data-step="${globalSectionCounter}">
+                        <img src="${escapeHtml(stepVisualSrc)}" alt="Step ${globalSectionCounter} visual" class="sketch-layer" data-step="${globalSectionCounter}">
                     `;
                 }
             });
@@ -626,11 +804,16 @@
         } else {
             stepsScrollContainer.innerHTML = `<p class="recipe-description">No steps listed.</p>`;
             stepsScrollingColumn.innerHTML = `<p class="step-text">No steps listed.</p>`;
-            sketchLayers.innerHTML = `<img src="${defaultRecipeImg}" alt="Recipe visual" class="sketch-layer active" data-step="1">`;
+            sketchLayers.innerHTML = `<img src="${escapeHtml(defaultRecipeImg)}" alt="Recipe visual" class="sketch-layer active" data-step="1">`;
         }
 
-        // 4. Initialize interactions
+        // 4. Initialize interactions & hydrate persisted checkmarks
         initInteractions();
+        updateResetButtonsVisibility();
+        requestAnimationFrame(() => {
+            syncCheckedIngredientStrikes();
+            updateIngredientsOverflowFade();
+        });
     }
 
     // Sync the scroll-revealed navbar mode switcher active state
@@ -646,21 +829,34 @@
 
     let cachedNavbarEl = null;
     let cachedHeroEl = null;
+    let lastNavbarScrolled = null;
+    let lastNavbarPastCover = null;
 
     // Reveal the subtle bottom hairline on scroll and the navbar mode switcher once past the hero cover
     function updateNavbarScrollState() {
         const navbarEl = cachedNavbarEl || (cachedNavbarEl = document.querySelector('header.navbar'));
-        if (!navbarEl) return;
-        navbarEl.classList.toggle('is-scrolled', window.scrollY > 12);
+        if (!navbarEl) return false;
+        const isScrolled = window.scrollY > 12;
+        if (isScrolled !== lastNavbarScrolled) {
+            lastNavbarScrolled = isScrolled;
+            navbarEl.classList.toggle('is-scrolled', isScrolled);
+        }
 
         const heroEl = cachedHeroEl || (cachedHeroEl = document.querySelector('.hero-section'));
         if (!heroEl) {
-            navbarEl.classList.remove('is-in-recipe');
-            return;
+            if (lastNavbarPastCover !== false) {
+                lastNavbarPastCover = false;
+                navbarEl.classList.remove('is-in-recipe');
+            }
+            return false;
         }
         const navH = window.innerWidth <= 900 ? 48 : 60;
         const pastCover = heroEl.getBoundingClientRect().bottom <= navH + 80;
-        navbarEl.classList.toggle('is-in-recipe', pastCover);
+        if (pastCover !== lastNavbarPastCover) {
+            lastNavbarPastCover = pastCover;
+            navbarEl.classList.toggle('is-in-recipe', pastCover);
+        }
+        return pastCover;
     }
 
     // Scroll directly to the top of a recipe section without letting WebKit scroll-snap clamp back to the hero cover
@@ -697,6 +893,9 @@
 
     let activeFootnoteBtn = null;
     let footnoteHideTimer = null;
+    let footnoteOpenScrollY = 0;
+    let footnoteOpenContainerTop = 0;
+    let footnoteOpenContainerEl = null;
 
     function closeFootnotePopover(restoreFocus = false) {
         const popover = document.getElementById("footnote-popover");
@@ -745,36 +944,46 @@
         if (textEl) textEl.textContent = fnText;
 
         activeFootnoteBtn = btn;
+        footnoteOpenScrollY = window.scrollY || 0;
+        footnoteOpenContainerEl = btn.closest('#ingredients-list-container, #menu-grid');
+        footnoteOpenContainerTop = footnoteOpenContainerEl ? footnoteOpenContainerEl.scrollTop : 0;
         btn.classList.add("is-open");
         btn.setAttribute("aria-expanded", "true");
 
         popover.hidden = false;
         popover.classList.remove("is-visible", "is-below");
-        popover.style.left = "0px";
-        popover.style.top = "0px";
 
-        const anchorRect = btn.getBoundingClientRect();
-        const cardW = popover.offsetWidth || 240;
-        const cardH = popover.offsetHeight || 76;
-        const margin = 16;
-        const gap = 10;
-        const navH = window.innerWidth <= 900 ? 48 : 60;
+        if (window.innerWidth <= 900) {
+            popover.style.left = "";
+            popover.style.top = "";
+            popover.style.removeProperty("--caret-x");
+        } else {
+            popover.style.left = "0px";
+            popover.style.top = "0px";
 
-        const anchorCenterX = anchorRect.left + anchorRect.width / 2;
-        const left = Math.max(margin, Math.min(window.innerWidth - cardW - margin, anchorCenterX - cardW / 2));
+            const anchorRect = btn.getBoundingClientRect();
+            const cardW = popover.offsetWidth || 240;
+            const cardH = popover.offsetHeight || 76;
+            const margin = 16;
+            const gap = 10;
+            const navH = 60;
 
-        let top = anchorRect.top - cardH - gap;
-        let isBelow = false;
-        if (top < navH + 10) {
-            top = anchorRect.bottom + gap;
-            isBelow = true;
+            const anchorCenterX = anchorRect.left + anchorRect.width / 2;
+            const left = Math.max(margin, Math.min(window.innerWidth - cardW - margin, anchorCenterX - cardW / 2));
+
+            let top = anchorRect.top - cardH - gap;
+            let isBelow = false;
+            if (top < navH + 10) {
+                top = anchorRect.bottom + gap;
+                isBelow = true;
+            }
+
+            const caretX = Math.max(16, Math.min(cardW - 16, anchorCenterX - left));
+            popover.style.left = `${Math.round(left)}px`;
+            popover.style.top = `${Math.round(top)}px`;
+            popover.style.setProperty("--caret-x", `${Math.round(caretX)}px`);
+            popover.classList.toggle("is-below", isBelow);
         }
-
-        const caretX = Math.max(16, Math.min(cardW - 16, anchorCenterX - left));
-        popover.style.left = `${Math.round(left)}px`;
-        popover.style.top = `${Math.round(top)}px`;
-        popover.style.setProperty("--caret-x", `${Math.round(caretX)}px`);
-        popover.classList.toggle("is-below", isBelow);
 
         requestAnimationFrame(() => {
             if (activeFootnoteBtn === btn) {
@@ -821,10 +1030,13 @@
         if (!sideBySideSection || !stepByStepSection) return;
 
         syncNavbarModeButtons(normalized);
+        if (shouldScroll) {
+            requestCookingWakeLock();
+        }
 
         if (normalized === 'short') {
-            // Reveal incoming section BEFORE hiding outgoing section so mobile WebKit never clamps scrollY back to 0
-            sideBySideSection.style.display = 'block';
+            // Reveal incoming section BEFORE hiding outgoing section; clear inline display so CSS flex stays active
+            sideBySideSection.style.display = '';
             stepByStepSection.style.display = 'none';
 
             try {
@@ -837,18 +1049,21 @@
                 scrollToRecipeSection(sideBySideSection, instantSwap);
             }
             syncIngredientCheckedState(document.getElementById('ingredients-list-container'));
+            syncStepCheckedState();
             syncMobileMenuTabs();
+            updateIngredientsOverflowFade();
             requestAnimationFrame(() => syncCheckedIngredientStrikes());
             setTimeout(() => {
                 updateScrollButtonVisibility();
+                updateIngredientsOverflowFade();
                 syncMobileMenuTabs();
                 syncCheckedIngredientStrikes();
             }, 300);
             updateQalamProgress();
         } else if (normalized === 'long') {
             populateCenteredIngredients();
-            // Reveal incoming section BEFORE hiding outgoing section so mobile WebKit never clamps scrollY back to 0
-            stepByStepSection.style.display = 'block';
+            // Reveal incoming section BEFORE hiding outgoing section; clear inline display so CSS flex stays active
+            stepByStepSection.style.display = '';
             sideBySideSection.style.display = 'none';
             const stepStage = document.querySelector('#sketch-layers .floating-stage');
             if (stepStage && window.RecipeFloatingStage) {
@@ -861,9 +1076,13 @@
                 }
             } catch (e) {}
 
+            syncStepCheckedState();
             requestAnimationFrame(() => syncCheckedIngredientStrikes());
             if (shouldScroll) {
-                scrollToRecipeSection(stepByStepSection, instantSwap);
+                const resumeTarget = (instantSwap && lastActiveStep && lastActiveStep > 0)
+                    ? document.querySelector(`#steps-scrolling-column .step-slide[data-step="${lastActiveStep}"]`)
+                    : null;
+                scrollToRecipeSection(resumeTarget || stepByStepSection, instantSwap);
             }
             updateQalamProgress();
         }
@@ -875,8 +1094,61 @@
             const idx = item.getAttribute('data-ingredient-idx');
             const shouldBeChecked = checkedIngredientIndices.has(idx);
             item.classList.toggle('is-checked', shouldBeChecked);
+            item.setAttribute('aria-checked', shouldBeChecked ? 'true' : 'false');
             if (!shouldBeChecked) {
                 item.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
+            }
+        });
+    }
+
+    function syncStepCheckedState() {
+        document.querySelectorAll('[data-step-idx]').forEach(item => {
+            const idx = item.getAttribute('data-step-idx');
+            const shouldBeChecked = checkedStepIndices.has(idx);
+            item.classList.toggle('is-checked', shouldBeChecked);
+            item.setAttribute('aria-checked', shouldBeChecked ? 'true' : 'false');
+            if (!shouldBeChecked) {
+                item.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
+            }
+        });
+    }
+
+    function resetAllCheckedProgress() {
+        checkedIngredientIndices.clear();
+        checkedStepIndices.clear();
+        savePersistedRecipeState();
+        syncIngredientCheckedState(document.getElementById('ingredients-list-container'));
+        syncIngredientCheckedState(document.getElementById('ingredients-centered-list'));
+        syncStepCheckedState();
+        updateResetButtonsVisibility();
+    }
+
+    function updateIngredientsOverflowFade() {
+        const container = document.getElementById('ingredients-list-container');
+        if (!container) return;
+        if (window.innerWidth <= 900) {
+            container.classList.remove('has-overflow-bottom');
+            return;
+        }
+        const remaining = container.scrollHeight - container.scrollTop - container.clientHeight;
+        container.classList.toggle('has-overflow-bottom', remaining > 12);
+    }
+
+    function syncResponsiveTabpanelAria() {
+        const isMobile = window.innerWidth <= 900;
+        const pairs = [
+            ['menu-col-ingredients', 'mobile-tab-ingredients'],
+            ['menu-col-steps', 'mobile-tab-steps']
+        ];
+        pairs.forEach(([panelId, tabId]) => {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            if (isMobile) {
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', tabId);
+            } else {
+                panel.removeAttribute('role');
+                panel.removeAttribute('aria-labelledby');
             }
         });
     }
@@ -887,14 +1159,23 @@
         if (sourceIngredients && destIngredients) {
             if (destIngredients.children.length === 0) {
                 destIngredients.innerHTML = sourceIngredients.innerHTML;
+                destIngredients.querySelectorAll('.mobile-reset-bar').forEach(el => el.remove());
                 destIngredients.querySelectorAll('.recipe-section').forEach(sec => sec.classList.remove('collapsed'));
                 destIngredients.querySelectorAll('.ingredient-qalam-strike').forEach(el => el.remove());
                 destIngredients.querySelectorAll('.recipe-section-toggle').forEach(btn => {
                     const label = btn.querySelector('span');
                     const staticSpan = document.createElement('span');
-                    staticSpan.textContent = label ? label.textContent : btn.textContent.trim();
+                    staticSpan.innerHTML = label ? label.innerHTML : escapeHtml(btn.textContent.trim());
                     btn.replaceWith(staticSpan);
                 });
+                // Group ingredient section columns into a row so footnotes span their exact combined width
+                const sections = Array.from(destIngredients.querySelectorAll(':scope > .recipe-section'));
+                if (sections.length > 0) {
+                    const row = document.createElement('div');
+                    row.className = 'centered-sections-row';
+                    destIngredients.insertBefore(row, sections[0]);
+                    sections.forEach(sec => row.appendChild(sec));
+                }
             }
             syncIngredientCheckedState(destIngredients);
         }
@@ -957,7 +1238,8 @@
         document.querySelectorAll(
             '#ingredients-list-container .menu-item.is-checked, ' +
             '#ingredients-centered-list .menu-item.is-checked, ' +
-            '#steps-scroll-container .step-card.is-checked'
+            '#steps-scroll-container .step-card.is-checked, ' +
+            '#steps-scrolling-column .step-section-item.is-checked'
         ).forEach(item => {
             buildQalamStrikeLines(item, false);
         });
@@ -1063,26 +1345,33 @@
         const stepsContainer = document.getElementById('steps-scroll-container');
         const scrollStepsBtn = document.getElementById('scroll-steps-btn');
 
-        if (scrollStepsBtn && stepsContainer) {
+        if (scrollStepsBtn && stepsContainer && !scrollStepsBtn.dataset.listenerAdded) {
+            scrollStepsBtn.dataset.listenerAdded = "true";
             scrollStepsBtn.addEventListener('click', () => {
                 const scrollAmount = stepsContainer.clientHeight;
+                const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
                 if (stepsContainer.scrollTop + stepsContainer.clientHeight >= stepsContainer.scrollHeight - 10) {
-                    stepsContainer.scrollTo({ top: 0, behavior: 'smooth' });
+                    stepsContainer.scrollTo({ top: 0, behavior });
                 } else {
-                    stepsContainer.scrollBy({ top: scrollAmount, behavior: 'smooth' });
+                    stepsContainer.scrollBy({ top: scrollAmount, behavior });
                 }
             });
+        }
 
+        if (stepsContainer && scrollStepsBtn && !stepsContainer.dataset.listenerAdded) {
+            stepsContainer.dataset.listenerAdded = "true";
             stepsContainer.addEventListener('scroll', () => {
                 if (stepsContainer.scrollTop + stepsContainer.clientHeight >= stepsContainer.scrollHeight - 10) {
                     scrollStepsBtn.classList.add('at-end');
                 } else {
                     scrollStepsBtn.classList.remove('at-end');
                 }
-            });
+            }, { passive: true });
         }
 
         updateScrollButtonVisibility();
+        updateIngredientsOverflowFade();
+        syncResponsiveTabpanelAria();
 
         const hash = window.location.hash;
         const initialMode = (hash === '#long' || hash === '#step-by-step') ? 'long' : 'short';
@@ -1151,23 +1440,48 @@
                     const isCollapsed = section.classList.toggle('collapsed');
                     toggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
                     updateScrollButtonVisibility();
+                    updateIngredientsOverflowFade();
                 }
             });
         });
 
-        // Mobile & tablet stationary 2-pane tabs + horizontal swipe sync
+        // Conditional reset buttons (re-bound cleanly on each render)
+        document.querySelectorAll('.recipe-progress-reset').forEach(btn => {
+            if (btn.dataset.resetBound) return;
+            btn.dataset.resetBound = "true";
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resetAllCheckedProgress();
+            });
+        });
+
+        // Mobile & tablet stationary 2-pane tabs + horizontal swipe sync + keyboard arrows
         const tabsBar = document.getElementById('mobile-menu-tabs');
         const menuGrid = document.getElementById('menu-grid');
         if (tabsBar && menuGrid && !tabsBar.dataset.listenerAdded) {
             tabsBar.dataset.listenerAdded = "true";
+            const activatePane = (paneIdx) => {
+                menuGrid.scrollTo({
+                    left: paneIdx * menuGrid.clientWidth,
+                    behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+                });
+            };
             tabsBar.addEventListener('click', (e) => {
                 const tab = e.target.closest('.mobile-menu-tab');
                 if (!tab) return;
                 const paneIdx = parseInt(tab.getAttribute('data-pane'), 10) || 0;
-                menuGrid.scrollTo({
-                    left: paneIdx * menuGrid.clientWidth,
-                    behavior: 'smooth'
-                });
+                activatePane(paneIdx);
+            });
+            tabsBar.addEventListener('keydown', (e) => {
+                const tabs = Array.from(tabsBar.querySelectorAll('.mobile-menu-tab'));
+                const cur = tabs.indexOf(document.activeElement);
+                if (cur === -1) return;
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    const next = (cur + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                    tabs[next].focus();
+                    activatePane(next);
+                }
             });
 
             let tabScrollRaf = null;
@@ -1184,77 +1498,173 @@
             document.fonts.ready.then(() => {
                 syncMobileMenuTabs();
                 syncCheckedIngredientStrikes();
+                updateIngredientsOverflowFade();
             });
         }
 
-        // Click/tap-to-cross-off ingredients (side-by-side + mise en place) and steps with qalam brush stroke
+        // Click/tap/keyboard cross-off for ingredients (side-by-side + mise en place) and steps (both views)
+        const toggleCheckableItem = (containerEl, itemEl) => {
+            if (!itemEl) return;
+            const isChecked = itemEl.classList.toggle('is-checked');
+            itemEl.setAttribute('aria-checked', isChecked ? 'true' : 'false');
+
+            const markHintSeen = () => {
+                try {
+                    if (window.localStorage) window.localStorage.setItem("kitchen_strike_hint_seen", "1");
+                } catch (e) {}
+                document.querySelectorAll(".mobile-ingredient-hint:not(.is-dismissed), .desktop-strike-hint:not(.is-dismissed)").forEach(hintEl => {
+                    hintEl.classList.add("is-dismissed");
+                });
+            };
+
+            const ingIdx = itemEl.getAttribute('data-ingredient-idx');
+            const stepIdx = itemEl.getAttribute('data-step-idx');
+            if (ingIdx !== null) {
+                if (isChecked) {
+                    checkedIngredientIndices.add(ingIdx);
+                    markHintSeen();
+                } else {
+                    checkedIngredientIndices.delete(ingIdx);
+                }
+                const twinId = containerEl.id === 'ingredients-centered-list'
+                    ? 'ingredients-list-container'
+                    : 'ingredients-centered-list';
+                const twinContainer = document.getElementById(twinId);
+                const twinItem = twinContainer
+                    ? twinContainer.querySelector(`.menu-item[data-ingredient-idx="${ingIdx}"]`)
+                    : null;
+                if (twinItem) {
+                    twinItem.classList.toggle('is-checked', isChecked);
+                    twinItem.setAttribute('aria-checked', isChecked ? 'true' : 'false');
+                    if (!isChecked) {
+                        twinItem.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
+                    }
+                }
+            } else if (stepIdx !== null) {
+                if (isChecked) {
+                    checkedStepIndices.add(stepIdx);
+                    markHintSeen();
+                } else {
+                    checkedStepIndices.delete(stepIdx);
+                }
+                document.querySelectorAll(`[data-step-idx="${stepIdx}"]`).forEach(other => {
+                    if (other === itemEl) return;
+                    other.classList.toggle('is-checked', isChecked);
+                    other.setAttribute('aria-checked', isChecked ? 'true' : 'false');
+                    if (!isChecked) {
+                        other.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
+                    }
+                });
+            }
+
+            savePersistedRecipeState();
+            updateResetButtonsVisibility();
+
+            if (isChecked) {
+                buildQalamStrikeLines(itemEl, !prefersReducedMotion());
+            } else {
+                const existingStrikes = itemEl.querySelectorAll('.ingredient-qalam-strike');
+                existingStrikes.forEach(s => {
+                    s.style.transitionDelay = '0ms';
+                    s.classList.remove('is-drawn');
+                });
+                setTimeout(() => {
+                    if (!itemEl.classList.contains('is-checked')) {
+                        itemEl.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
+                    }
+                }, 380);
+            }
+        };
+
         const bindQalamStrikeContainer = (containerEl) => {
             if (!containerEl || containerEl.dataset.strikeBound) return;
             containerEl.dataset.strikeBound = "true";
             containerEl.addEventListener('click', (e) => {
                 if (e.target.closest('a, button')) return;
-                const menuItem = e.target.closest('.menu-item');
-                if (!menuItem) return;
-
-                const isChecked = menuItem.classList.toggle('is-checked');
-                const ingIdx = menuItem.getAttribute('data-ingredient-idx');
-                if (ingIdx !== null) {
-                    if (isChecked) {
-                        checkedIngredientIndices.add(ingIdx);
-                        try {
-                            if (window.localStorage) window.localStorage.setItem("kitchen_strike_hint_seen", "1");
-                        } catch (e) {}
-                        document.querySelectorAll(".mobile-ingredient-hint:not(.is-dismissed)").forEach(hintEl => {
-                            hintEl.classList.add("is-dismissed");
-                        });
-                    } else {
-                        checkedIngredientIndices.delete(ingIdx);
-                    }
-
-                    const twinId = containerEl.id === 'ingredients-centered-list'
-                        ? 'ingredients-list-container'
-                        : 'ingredients-centered-list';
-                    const twinContainer = document.getElementById(twinId);
-                    const twinItem = twinContainer
-                        ? twinContainer.querySelector(`.menu-item[data-ingredient-idx="${ingIdx}"]`)
-                        : null;
-                    if (twinItem) {
-                        twinItem.classList.toggle('is-checked', isChecked);
-                        if (!isChecked) {
-                            twinItem.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
-                        }
-                    }
-                }
-
-                if (isChecked) {
-                    buildQalamStrikeLines(menuItem, true);
-                } else {
-                    const existingStrikes = menuItem.querySelectorAll('.ingredient-qalam-strike');
-                    existingStrikes.forEach(s => {
-                        s.style.transitionDelay = '0ms';
-                        s.classList.remove('is-drawn');
-                    });
-                    setTimeout(() => {
-                        if (!menuItem.classList.contains('is-checked')) {
-                            menuItem.querySelectorAll('.ingredient-qalam-strike').forEach(s => s.remove());
-                        }
-                    }, 380);
+                const itemEl = e.target.closest('.menu-item[data-ingredient-idx], .step-card[data-step-idx], .step-section-item[data-step-idx]');
+                if (itemEl) toggleCheckableItem(containerEl, itemEl);
+            });
+            containerEl.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                if (e.target.closest('a, button')) return;
+                const itemEl = e.target.closest('.menu-item[data-ingredient-idx], .step-card[data-step-idx], .step-section-item[data-step-idx]');
+                if (itemEl) {
+                    e.preventDefault();
+                    toggleCheckableItem(containerEl, itemEl);
                 }
             });
         };
         bindQalamStrikeContainer(document.getElementById('ingredients-list-container'));
         bindQalamStrikeContainer(document.getElementById('ingredients-centered-list'));
         bindQalamStrikeContainer(document.getElementById('steps-scroll-container'));
+        bindQalamStrikeContainer(document.getElementById('steps-scrolling-column'));
         bindFootnotePopoverInteractions();
 
-        [document.getElementById('ingredients-list-container'), menuGrid].forEach(scrollEl => {
+        const ingListEl = document.getElementById('ingredients-list-container');
+        if (ingListEl && !ingListEl.dataset.overflowFadeBound) {
+            ingListEl.dataset.overflowFadeBound = "true";
+            ingListEl.addEventListener('scroll', updateIngredientsOverflowFade, { passive: true });
+        }
+
+        [ingListEl, menuGrid].forEach(scrollEl => {
             if (scrollEl && !scrollEl.dataset.footnoteScrollBound) {
                 scrollEl.dataset.footnoteScrollBound = "true";
                 scrollEl.addEventListener('scroll', () => {
-                    if (activeFootnoteBtn) closeFootnotePopover(false);
+                    if (!activeFootnoteBtn) return;
+                    if (scrollEl === footnoteOpenContainerEl && Math.abs(scrollEl.scrollTop - footnoteOpenContainerTop) <= 24) {
+                        return;
+                    }
+                    closeFootnotePopover(false);
                 }, { passive: true });
             }
         });
+
+        // Keyboard j/k step navigation in the journey (when no input is focused)
+        if (!document.documentElement.dataset.journeyKeyNavBound) {
+            document.documentElement.dataset.journeyKeyNavBound = "true";
+            document.addEventListener('keydown', (e) => {
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                const tag = document.activeElement && document.activeElement.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable)) {
+                    return;
+                }
+                const stepSection = document.getElementById('step-by-step');
+                if (!stepSection || stepSection.style.display === 'none') return;
+                if (e.key !== 'j' && e.key !== 'k') return;
+                const slides = [
+                    document.getElementById('step-page-ingredients'),
+                    ...Array.from(document.querySelectorAll('#steps-scrolling-column .step-slide'))
+                ].filter(Boolean);
+                if (slides.length === 0) return;
+                const targetY = window.innerHeight * 0.5;
+                let curIdx = 0;
+                let bestDist = Infinity;
+                slides.forEach((s, idx) => {
+                    const r = s.getBoundingClientRect();
+                    const d = Math.abs((r.top + r.height / 2) - targetY);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        curIdx = idx;
+                    }
+                });
+                const nextIdx = e.key === 'j'
+                    ? Math.min(slides.length - 1, curIdx + 1)
+                    : Math.max(0, curIdx - 1);
+                if (nextIdx !== curIdx) {
+                    e.preventDefault();
+                    slides[nextIdx].scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+                }
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    wakeLockAttempted = false;
+                    if (lastNavbarPastCover) {
+                        requestCookingWakeLock();
+                    }
+                }
+            });
+        }
 
         // Urdu Qalam Progress Bar
         setupQalamProgressBar();
@@ -1319,32 +1729,48 @@
         });
     }
 
+    let resizeRafId = null;
     window.addEventListener('resize', () => {
         if (activeFootnoteBtn) closeFootnotePopover(false);
-        updateScrollButtonVisibility();
-        if (window.RecipeQalamProgress) {
-            window.RecipeQalamProgress.positionQalamProgressBar();
-        }
-        updateQalamProgress();
-        syncMobileMenuTabs();
-        syncCheckedIngredientStrikes();
-        updateNavbarScrollState();
-        if (window.RecipeFloatingStage) {
-            document.querySelectorAll('.floating-stage').forEach(stage => {
-                window.RecipeFloatingStage.layoutFloatingStage(stage, { activeOnly: Boolean(stage.querySelector('.floating-item.is-inactive')) });
-            });
-        }
+        if (resizeRafId) return;
+        resizeRafId = requestAnimationFrame(() => {
+            resizeRafId = null;
+            updateScrollButtonVisibility();
+            updateIngredientsOverflowFade();
+            syncResponsiveTabpanelAria();
+            if (window.RecipeQalamProgress) {
+                window.RecipeQalamProgress.positionQalamProgressBar();
+            }
+            updateQalamProgress();
+            syncMobileMenuTabs();
+            syncCheckedIngredientStrikes();
+            updateNavbarScrollState();
+            if (window.RecipeFloatingStage) {
+                if (window.innerWidth > 900 && typeof window.RecipeFloatingStage.clearMobileFocus === 'function') {
+                    window.RecipeFloatingStage.clearMobileFocus(document);
+                }
+                document.querySelectorAll('.floating-stage').forEach(stage => {
+                    window.RecipeFloatingStage.layoutFloatingStage(stage, { activeOnly: Boolean(stage.querySelector('.floating-item.is-inactive')) });
+                });
+            }
+        });
     }, { passive: true });
 
     let scrollRafId = null;
     window.addEventListener('scroll', () => {
-        if (activeFootnoteBtn) closeFootnotePopover(false);
+        if (activeFootnoteBtn && Math.abs((window.scrollY || 0) - footnoteOpenScrollY) > 24) {
+            closeFootnotePopover(false);
+        }
         if (scrollRafId) return;
         scrollRafId = requestAnimationFrame(() => {
             scrollRafId = null;
-            updateNavbarScrollState();
-            updateQalamProgress();
+            // Read-heavy checks first before DOM writes to prevent forced synchronous layouts
             evaluateActiveStep();
+            const pastCover = updateNavbarScrollState();
+            updateQalamProgress();
+            if (pastCover) {
+                requestCookingWakeLock();
+            }
         });
     }, { passive: true });
 

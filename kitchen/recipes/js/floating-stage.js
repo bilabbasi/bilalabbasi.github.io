@@ -74,6 +74,60 @@
         return String(rounded);
     }
 
+    function escapeHtml(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function prefersReducedMotion() {
+        return typeof window !== "undefined" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    function formatDisplayAmount(val) {
+        if (val === undefined || val === null) return "";
+        const raw = String(val).trim();
+        if (!raw) return "";
+        if (raw.includes("/") || raw.includes("-") || !/^\d+\.\d+$/.test(raw)) {
+            return raw;
+        }
+        const num = Number(raw);
+        if (!Number.isFinite(num)) return raw;
+        return formatSummedAmount(num, true);
+    }
+
+    const VOLUME_TO_TSP = {
+        tsp: 1,
+        tbsp: 3,
+        cup: 48,
+        cups: 48
+    };
+
+    function formatNormalizedVolume(totalTsp, catalog) {
+        const units = (catalog && catalog.units) || {};
+        const pick = (val, key) => {
+            const u = units[key] || { en: key, ur: key };
+            const amt = formatSummedAmount(val, true);
+            return {
+                en: [amt, u.en].filter(Boolean).join(" "),
+                ur: [amt, u.ur].filter(Boolean).join(" ")
+            };
+        };
+        if (totalTsp >= 48 && Math.abs((totalTsp / 48) * 4 - Math.round((totalTsp / 48) * 4)) < 0.05) {
+            const cupsVal = totalTsp / 48;
+            return pick(cupsVal, cupsVal > 1 ? "cups" : "cup");
+        }
+        if (totalTsp >= 3 && Math.abs((totalTsp / 3) * 4 - Math.round((totalTsp / 3) * 4)) < 0.05) {
+            return pick(totalTsp / 3, "tbsp");
+        }
+        return pick(totalTsp, "tsp");
+    }
+
     function hasCompleteAssets(items, recipe) {
         if (!Array.isArray(items) || items.length === 0) return false;
         const catalog = (typeof INGREDIENT_CATALOG !== "undefined") ? INGREDIENT_CATALOG : null;
@@ -82,6 +136,8 @@
             : null;
 
         const allItemsReady = items.every(item => {
+            // Optional-art tools (image === "", e.g. bowl) never block floating stage readiness
+            if (item.kind === "tool" && !item.rawImgSrc) return true;
             if (!item.rawImgSrc) return false;
             if (existingSet && !existingSet.has(item.rawImgSrc)) return false;
             return true;
@@ -135,12 +191,14 @@
                 const id = `ing:${nameKey}:${form}`;
                 const rawImg = (item.forms && item.forms[form]) ? item.forms[form] : "";
                 const unitKey = entry.unit || "";
-                const unitObj = (catalog.units && catalog.units[unitKey]) || null;
+                const suppressWholeUnit = unitKey === "whole" && form !== "whole";
+                const effectiveUnitKey = suppressWholeUnit ? "" : unitKey;
+                const unitObj = effectiveUnitKey && catalog.units ? catalog.units[effectiveUnitKey] : null;
                 const amountVal = (entry.amount !== undefined && entry.amount !== null) ? entry.amount : "";
-                const amountRaw = String(amountVal).trim();
+                const amountRaw = formatDisplayAmount(amountVal);
                 const amountNum = parseAmount(amountVal);
-                const qtyEn = [amountRaw, unitObj ? unitObj.en : unitKey].filter(Boolean).join(" ");
-                const qtyUr = [amountRaw, unitObj ? unitObj.ur : unitKey].filter(Boolean).join(" ");
+                const qtyEn = [amountRaw, unitObj ? unitObj.en : effectiveUnitKey].filter(Boolean).join(" ");
+                const qtyUr = [amountRaw, unitObj ? unitObj.ur : effectiveUnitKey].filter(Boolean).join(" ");
 
                 if (!byId.has(id)) {
                     byId.set(id, {
@@ -159,7 +217,7 @@
                 }
                 const rec = byId.get(id);
                 rec.perStep[stepNum] = { qtyEn, qtyUr };
-                rec._totals.push({ amountNum, amountRaw, unitKey, unitObj });
+                rec._totals.push({ amountNum, amountRaw, unitKey: effectiveUnitKey, unitObj });
             });
         });
 
@@ -173,13 +231,19 @@
                 } else {
                     const firstUnit = rec._totals[0].unitKey;
                     const allSameUnit = rec._totals.every(t => t.unitKey === firstUnit && !Number.isNaN(t.amountNum));
+                    const allVolumeUnits = rec._totals.every(t => Object.prototype.hasOwnProperty.call(VOLUME_TO_TSP, t.unitKey) && !Number.isNaN(t.amountNum));
                     if (allSameUnit) {
                         const sum = rec._totals.reduce((acc, t) => acc + t.amountNum, 0);
-                        const preferFraction = rec._totals.some(t => t.amountRaw.includes("/"));
+                        const preferFraction = true;
                         const formatted = formatSummedAmount(sum, preferFraction);
                         const unitObj = rec._totals[0].unitObj;
                         rec.totalQtyEn = [formatted, unitObj ? unitObj.en : firstUnit].filter(Boolean).join(" ");
                         rec.totalQtyUr = [formatted, unitObj ? unitObj.ur : firstUnit].filter(Boolean).join(" ");
+                    } else if (allVolumeUnits) {
+                        const totalTsp = rec._totals.reduce((acc, t) => acc + t.amountNum * VOLUME_TO_TSP[t.unitKey], 0);
+                        const vol = formatNormalizedVolume(totalTsp, catalog);
+                        rec.totalQtyEn = vol.en;
+                        rec.totalQtyUr = vol.ur;
                     } else {
                         const uniqueEn = [...new Set(rec._totals.map(t => `${t.amountRaw} ${t.unitObj ? t.unitObj.en : t.unitKey}`.trim()).filter(Boolean))];
                         const uniqueUr = [...new Set(rec._totals.map(t => `${t.amountRaw} ${t.unitObj ? t.unitObj.ur : t.unitKey}`.trim()).filter(Boolean))];
@@ -193,8 +257,33 @@
         return items;
     }
 
+    function clearDesktopInlineStageStyles(stage) {
+        if (!stage) return;
+        stage.classList.remove('is-hover-lens');
+        stage.querySelectorAll('.floating-item').forEach(el => {
+            el.style.removeProperty('left');
+            el.style.removeProperty('top');
+            el.style.removeProperty('--item-size');
+            el.style.removeProperty('transform');
+            el.style.removeProperty('filter');
+            el.style.removeProperty('opacity');
+            el.style.removeProperty('z-index');
+            el.style.removeProperty('--dock-scale');
+            el.style.removeProperty('--dock-dx');
+            el.style.removeProperty('--dock-dy');
+            el.style.removeProperty('--dock-blur');
+            el.style.removeProperty('--dock-opacity');
+            el.style.removeProperty('--dock-text-opacity');
+            el.style.removeProperty('--dock-z');
+        });
+    }
+
     function layoutFloatingStage(stage, { activeOnly = false } = {}) {
-        if (!stage || window.innerWidth <= 900) return;
+        if (!stage) return;
+        if (window.innerWidth <= 900) {
+            clearDesktopInlineStageStyles(stage);
+            return;
+        }
         const W = stage.clientWidth;
         const H = stage.clientHeight;
         if (W < 120 || H < 120) return;
@@ -247,11 +336,17 @@
                 }
             }
         } else {
+            // Center partial final rows symmetrically so hero grid has no awkward middle hole
+            const basePerRow = Math.floor(count / rows);
+            const extra = count % rows;
             for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
+                const rowCount = basePerRow + (r < extra ? 1 : 0);
+                const y = ((r + 0.5) / rows) * (usableH - 80) + 40;
+                for (let c = 0; c < rowCount; c++) {
+                    const x = ((c + 0.5) / rowCount) * (W - 100) + 50;
                     slots.push({
-                        x: ((c + 0.5) / cols) * (W - 100) + 50 + (rand() - 0.5) * 28,
-                        y: ((r + 0.5) / rows) * (usableH - 80) + 40 + (rand() - 0.5) * 22
+                        x: x + (rand() - 0.5) * 24,
+                        y: y + (rand() - 0.5) * 20
                     });
                 }
             }
@@ -286,6 +381,7 @@
         const padX = activeOnly ? lensCfg.stepPaddingPx : lensCfg.heroPaddingPx;
         const padY = activeOnly ? 22 : 14;
         for (let iter = 0; iter < 240; iter++) {
+            let moved = false;
             for (let i = 0; i < boxes.length; i++) {
                 for (let j = i + 1; j < boxes.length; j++) {
                     const a = boxes[i];
@@ -297,6 +393,7 @@
                     const overlapX = minX - Math.abs(dx);
                     const overlapY = minY - Math.abs(dy);
                     if (overlapX > 0 && overlapY > 0) {
+                        moved = true;
                         if (overlapX < overlapY) {
                             const dir = dx >= 0 ? 1 : -1;
                             const push = overlapX * 0.55;
@@ -312,9 +409,15 @@
                 }
                 const halfW = boxes[i].w * 0.5 + 10;
                 const halfH = boxes[i].h * 0.5 + 8;
-                boxes[i].x = Math.max(halfW, Math.min(W - halfW, boxes[i].x));
-                boxes[i].y = Math.max(halfH, Math.min(usableH - halfH, boxes[i].y));
+                const clampedX = Math.max(halfW, Math.min(W - halfW, boxes[i].x));
+                const clampedY = Math.max(halfH, Math.min(usableH - halfH, boxes[i].y));
+                if (clampedX !== boxes[i].x || clampedY !== boxes[i].y) {
+                    moved = true;
+                    boxes[i].x = clampedX;
+                    boxes[i].y = clampedY;
+                }
             }
+            if (!moved) break;
         }
 
         boxes.forEach(b => {
@@ -332,33 +435,35 @@
     }
 
     function buildFloatingMediaHtml(item) {
+        const safeForm = escapeHtml(item.form);
         if (!item.imgSrc) {
-            return `<div class="floating-item-placeholder"><span>${item.form}</span></div>`;
+            return `<div class="floating-item-placeholder"><span>${safeForm}</span></div>`;
         }
-        return `<img src="${item.imgSrc}" alt="${item.en} (${item.form})" class="floating-item-img" decoding="sync" loading="eager" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <div class="floating-item-placeholder" style="display:none"><span>${item.form}</span></div>`;
+        return `<img src="${escapeHtml(item.imgSrc)}" alt="${escapeHtml(item.en)} (${safeForm})" class="floating-item-img" decoding="sync" loading="eager" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="floating-item-placeholder" style="display:none"><span>${safeForm}</span></div>`;
     }
 
     function renderBilingualTextHtml(enText, urText) {
-        return `<span class="floating-text-en" aria-hidden="false">${enText}</span><span class="floating-text-ur" dir="rtl" lang="ur" aria-hidden="true">${urText}</span>`;
+        return `<span class="floating-text-en" aria-hidden="false">${escapeHtml(enText)}</span><span class="floating-text-ur" dir="rtl" lang="ur" aria-hidden="true">${escapeHtml(urText)}</span>`;
     }
 
     function renderFloatingStageHtml(items, { isStepStage, seedKey }) {
-        const itemsHtml = items.map(item => {
+        const visualItems = items.filter(item => !(item.kind === "tool" && !item.rawImgSrc));
+        const itemsHtml = visualItems.map(item => {
             const mediaHtml = buildFloatingMediaHtml(item);
             const stepKeys = Object.keys(item.perStep).join(",");
             const stepDataAttr = isStepStage
-                ? `data-step-map='${JSON.stringify(item.perStep).replace(/'/g, "&#39;")}' data-total-qty-en="${item.totalQtyEn}" data-total-qty-ur="${item.totalQtyUr}" data-steps="${stepKeys}"`
+                ? `data-step-map="${escapeHtml(JSON.stringify(item.perStep))}" data-total-qty-en="${escapeHtml(item.totalQtyEn)}" data-total-qty-ur="${escapeHtml(item.totalQtyUr)}" data-steps="${escapeHtml(stepKeys)}"`
                 : "";
             const enLabel = formatFloatingItemLabel(item);
 
             return `
                 <button type="button"
-                    class="floating-item floating-item-${item.kind} is-active"
-                    data-en-name="${enLabel}"
-                    data-ur-name="${item.ur}"
-                    data-current-qty-en="${item.totalQtyEn}"
-                    data-current-qty-ur="${item.totalQtyUr}"
+                    class="floating-item floating-item-${escapeHtml(item.kind)} is-active"
+                    data-en-name="${escapeHtml(enLabel)}"
+                    data-ur-name="${escapeHtml(item.ur)}"
+                    data-current-qty-en="${escapeHtml(item.totalQtyEn)}"
+                    data-current-qty-ur="${escapeHtml(item.totalQtyUr)}"
                     aria-pressed="false"
                     ${stepDataAttr}>
                     <div class="floating-item-media">${mediaHtml}</div>
@@ -369,16 +474,17 @@
         }).join("");
 
         return `
-            <div class="floating-stage ${isStepStage ? 'is-step-stage' : 'is-hero-stage'}" data-seed="${seedKey}">
+            <div class="floating-stage ${isStepStage ? 'is-step-stage' : 'is-hero-stage'}" data-seed="${escapeHtml(seedKey)}">
                 ${itemsHtml}
             </div>
         `;
     }
 
     function renderMobileSwipeStageHtml(items, totalSteps) {
+        const visualItems = items.filter(item => !(item.kind === "tool" && !item.rawImgSrc));
         const panes = [];
         for (let stepNum = 1; stepNum <= totalSteps; stepNum++) {
-            const stepItems = items.filter(it => Boolean(it.perStep[stepNum]));
+            const stepItems = visualItems.filter(it => Boolean(it.perStep[stepNum]));
             const cardsHtml = stepItems.map(item => {
                 const stepEntry = item.perStep[stepNum];
                 const mediaHtml = buildFloatingMediaHtml(item);
@@ -386,11 +492,11 @@
 
                 return `
                     <button type="button"
-                        class="floating-item floating-item-${item.kind} is-active"
-                        data-en-name="${enLabel}"
-                        data-ur-name="${item.ur}"
-                        data-current-qty-en="${stepEntry.qtyEn}"
-                        data-current-qty-ur="${stepEntry.qtyUr}"
+                        class="floating-item floating-item-${escapeHtml(item.kind)} is-active"
+                        data-en-name="${escapeHtml(enLabel)}"
+                        data-ur-name="${escapeHtml(item.ur)}"
+                        data-current-qty-en="${escapeHtml(stepEntry.qtyEn)}"
+                        data-current-qty-ur="${escapeHtml(stepEntry.qtyUr)}"
                         aria-pressed="false">
                         <div class="floating-item-media">${mediaHtml}</div>
                         <span class="floating-item-name">${renderBilingualTextHtml(enLabel, item.ur)}</span>
@@ -515,6 +621,10 @@
 
         function runStep() {
             nextTimer = null;
+            // Stay asleep when off-screen or backgrounded; IntersectionObserver / visibilitychange will wake us
+            if (!isVisible || (typeof document !== 'undefined' && document.hidden)) {
+                return;
+            }
             if (!canRun()) {
                 scheduleNext(1200);
                 return;
@@ -610,6 +720,9 @@
         let pointerY = null;
         let rafId = null;
         let cachedLensCfg = getFloatingLensConfig();
+        let cachedReducedMotion = prefersReducedMotion();
+        let cachedItems = [];
+        let centersDirty = true;
         const animState = new WeakMap();
 
         initAmbientHeroUrdu(stage, () => pointerX !== null && window.innerWidth > 900);
@@ -617,43 +730,61 @@
         const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         if (!finePointer) return;
 
+        function refreshItemCenters() {
+            const stageRect = stage.getBoundingClientRect();
+            const nodes = stage.querySelectorAll('.floating-item:not(.is-inactive)');
+            cachedItems = Array.from(nodes).map(item => {
+                let st = animState.get(item);
+                if (!st) {
+                    st = { scale: 1, dx: 0, dy: 0, blur: 0, opacity: 1, textOpacity: 1, z: 1, lastBlur: '', lastOp: '', lastTextOp: '', lastZ: '' };
+                    animState.set(item, st);
+                }
+                const rect = item.getBoundingClientRect();
+                return {
+                    item,
+                    st,
+                    relCx: (rect.left - stageRect.left) + rect.width / 2 - st.dx,
+                    relCy: (rect.top - stageRect.top) + rect.height / 2 - st.dy,
+                    nameEl: item.querySelector('.floating-item-name'),
+                    qtyEl: item.querySelector('.floating-item-qty')
+                };
+            });
+            centersDirty = false;
+        }
+
         function stepAppleWatchLens() {
             const { maxScale, baseScale, radiusPx: sigma, neighborPushPx: pushPx, maxBlurPx, minOpacity, focusThreshold, spring } = cachedLensCfg;
+            if (centersDirty || cachedItems.length === 0) {
+                refreshItemCenters();
+            }
 
-            const items = stage.querySelectorAll('.floating-item:not(.is-inactive)');
             let anyMoving = false;
             const twoSigmaSq = 2 * sigma * sigma;
+            const stageRect = (pointerX !== null && pointerY !== null) ? stage.getBoundingClientRect() : null;
+            const localPtrX = stageRect ? (pointerX - stageRect.left) : null;
+            const localPtrY = stageRect ? (pointerY - stageRect.top) : null;
 
             let peakFocus = 0;
             let peakItem = null;
-            const foci = [];
-            items.forEach(item => {
-                let st = animState.get(item);
-                if (!st) {
-                    st = { scale: 1, dx: 0, dy: 0, blur: 0, opacity: 1, textOpacity: 1 };
-                    animState.set(item, st);
-                }
+            const foci = cachedItems.map(entry => {
                 let g = 0;
                 let vx = 0;
                 let vy = 0;
                 let dist = Infinity;
-                if (pointerX !== null && pointerY !== null) {
-                    const rect = item.getBoundingClientRect();
-                    const cx = rect.left + rect.width / 2 - st.dx;
-                    const cy = rect.top + rect.height / 2 - st.dy;
-                    vx = cx - pointerX;
-                    vy = cy - pointerY;
+                if (localPtrX !== null && localPtrY !== null) {
+                    vx = entry.relCx - localPtrX;
+                    vy = entry.relCy - localPtrY;
                     dist = Math.hypot(vx, vy);
                     g = Math.exp(-(dist * dist) / twoSigmaSq);
                     if (g > peakFocus) {
                         peakFocus = g;
-                        peakItem = item;
+                        peakItem = entry.item;
                     }
                 }
-                foci.push({ item, st, g, vx, vy, dist });
+                return { ...entry, g, vx, vy, dist };
             });
 
-            foci.forEach(({ item, st, g, vx, vy, dist }) => {
+            foci.forEach(({ item, st, nameEl, qtyEl, g, vx, vy, dist }) => {
                 let targetScale = 1;
                 let targetDx = 0;
                 let targetDy = 0;
@@ -698,35 +829,67 @@
                     anyMoving = true;
                 }
 
-                item.style.setProperty('--dock-scale', st.scale.toFixed(3));
-                item.style.setProperty('--dock-dx', `${st.dx.toFixed(1)}px`);
-                item.style.setProperty('--dock-dy', `${st.dy.toFixed(1)}px`);
-                item.style.setProperty('--dock-blur', `${st.blur.toFixed(2)}px`);
-                item.style.setProperty('--dock-opacity', st.opacity.toFixed(3));
-                item.style.setProperty('--dock-text-opacity', st.textOpacity.toFixed(3));
-                item.style.setProperty('--dock-z', String(z));
+                // Write direct GPU-composited properties (avoiding inherited custom-property style recalc cascades)
+                const halfScale = (st.scale * 0.5).toFixed(4);
+                item.style.transform = `translate3d(calc(-50% + ${st.dx.toFixed(1)}px), calc(-50% + ${st.dy.toFixed(1)}px), 0) scale(${halfScale})`;
+
+                const blurStr = st.blur >= 0.08 ? `blur(${st.blur.toFixed(1)}px)` : '';
+                if (blurStr !== st.lastBlur) {
+                    st.lastBlur = blurStr;
+                    item.style.filter = blurStr;
+                }
+
+                const opStr = st.opacity < 0.995 ? st.opacity.toFixed(3) : '';
+                if (opStr !== st.lastOp) {
+                    st.lastOp = opStr;
+                    item.style.opacity = opStr;
+                }
+
+                const textOpStr = st.textOpacity < 0.995 ? st.textOpacity.toFixed(3) : '';
+                if (textOpStr !== st.lastTextOp) {
+                    st.lastTextOp = textOpStr;
+                    if (nameEl) nameEl.style.opacity = textOpStr;
+                    if (qtyEl) qtyEl.style.opacity = textOpStr;
+                }
+
+                const zStr = z > 1 ? String(z) : '';
+                if (zStr !== st.lastZ) {
+                    st.lastZ = zStr;
+                    item.style.zIndex = zStr;
+                }
             });
 
             if (anyMoving) {
                 rafId = requestAnimationFrame(stepAppleWatchLens);
             } else {
                 rafId = null;
+                if (pointerX === null && pointerY === null) {
+                    stage.classList.remove('is-hover-lens');
+                    centersDirty = true;
+                }
             }
         }
 
-        stage.addEventListener('mousemove', (e) => {
-            if (window.innerWidth <= 900) return;
+        stage.addEventListener('mouseenter', () => {
+            cachedReducedMotion = prefersReducedMotion();
             cachedLensCfg = getFloatingLensConfig();
+            centersDirty = true;
+        });
+
+        stage.addEventListener('mousemove', (e) => {
+            if (window.innerWidth <= 900 || cachedReducedMotion) return;
             pointerX = e.clientX;
             pointerY = e.clientY;
+            if (!stage.classList.contains('is-hover-lens')) {
+                stage.classList.add('is-hover-lens');
+            }
             if (!rafId) {
                 rafId = requestAnimationFrame(stepAppleWatchLens);
             }
         });
 
         stage.addEventListener('mouseleave', () => {
-            if (window.innerWidth <= 900) return;
-            cachedLensCfg = getFloatingLensConfig();
+            if (window.innerWidth <= 900 || cachedReducedMotion) return;
             pointerX = null;
             pointerY = null;
             if (!rafId) {
@@ -835,6 +998,7 @@
         renderMobileSwipeStageHtml,
         bindFloatingStageInteractions,
         bindMobileSwipeUrduToggles,
+        clearMobileFocus,
         updateMobileSwipeStage,
         updateStickyFloatingLayer
     };

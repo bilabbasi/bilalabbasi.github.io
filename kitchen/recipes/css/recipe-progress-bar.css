@@ -141,6 +141,9 @@
     transform: translate(-50%, -50%);
     width: 18px;
     height: 18px;
+    padding: 0;
+    border: none;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -148,6 +151,14 @@
     cursor: pointer;
     transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 10;
+}
+
+.qalam-step-marker:focus-visible,
+.mobile-qalam-marker:focus-visible,
+.mobile-qalam-progress-track:focus-visible {
+    outline: 2px solid var(--link-hover, #693501);
+    outline-offset: 4px;
+    border-radius: 4px;
 }
 
 .qalam-marker-halo {
@@ -275,7 +286,8 @@
 }
 
 /* Mobile horizontal Qalam track (hidden on desktop) */
-.mobile-qalam-progress-track {
+.mobile-qalam-progress-track,
+.mobile-qalam-label {
     display: none;
 }
 
@@ -283,6 +295,23 @@
     #qalam-progress-container,
     .qalam-progress-container {
         display: none !important;
+    }
+
+    .mobile-qalam-label {
+        display: block;
+        width: calc(100% - 48px);
+        margin: 0 auto 2px auto;
+        text-align: center;
+        font-family: var(--font-sans);
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        text-transform: lowercase;
+        color: var(--text-muted, #6b7280);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex-shrink: 0;
     }
 
     .mobile-qalam-progress-track {
@@ -344,6 +373,9 @@
         transform: translate(-50%, -50%);
         width: 8px;
         height: 8px;
+        padding: 0;
+        border: none;
+        background: transparent;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -384,5 +416,16 @@
 
     .mobile-qalam-marker.is-active .ink-blot-core {
         stroke-width: 1.3px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qalam-progress-container,
+    .qalam-step-marker,
+    .qalam-step-marker .ink-blot-core,
+    .qalam-progress-tooltip,
+    .mobile-qalam-marker,
+    .mobile-qalam-marker .ink-blot-core {
+        transition-duration: 0.01ms !important;
     }
 }

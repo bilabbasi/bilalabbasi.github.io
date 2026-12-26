@@ -25,8 +25,9 @@
     <script src="../../config.js"></script>
     <script src="../../js/theme.js"></script>
 
-    <!-- Markdown Parser Library: Vendored locally -->
+    <!-- Markdown Parser Library & file:/// Essay Fallback -->
     <script src="../../assets/marked.min.js" defer></script>
+    <script src="us.js" defer></script>
 
     <!-- Kitchen Page Loaders & Navigation Controller -->
     <script src="../kitchen.js" defer></script>
@@ -40,20 +41,22 @@
         <header class="navbar" data-current="ammi"></header>
 
         <!-- About / Me Section -->
-        <section class="about-section" id="me">
-            <header class="split-title-header" data-space="ammi"></header>
+        <main class="kitchen-main">
+            <section class="about-section" id="me">
+                <header class="split-title-header" data-space="ammi"></header>
 
-            <div class="about-grid">
-                <div class="about-column about-text">
-                    <div id="us-content"></div>
+                <div class="about-grid">
+                    <div class="about-column about-text">
+                        <div id="us-content"></div>
+                    </div>
+                    <div class="about-column">
+                        <img class="about-img" src="../../assets/photos/bilal_baby.png"
+                            alt="Picture of Bilal's mom holding him in the kitchen sink.">
+                    </div>
                 </div>
-                <div class="about-column">
-                    <img class="about-img" src="../../assets/photos/bilal_baby.png"
-                        alt="Picture of Bilal's mom holding him in the kitchen sink.">
-                </div>
-            </div>
 
-        </section>
+            </section>
+        </main>
 
         <!-- Footer -->
         <footer class="footer">

@@ -29,7 +29,7 @@
    ------------------------------------------------------------------------- */
 
 .ingredients-centered-page {
-    min-height: 100vh;
+    min-height: calc(100vh - 60px);
     height: auto;
     display: flex;
     flex-direction: column;
@@ -38,7 +38,7 @@
     justify-content: center;
     scroll-snap-align: start;
     scroll-margin-top: 60px;
-    padding: 40px 60px;
+    padding: 14px 60px 18px;
     text-align: center;
     background-color: var(--bg-main);
     box-sizing: border-box;
@@ -50,41 +50,51 @@
     width: 100%;
 }
 
+.ingredients-centered-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 18px;
+}
+
 .ingredients-centered-title {
     font-family: var(--font-serif);
-    font-size: 3rem;
+    font-size: 2.75rem;
     color: var(--text-title);
     text-transform: lowercase;
-    margin-bottom: 32px;
+    margin: 0;
     letter-spacing: -1px;
 }
 
 .ingredients-centered-list {
     font-family: var(--font-sans);
-    font-size: 1.1rem;
-    line-height: 1.8;
+    font-size: 1rem;
+    line-height: 1.6;
     color: var(--text-body);
     display: flex;
-    /* Use flex layout to align section columns */
-    flex-direction: row;
-    flex-wrap: wrap;
-    /* Allow columns to wrap if screen is too narrow */
-    justify-content: center;
-    /* Center the columns horizontally under the title */
-    gap: 60px;
-    /* Spacing between columns */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
     text-align: left;
-    /* Left align text inside the columns */
     margin: 0 auto;
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.centered-sections-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(260px, 305px);
+    justify-content: center;
+    gap: 20px 56px;
 }
 
 /* Style columns inside the centered list */
 .ingredients-centered-list .recipe-section {
-    min-width: 260px;
-    /* Set ideal width range for columns */
-    max-width: 320px;
-    margin-bottom: 24px;
+    min-width: 0;
+    max-width: none;
+    margin-bottom: 6px;
 }
 
 /* Override card styles inside the full-screen list for clean aesthetics */
@@ -93,7 +103,7 @@
     border: none;
     background: none;
     box-shadow: none;
-    padding: 4px 0;
+    padding: 2px 0;
     margin: 0;
     width: auto;
     cursor: pointer;
@@ -104,9 +114,15 @@
 
 .ingredients-centered-list .recipe-description {
     margin-bottom: 0;
-    font-size: 1rem;
-    line-height: 1.85;
+    font-size: 0.95rem;
+    line-height: 1.46;
     transition: color 0.24s ease, opacity 0.24s ease;
+}
+
+.ingredients-centered-list .menu-item:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 .ingredients-centered-list .ingredient-text {
@@ -128,6 +144,9 @@
 .ingredients-centered-list .recipe-section-title {
     margin-top: 0;
     margin-bottom: 12px;
+    min-height: 2.5em;
+    display: flex;
+    align-items: flex-end;
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-subtitle);
@@ -149,12 +168,33 @@
     overflow: visible !important;
 }
 
-.ingredients-centered-list .recipe-footnotes {
+.ingredients-centered-list .mobile-ingredient-hint {
     flex: 1 0 100%;
-    max-width: 680px;
     width: 100%;
-    margin: 8px auto 0;
+    text-align: center;
+    margin: -8px 0 -4px 0;
+}
+
+.ingredients-centered-list .mobile-ingredient-hint.is-dismissed {
+    margin: 0;
+}
+
+.ingredients-centered-list .recipe-footnotes {
+    width: 100%;
+    max-width: 100%;
+    margin: 4px 0 0 0;
+    padding-top: 10px;
     text-align: left;
+}
+
+.ingredients-centered-list .recipe-footnotes-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 56px;
+}
+
+.ingredients-centered-list .recipe-footnotes-list:has(> :only-child) {
+    grid-template-columns: 1fr;
 }
 
 /* -------------------------------------------------------------------------
@@ -300,6 +340,12 @@
     opacity: var(--dock-opacity, 1);
     visibility: visible;
     transition: opacity 0.26s ease 0.12s, visibility 0s linear 0s, left 0.4s cubic-bezier(0.22, 1, 0.36, 1), top 0.4s cubic-bezier(0.22, 1, 0.36, 1), width 0.35s ease, height 0.35s ease;
+}
+
+/* Disable CSS opacity transitions while desktop rAF hover lens drives --dock-opacity at 60fps */
+.floating-stage.is-hover-lens .floating-item,
+.floating-stage.is-hover-lens .floating-item.is-active {
+    transition: visibility 0s linear 0s, left 0.4s cubic-bezier(0.22, 1, 0.36, 1), top 0.4s cubic-bezier(0.22, 1, 0.36, 1), width 0.35s ease, height 0.35s ease;
 }
 
 .floating-item-media {
@@ -472,12 +518,62 @@
 }
 
 .step-slide .step-section-item {
+    position: relative;
     margin-bottom: 0;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.24s ease, opacity 0.24s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.step-slide .step-section-item:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 3px;
+}
+
+.step-slide .step-section-item.is-checked {
+    color: var(--text-muted);
+    opacity: 0.52;
 }
 
 .step-slide .step-section-item::marker {
     color: var(--text-subtitle);
     font-weight: 600;
+}
+
+/* Quiet typographic ingredient/tool strip shown in the journey when static sketches are active */
+.step-inline-ingredients {
+    margin: -8px 0 22px 0;
+    padding: 0 0 12px 0;
+    border-bottom: 1px dashed var(--border-color);
+    text-align: left;
+}
+
+.step-inline-ingredients-label {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--link-color);
+    margin-bottom: 6px;
+}
+
+.step-inline-ingredients-list {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+}
+
+.step-inline-ingredients-tools {
+    margin: 4px 0 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--text-muted);
 }
 
 /* -------------------------------------------------------------------------
@@ -525,19 +621,34 @@
 
     .ingredients-centered-list {
         flex-direction: column;
-        /* Stack vertically on mobile */
         align-items: center;
-        /* Center the flex columns */
         text-align: center;
+        width: 100%;
+    }
+
+    .centered-sections-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        width: 100%;
     }
 
     .ingredients-centered-list .recipe-section {
+        flex: none;
         min-width: 0;
         max-width: 100%;
     }
 
     .ingredients-centered-list .recipe-section-title {
+        min-height: 0;
+        justify-content: center;
         text-align: center;
+    }
+
+    .step-inline-ingredients {
+        max-width: 34ch;
+        margin: -6px auto 18px auto;
     }
 
     .ingredients-centered-list .menu-item {
@@ -549,9 +660,10 @@
     }
 
     .ingredients-centered-list .mobile-ingredient-hint {
+        flex: 1 0 100%;
         width: 100%;
         text-align: center;
-        margin: -18px 0 -24px 0;
+        margin: -8px 0 -8px 0;
     }
 
     .ingredients-centered-list .mobile-ingredient-hint.is-dismissed {
@@ -560,14 +672,20 @@
 
     .ingredients-centered-list .recipe-footnotes {
         max-width: 340px;
-        margin-top: -24px;
+        margin-top: -8px;
         padding-bottom: 24px;
+    }
+
+    .ingredients-centered-list .recipe-footnotes-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
     }
 
     .visual-sticky-column {
         position: sticky;
         top: 48px;
-        height: 32vh;
+        height: 34vh;
         z-index: 40;
         background-color: var(--bg-main);
         border-bottom: none;
@@ -659,11 +777,21 @@
         justify-content: center;
         align-items: center;
         align-content: center;
-        gap: 8px 12px;
-        padding: 4px 8px;
+        gap: 6px 12px;
+        padding: 12px 8px 10px;
         box-sizing: border-box;
         overflow-y: auto;
+        scrollbar-width: none;
         overflow-anchor: none;
+    }
+
+    .mobile-step-pane::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mobile-step-pane .floating-item.is-mobile-focused {
+        transform-origin: center 22%;
+        transform: scale(1.26);
     }
 
     .floating-stage,
@@ -901,7 +1029,14 @@
 
 @media (prefers-reduced-motion: reduce) {
     .floating-text-en,
-    .floating-text-ur {
+    .floating-text-ur,
+    .floating-item,
+    .floating-item.is-active,
+    .floating-item.is-inactive,
+    .floating-item-media,
+    .sketch-layer,
+    .mobile-step-swipe-viewport,
+    .mobile-step-swipe-track {
         transition-duration: 0.01ms !important;
         transition-delay: 0ms !important;
     }
