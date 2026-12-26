@@ -44,8 +44,8 @@ Or run any view directly without entering the TUI:
 ```bash
 ./kitchen/cli.py status
 ./kitchen/cli.py recipes [query]
-./kitchen/cli.py ingredients [query] --ready-only
-./kitchen/cli.py missing --recipe dahi_bhagar
+./kitchen/cli.py ingredients [query] [--section {ingredients,tools,units,all}] [--ready-only|--missing-only]
+./kitchen/cli.py missing [--recipe dahi_bhagar] [--all]
 ./kitchen/cli.py show yellowdaal garlic --copy
 ./kitchen/cli.py validate [slug|path.yaml]
 ./kitchen/cli.py export
@@ -75,7 +75,7 @@ python3 kitchen/ingredients/export_catalog.py
 Scaffold a new recipe folder from the repo root:
 
 ```bash
-# Import an existing YAML file (validates schema & copies absolute image paths into assets/)
+# Import an existing YAML file (validates schema, passes through shared ../../../assets/ paths, and copies local images into assets/)
 node kitchen/recipes/new.js biryani path/to/biryani.yaml
 
 # Or create a starter template

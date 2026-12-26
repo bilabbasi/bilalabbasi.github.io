@@ -27,6 +27,7 @@ kitchen/
     │   ├── floating-stage.js       # Hover lens, ambient Urdu flips, mobile tap-to-focus
     │   └── qalam-progress.js       # Step progress bar & milestone ink blots
     ├── recipe-engine.js            # Parses RECIPE_DATA YAML and builds both recipe views
+    ├── validate.js                 # Strict schema & step-budget validator
     ├── new.js                      # CLI scaffolder for new recipe folders
     └── <slug>/
         ├── index.html              # Minimal HTML shell (~50 lines)
@@ -40,7 +41,7 @@ kitchen/
 
 1. **Scaffold the folder** from the repo root:
    ```bash
-   # Import an existing YAML file (absolute `image:` paths are copied into assets/)
+   # Import an existing YAML file (passes through shared ../../../assets/ paths and copies local images into assets/)
    node kitchen/recipes/new.js <dish-slug> path/to/recipe.yaml
 
    # Or start from a blank template
@@ -165,6 +166,10 @@ To browse available recipes, ingredient keys, forms, and PNG readiness interacti
 | `title` | `string` | Display name of the recipe. |
 | `subtitle` | `string` | Secondary title or Urdu name. |
 | `description` | `string` | Short intro shown on the recipe cover. |
+| `time` | `string` | Optional total/prep time shown in the cover metadata line (e.g. `"~30 min"`). |
+| `serves` | `string` | Optional yield shown in the cover metadata line (e.g. `"3-4"`). |
+| `category` | `string` | Optional menu category used by `new.js` (`"chicken"`, `"meat"`, `"veg"`, `"dessert"`). |
+| `categoryUrdu` | `string` | Optional Urdu category label used by `new.js`. |
 | `image` | `string` | Hero illustration (`assets/sketch.png` or `../../../assets/kitchen_sketch.png`). |
 | `ingredients` | `list` | Grouped ingredient sections (`section:` + `items:` list of structured `{ name, form?, amount, unit?, note? }` objects backed by `ingredients.py`). `note` renders verbatim as a numbered footnote. |
 | `steps` | `list` | Step sections (`section:` + `items:`), with optional `image:`, `ingredients:` (must not exceed top-level `ingredients`), and `tools:`. |

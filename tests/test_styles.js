@@ -72,4 +72,7 @@ assert.match(recipeProgressBarCss, /\.qalam-progress-container/, 'recipe-progres
 assert.match(recipeProgressBarCss, /\.qalam-step-marker/, 'recipe-progress-bar.css should define .qalam-step-marker');
 assert.match(recipeProgressBarCss, /\.qalam-marker-halo/, 'recipe-progress-bar.css should define .qalam-marker-halo');
 
+assert.match(kitchenCss, /body\s*\{[^}]*overflow:\s*visible\s*!important;/, 'kitchen.css must keep body { overflow: visible !important; } so position: sticky works on header.navbar');
+assert.match(recipeBaseCss, /body\s*\{[^}]*overflow:\s*visible\s*!important;/, 'recipe-base.css must keep body { overflow: visible !important; } so position: sticky works on header.navbar and .visual-sticky-column');
+
 console.log('PASS: test_styles.js passed all checks.');

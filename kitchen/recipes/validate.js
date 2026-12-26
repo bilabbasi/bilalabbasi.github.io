@@ -106,6 +106,35 @@ function normalizeUnitBucket(unit) {
     return { bucket: `unit:${key}`, factor: 1, displayUnit: key };
 }
 
+function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const dp = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+        let prev = dp[0];
+        dp[0] = i;
+        for (let j = 1; j <= n; j++) {
+            const tmp = dp[j];
+            dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+            prev = tmp;
+        }
+    }
+    return dp[n];
+}
+
+function suggestCloseKeys(needle, candidates) {
+    const q = String(needle || '').toLowerCase();
+    if (!q || !Array.isArray(candidates) || candidates.length === 0) return '';
+    const scored = candidates
+        .map(k => ({ key: k, dist: levenshtein(q, k.toLowerCase()) }))
+        .filter(x => x.dist <= Math.max(2, Math.floor(q.length * 0.45)) || x.key.toLowerCase().includes(q) || q.includes(x.key.toLowerCase()))
+        .sort((a, b) => a.dist - b.dist || a.key.localeCompare(b.key))
+        .slice(0, 3)
+        .map(x => x.key);
+    return scored.length > 0 ? ` Did you mean: ${scored.join(', ')}?` : '';
+}
+
 function formatRawEntryQty(amountRaw, unitKey) {
     if (!unitKey) return amountRaw;
     return unitKey === 'g' ? `${amountRaw}g` : `${amountRaw} ${unitKey}`;
@@ -130,7 +159,8 @@ function validateIngredientEntry(entry, catalog, location, sectionLabel, errors)
     const nameKey = entry.name.trim();
     const ingDef = catalog.ingredients && catalog.ingredients[nameKey];
     if (!ingDef) {
-        errors.push(`${location}: unknown ingredient "${nameKey}" (not in kitchen/ingredients/ingredients.py)`);
+        const hint = suggestCloseKeys(nameKey, Object.keys(catalog.ingredients || {}));
+        errors.push(`${location}: unknown ingredient "${nameKey}" (not in kitchen/ingredients/ingredients.py).${hint}`);
     }
 
     let formKey = (ingDef && ingDef.default_form) || 'whole';
@@ -165,7 +195,8 @@ function validateIngredientEntry(entry, catalog, location, sectionLabel, errors)
         } else {
             unitKey = entry.unit.trim();
             if (!catalog.units || !(unitKey in catalog.units)) {
-                errors.push(`${location}: unknown unit "${unitKey}" for "${nameKey}" (not in kitchen/ingredients/ingredients.py)`);
+                const hint = suggestCloseKeys(unitKey, Object.keys(catalog.units || {}));
+                errors.push(`${location}: unknown unit "${unitKey}" for "${nameKey}" (not in kitchen/ingredients/ingredients.py).${hint}`);
             }
         }
     }
@@ -240,6 +271,10 @@ function validateRecipe(recipe, catalog, label = 'recipe') {
         return [`${label}: recipe YAML did not parse to an object`];
     }
 
+    if (typeof recipe.title !== 'string' || !recipe.title.trim()) {
+        errors.push(`${label}: missing non-empty "title" string`);
+    }
+
     const ingTotals = new Map();
     const declaredByName = new Map();
 
@@ -283,11 +318,32 @@ function validateRecipe(recipe, catalog, label = 'recipe') {
 
     const stepTotals = new Map();
 
-    if (Array.isArray(recipe.steps)) {
+    if (!Array.isArray(recipe.steps) || recipe.steps.length === 0) {
+        errors.push(`${label}: missing non-empty "steps" array`);
+    } else {
         recipe.steps.forEach((sec, secIdx) => {
-            if (!sec || typeof sec !== 'object') return;
+            if (typeof sec === 'string') {
+                if (!sec.trim()) {
+                    errors.push(`${label} -> steps[${secIdx}]: step text must not be empty`);
+                }
+                return;
+            }
+            if (!sec || typeof sec !== 'object') {
+                errors.push(`${label} -> steps[${secIdx}]: step must be an object or string`);
+                return;
+            }
             const secName = sec.section || sec.title || `step ${secIdx + 1}`;
             const secLoc = `${label} -> steps[${secIdx}] ("${secName}")`;
+
+            const hasItems = Array.isArray(sec.items) && sec.items.some(it => {
+                const txt = typeof it === 'string' ? it : (it && (it.text || it.step || ''));
+                return typeof txt === 'string' && txt.trim().length > 0;
+            });
+            const hasDirectText = typeof (sec.text || sec.step || sec.description) === 'string' &&
+                String(sec.text || sec.step || sec.description).trim().length > 0;
+            if (!hasItems && !hasDirectText) {
+                errors.push(`${secLoc}: missing non-empty "items" array or step text`);
+            }
 
             if (sec.tools !== undefined) {
                 if (!Array.isArray(sec.tools)) {
@@ -295,7 +351,8 @@ function validateRecipe(recipe, catalog, label = 'recipe') {
                 } else {
                     sec.tools.forEach((toolKey, tIdx) => {
                         if (typeof toolKey !== 'string' || !catalog.tools || !(toolKey in catalog.tools)) {
-                            errors.push(`${secLoc}.tools[${tIdx}]: unknown tool "${toolKey}" (not in kitchen/ingredients/ingredients.py)`);
+                            const hint = suggestCloseKeys(toolKey, Object.keys(catalog.tools || {}));
+                            errors.push(`${secLoc}.tools[${tIdx}]: unknown tool "${toolKey}" (not in kitchen/ingredients/ingredients.py).${hint}`);
                         }
                     });
                 }

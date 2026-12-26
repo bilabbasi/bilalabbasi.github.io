@@ -84,7 +84,9 @@ _NODE_SINGLE_VALIDATE = (
     "const fs=require('fs'),path=require('path');"
     "const {loadRecipeFile,validateRecipe}=require(path.join(process.argv[1],'kitchen','recipes','validate.js'));"
     "const cat=JSON.parse(fs.readFileSync(0,'utf8'));"
-    "const errs=validateRecipe(loadRecipeFile(process.argv[2]),cat,process.argv[3]);"
+    "let errs=[];"
+    "try{errs=validateRecipe(loadRecipeFile(process.argv[2]),cat,process.argv[3]);}"
+    "catch(e){errs=['Parse error: '+(e&&e.message?e.message:String(e))];}"
     "process.stdout.write(JSON.stringify({errors:errs}));"
 )
 
@@ -138,6 +140,25 @@ def _cell_truncate(text: str, max_cells: int) -> str:
     return "".join(out).rstrip() + "…"
 
 
+def _cell_truncate_path(text: str, max_cells: int) -> str:
+    """Left-truncate file paths so the distinguishing filename/form stays readable."""
+    if max_cells <= 0:
+        return ""
+    if cell_len(text) <= max_cells:
+        return text
+    if max_cells == 1:
+        return "…"
+    out: list[str] = []
+    used = 0
+    for ch in reversed(text):
+        w = cell_len(ch)
+        if used + w > max_cells - 1:
+            break
+        out.append(ch)
+        used += w
+    return "…" + "".join(reversed(out))
+
+
 def _cell_pad(text: str, target_cells: int) -> str:
     clipped = _cell_truncate(text, target_cells)
     return clipped + (" " * max(0, target_cells - cell_len(clipped)))
@@ -171,8 +192,11 @@ def _copy_to_clipboard(text: str) -> str | None:
     for cmd in (["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"]):
         exe = shutil.which(cmd[0])
         if exe:
-            subprocess.run([exe, *cmd[1:]], input=text, text=True, check=True)
-            return cmd[0]
+            try:
+                subprocess.run([exe, *cmd[1:]], input=text, text=True, check=True, timeout=3)
+                return cmd[0]
+            except (OSError, subprocess.SubprocessError):
+                continue
     return None
 
 
@@ -285,6 +309,7 @@ def load_kitchen_state() -> KitchenState:
         capture_output=True,
         text=True,
         check=True,
+        timeout=10,
     )
     snap = json.loads(proc.stdout)
 
@@ -500,14 +525,18 @@ def run_validate(state: KitchenState, target: str = "") -> tuple[bool, dict]:
             return False, {"target": target, "valid": False, "errors": [f"Target not found: {target}"]}
         target_path = candidate
 
-    proc = subprocess.run(
-        ["node", "-e", _NODE_SINGLE_VALIDATE, str(REPO_ROOT), str(target_path.resolve()), target],
-        input=json.dumps(state.catalog),
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    errs = json.loads(proc.stdout)["errors"]
+    try:
+        proc = subprocess.run(
+            ["node", "-e", _NODE_SINGLE_VALIDATE, str(REPO_ROOT), str(target_path.resolve()), target],
+            input=json.dumps(state.catalog),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        errs = json.loads(proc.stdout)["errors"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
+        errs = [f"Validator subprocess error: {exc}"]
     return len(errs) == 0, {"target": target, "valid": len(errs) == 0, "errors": errs}
 
 
@@ -598,7 +627,7 @@ def render_status(state: KitchenState) -> None:
     grid.add_row(
         "Catalog",
         f"{_plural(len(state.catalog['ingredients']), 'ingredient')} ({ready_forms}/{total_forms} PNGs) · "
-        f"{len(cfg_tools)} tools ({ready_tools}/{len(cfg_tools)} PNGs) · exports {exports_str}",
+        f"{_plural(len(state.catalog['tools']), 'tool')} ({ready_tools}/{len(cfg_tools)} art PNGs) · exports {exports_str}",
     )
     if closest := state.closest_to_ready:
         grid.add_row(
@@ -726,7 +755,7 @@ def render_missing_art(state: KitchenState, *, include_unused: bool = False, rec
         con.print(f"\n  [green]● {recipe_slug} has all required PNGs ready.[/green]\n")
         return
 
-    cols = [("Target Path", {"style": "yellow"})]
+    cols = [("Image (under kitchen/ingredients/images/)", {"style": "yellow", "no_wrap": True})]
     if recipe_slug:
         cols.append(("Kind", {"style": "dim", "no_wrap": True}))
     else:
@@ -737,11 +766,13 @@ def render_missing_art(state: KitchenState, *, include_unused: bool = False, rec
             f"  [dim]Closest to 100%:[/dim] [bold]{closest.slug}[/bold] "
             f"[yellow]({_plural(closest.total_missing_pngs, 'PNG')} away)[/yellow]"
         )
+    prefix = "kitchen/ingredients/images/"
     for row in rows:
+        short_path = row["path"].removeprefix(prefix)
         if recipe_slug:
-            table.add_row(row["path"], row["kind"])
+            table.add_row(short_path, row["kind"])
         else:
-            table.add_row(row["path"], str(len(row["recipes"])), ", ".join(row["recipes"]) or "unused")
+            table.add_row(short_path, str(len(row["recipes"])), ", ".join(row["recipes"]) or "unused")
     con.print(table)
     con.print(f"[dim]{_plural(len(rows), 'missing PNG')}[/dim]\n")
 
@@ -1000,7 +1031,7 @@ def _build_preview_lines(state: KitchenState, item: _TuiItem | None, right_w: in
             act = f_name == af
             ok = rel in state.existing_assets
             lbl = f"{f_name}*" if f_name == ing["default_form"] else f_name
-            add(("class:pointer", "▸ ") if act else ("", "  "), ("class:selected" if act else "class:label", _cell_pad(lbl, 13)), ("class:ok", "● ready  ") if ok else ("class:warn", "○ missing"), ("", "  "), ("class:muted", _cell_truncate(_repo_rel_asset(rel), pb)))
+            add(("class:pointer", "▸ ") if act else ("", "  "), ("class:selected" if act else "class:label", _cell_pad(lbl, 13)), ("class:ok", "● ready  ") if ok else ("class:warn", "○ missing"), ("", "  "), ("class:muted", _cell_truncate_path(_repo_rel_asset(rel), pb)))
         blank()
         used = [f"{s} ({f})" for s, f in state.ingredient_usage.get(item.key, [])] + [f"{s} ({f}, test)" for s, f in state.ingredient_test_usage.get(item.key, [])]
         add(("class:section", "Used in recipes"))
@@ -1015,7 +1046,7 @@ def _build_preview_lines(state: KitchenState, item: _TuiItem | None, right_w: in
         mk, mn, mf, slugs = item.payload
         add(("class:warn", item.label), ("class:muted", f"  ({mk})"))
         add(("class:rule", "─" * min(cw, 68)))
-        add(("class:muted", "Target Path  "), ("class:code", _asset_target_path(mk, mn, mf)))
+        add(("class:muted", "Target Path  "), ("class:code", _cell_truncate_path(_asset_target_path(mk, mn, mf), max(16, cw - 13))))
         add(("class:muted", "Press c      "), ("class:meta", "copy target path to clipboard"))
         blank()
         add(("class:section", f"Needed by {_plural(len(slugs), 'recipe')}"))
@@ -1026,7 +1057,9 @@ def _build_preview_lines(state: KitchenState, item: _TuiItem | None, right_w: in
             blank()
             add(("class:section", "Closest dishes to 100% PNG-ready"))
             for r in incomplete:
-                add(("class:label", "  " + _cell_pad(r.slug, 16)), ("class:warn", f"{_plural(r.total_missing_pngs, 'PNG')} away"), ("class:meta", f"  ({r.title})"))
+                away_str = f"{_plural(r.total_missing_pngs, 'PNG')} away"
+                title_budget = max(10, cw - 20 - cell_len(away_str) - 4)
+                add(("class:label", "  " + _cell_pad(r.slug, 16)), ("class:warn", away_str), ("class:meta", f"  ({_cell_truncate(r.title, title_budget)})"))
 
     elif item.kind == "tool" and item.key in state.catalog["tools"]:
         tool = state.catalog["tools"][item.key]
@@ -1034,7 +1067,7 @@ def _build_preview_lines(state: KitchenState, item: _TuiItem | None, right_w: in
         add(("class:title", item.key), ("class:meta", f"  {tool['en']}  "), ("class:urdu", _bidi(tool["ur"])))
         add(("class:rule", "─" * min(cw, 68)))
         st_tok = ("class:muted", "— optional (no art configured)") if not cfg else (("class:ok", "● ready") if tool["image"] in state.existing_assets else ("class:warn", "○ missing"))
-        add(("class:muted", "PNG      "), st_tok, *([("class:meta", f"  {_repo_rel_asset(tool['image'])}")] if cfg else []))
+        add(("class:muted", "PNG      "), st_tok, *([("class:meta", f"  {_cell_truncate_path(_repo_rel_asset(tool['image']), max(16, cw - 20))}")] if cfg else []))
         add(("class:muted", "Used in  "), ("class:label", ", ".join(state.tool_usage.get(item.key, [])) or "none"))
 
     elif item.kind == "unit" and item.key in state.catalog["units"]:
@@ -1071,13 +1104,18 @@ def run_tui() -> None:
     def _left_w() -> int:
         return max(26, min(38, int(_size()[0] * 0.34)))
 
-    def _reload(msg: str = "") -> None:
-        ui.state = load_kitchen_state()
-        ui.tabs, ui.pool = _build_tui_tabs(ui.state)
-        ui.search_cache = (None, [])
-        ui.preview_cache = (None, [])
-        if msg:
-            ui.toast_msg, ui.toast_style = msg, "class:ok"
+    def _reload(msg: str = "") -> bool:
+        try:
+            ui.state = load_kitchen_state()
+            ui.tabs, ui.pool = _build_tui_tabs(ui.state)
+            ui.search_cache = (None, [])
+            ui.preview_cache = (None, [])
+            if msg:
+                ui.toast_msg, ui.toast_style = msg, "class:ok"
+            return True
+        except Exception as exc:
+            ui.toast_msg, ui.toast_style = f"✗ reload failed: {exc}", "class:err"
+            return False
 
     def _searching() -> bool:
         return ui.search_mode or bool(ui.search_query.strip())
@@ -1138,18 +1176,22 @@ def run_tui() -> None:
         ui.toast_msg = ""
 
     def render_header() -> list[tuple[str, str]]:
+        # Keep RTL Urdu out of the left prefix before mutable tabs so prompt_toolkit
+        # differential cell-width calculations stay 100% deterministic across tab switches.
         cols, _ = _size()
-        toks: list[tuple[str, str]] = [("class:title", "  the kitchen"), ("class:urdu", f"  {_bidi('باورچی خانہ')}"), ("", "   ")]
+        toks: list[tuple[str, str]] = [("class:title", "  the kitchen"), ("", "   ")]
         for i, name in enumerate(TAB_NAMES):
             toks.append(("class:tab.active" if (i == ui.active_tab and not _searching()) else "class:tab", f" {i + 1} {name} "))
             toks.append(("", " "))
-        if cols >= 108:
-            prod = ui.state.prod_recipes
-            synced = ui.state.catalog_js_fresh and ui.state.ingredients_md_fresh
+        prod = ui.state.prod_recipes
+        synced = ui.state.catalog_js_fresh and ui.state.ingredients_md_fresh
+        if cols >= 96:
             right = f"{sum(r.pngs_ready for r in prod)}/{len(prod)} PNG-ready · {'● synced' if synced else '○ stale'}  "
-            gap = cols - sum(cell_len(t) for _, t in toks) - cell_len(right)
-            if gap > 1:
-                toks.extend([("", " " * gap), ("class:muted" if synced else "class:warn", right)])
+        else:
+            right = f"{'●' if synced else '○'}  "
+        gap = cols - sum(cell_len(t) for _, t in toks) - cell_len(right)
+        if gap > 1:
+            toks.extend([("", " " * gap), ("class:muted" if synced else "class:warn", right)])
         return toks
 
     def render_rule() -> list[tuple[str, str]]:
@@ -1339,7 +1381,8 @@ def run_tui() -> None:
                 ok = _copy_to_clipboard(p)
                 ui.toast_msg, ui.toast_style = (f"✓ copied {p}", "class:ok") if ok else ("no clipboard tool found", "class:warn")
         elif ch == "v":
-            _reload()
+            if not _reload():
+                return
             bad = [r for r in ui.state.recipes.values() if not r.valid]
             if bad:
                 ui.toast_msg, ui.toast_style = f"✗ {_plural(len(bad), 'invalid recipe')} (export skipped)", "class:err"
@@ -1506,10 +1549,10 @@ def main() -> None:
             render_catalog_tables(state, section=cmd.section, query=cmd.query, ready_only=cmd.ready_only, missing_only=cmd.missing_only)
 
     elif isinstance(cmd, MissingCmd):
+        if cmd.recipe and cmd.recipe not in state.recipes:
+            err_con.print(f'[yellow]Unknown recipe "{cmd.recipe}".[/yellow]')
+            sys.exit(1)
         if cmd.json_output:
-            if cmd.recipe and cmd.recipe not in state.recipes:
-                err_con.print(f'[yellow]Unknown recipe "{cmd.recipe}".[/yellow]')
-                sys.exit(1)
             print(json.dumps(_missing_rows(state, recipe_slug=cmd.recipe, include_unused=cmd.all), ensure_ascii=False, indent=2))
         else:
             render_missing_art(state, include_unused=cmd.all, recipe_slug=cmd.recipe)
