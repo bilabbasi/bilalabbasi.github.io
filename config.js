@@ -210,15 +210,48 @@ const KITCHEN_CONFIG = {
     },
 
     // -------------------------------------------------------------------------
-    // Theme Colors for Kitchen & Recipes
+    // Theme Colors for Kitchen & Recipes (60-30-10 Editorial Ruleset)
     // -------------------------------------------------------------------------
-    // Changing these colors will automatically propagate across all kitchen
-    // and recipe pages without touching any CSS files.
+    // Changing these values propagates automatically across /kitchen/, essays
+    // (/kitchen/customs/, /kitchen/ammi/), and all recipe pages via js/theme.js
+    // without touching CSS—while /office/ and / remain strictly isolated.
+    //
+    // COLOR ROLE RULESET (WHEN TO USE EACH COLOR):
+    //   1. Ground (60%) — `canvas`
+    //      Full-bleed paper background & sticky bar backdrop (default Paper White
+    //      "#ffffff"; try "#fbf9f5" for a subtle warm rag paper tint).
+    //   2. Structure (30%) — `ink` (--text-title) & `body` (--text-body)
+    //      Warm charcoal & warm stone scoped strictly to Kitchen (/office/ keeps
+    //      its cool zinc neutrals in index.css). `ink` owns primary display titles
+    //      (the kitchen, the menu, recipe titles); `body` owns prose and secondary
+    //      English column headers (chicken, meat, veg, dessert, ingredients, steps)
+    //      so category labels never out-shout clickable recipes or Urdu headers.
+    //   3. Interactive (~6-7%) — `anchor` (resting) -> `distinct` (hover/active)
+    //      RULE: If it is clickable, active, or tracks interactive state/progress,
+    //      use `anchor` -> `distinct`. Covers recipe & essay links, active nav tab,
+    //      Qalam brush underlines & cross-off strikes, mode toggles & hover captions,
+    //      floating scroll controls, step-card hover borders, Qalam progress track,
+    //      footnote buttons, floating ingredient quantities, and focus rings.
+    //   4. Heritage & Editorial (~3-4%) — `accent` (and `urdu`)
+    //      RULE: If it carries bilingual/cultural voice, editorial framing, or
+    //      non-interactive structural landmarks, use `accent`. Covers hero subtitles
+    //      ("recipes from my childhood"), Nastaliq Urdu headers/labels/subtitles,
+    //      recipe section eyebrows (e.g. TARKA, FOR THE DAAL), step counters & list
+    //      markers (STEP 1), and archival photo dates.
+    //      Keep `urdu` synced with `accent` (or omit/null `urdu` to inherit `accent`),
+    //      or set a separate hex (e.g. "#b83b14") to decouple Urdu calligraphy.
+    //   5. Utility Badges — `pop`
+    //      Compact pill tags (.pop-tag / .badge-pop, e.g. dev badges). Inherits
+    //      `accent` if omitted.
     theme: {
-        anchor: "#b55300",    // Roasted saffron (WCAG AA): links, subtitles, resting ink
-        distinct: "#693501",  // Clove umber: hover states & active underline
-        pop: "#2b4162",       // Accent slate: badges, category tags, focal highlights
-        urdu: "#b83b14",      // Rich terracotta pigment: Urdu calligraphy subtitle in space headers
+        canvas: "#ffffff",    // 60% Ground: Paper White (try "#fbf9f5" for warm rag paper)
+        ink: "#211e1b",       // 30% Structure: Warm Charcoal (display titles & strong emphasis)
+        body: "#4c4842",      //     Structure secondary: Warm Stone (prose & column headers)
+        anchor: "#b55300",    // ~7% Interactive: Roasted Saffron (links, active nav, Qalam ink, progress)
+        distinct: "#693501",  //     Interactive hover/press: Clove Umber
+        accent: "#35592e",    // ~3% Heritage & Editorial: Curry Leaf (subtitles, eyebrows, step nums, dates)
+        urdu: "#35592e",      //     Urdu Calligraphy: defaults to `accent` (override to decouple Urdu)
+        pop: "#35592e",       //     Utility pill badges (.pop-tag / .badge-pop; defaults to `accent`)
         // Centralized Urdu calligraphy font for all kitchen & recipe pages (loaded automatically by js/theme.js).
         // Examples:
         //   { family: "Gulzar", googleFonts: "Gulzar" }

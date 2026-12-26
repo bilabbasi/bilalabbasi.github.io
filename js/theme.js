@@ -31,18 +31,34 @@
 
         const root = document.documentElement;
         const theme = KITCHEN_CONFIG.theme;
+        const editorialAccent = theme.accent || theme.anchor;
+        const urduColor = theme.urdu || editorialAccent;
+        const popColor = theme.pop || editorialAccent;
+
+        if (theme.canvas) {
+            root.style.setProperty("--bg-main", theme.canvas);
+        }
+        if (theme.ink) {
+            root.style.setProperty("--text-title", theme.ink);
+        }
+        if (theme.body) {
+            root.style.setProperty("--text-body", theme.body);
+        }
         if (theme.anchor) {
-            root.style.setProperty("--text-subtitle", theme.anchor);
             root.style.setProperty("--link-color", theme.anchor);
         }
         if (theme.distinct) {
             root.style.setProperty("--link-hover", theme.distinct);
         }
-        if (theme.pop) {
-            root.style.setProperty("--color-pop", theme.pop);
+        if (editorialAccent) {
+            root.style.setProperty("--color-accent", editorialAccent);
+            root.style.setProperty("--text-subtitle", editorialAccent);
         }
-        if (theme.urdu) {
-            root.style.setProperty("--color-urdu", theme.urdu);
+        if (popColor) {
+            root.style.setProperty("--color-pop", popColor);
+        }
+        if (urduColor) {
+            root.style.setProperty("--color-urdu", urduColor);
         }
         if (theme.urduFont) {
             const family = typeof theme.urduFont === "string" ? theme.urduFont : theme.urduFont.family;

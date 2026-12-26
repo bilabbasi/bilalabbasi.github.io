@@ -67,7 +67,7 @@
         if (typeof document === "undefined") return;
         if (typeof KITCHEN_CONFIG === "undefined" || !KITCHEN_CONFIG.spaces) return;
 
-        const defaultUrduColor = (KITCHEN_CONFIG.theme && KITCHEN_CONFIG.theme.urdu) || "";
+        const defaultUrduColor = (KITCHEN_CONFIG.theme && (KITCHEN_CONFIG.theme.urdu || KITCHEN_CONFIG.theme.accent)) || "";
         const splitHeaders = document.querySelectorAll("header.split-title-header");
         splitHeaders.forEach(header => {
             let spaceId = header.getAttribute("data-space");
