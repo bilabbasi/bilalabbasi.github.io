@@ -60,6 +60,40 @@
         if (urduColor) {
             root.style.setProperty("--color-urdu", urduColor);
         }
+
+        // Prevent a first-frame flash of expanded layer-stack tiers before
+        // kitchen/layer-stack.js measures vessel-origin coordinates and unfurls.
+        // Any Kitchen or recipe page opting into arrival animation simply adds
+        // `data-animate-on-load` to its `layer-stack.css` <link>.
+        const animCfg = KITCHEN_CONFIG.layerStack;
+        const hasAnimStackLink = typeof document !== "undefined"
+            && typeof document.querySelector === "function"
+            && Boolean(document.querySelector('link[href*="layer-stack.css"][data-animate-on-load]'));
+
+        if (hasAnimStackLink && (!animCfg || animCfg.enabled !== false)) {
+            let reducedMotion = false;
+            try {
+                reducedMotion = typeof window !== "undefined"
+                    && typeof window.matchMedia === "function"
+                    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            } catch (_) {}
+
+            const path = (typeof window !== "undefined" && window.location && window.location.pathname) || "/";
+            const sessionKey = (animCfg && animCfg.sessionKey)
+                || ("layer-stack-unfurled:" + path.replace(/index\.html$/, ""));
+
+            let alreadyPlayed = false;
+            try {
+                if (!animCfg || animCfg.oncePerSession !== false) {
+                    alreadyPlayed = typeof sessionStorage !== "undefined"
+                        && sessionStorage.getItem(sessionKey) === "1";
+                }
+            } catch (_) {}
+
+            if (!reducedMotion && !alreadyPlayed && root.classList) {
+                root.classList.add("layer-stack-pending");
+            }
+        }
         if (theme.urduFont) {
             const family = typeof theme.urduFont === "string" ? theme.urduFont : theme.urduFont.family;
             const query = typeof theme.urduFont === "string"

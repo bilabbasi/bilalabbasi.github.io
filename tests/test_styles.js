@@ -33,6 +33,15 @@ assert.match(kitchenCss, /\.urdu-title\s*\{[^}]*color:\s*var\(--color-urdu\)/, '
 assert.match(kitchenCss, /\.column-title\s*\{[^}]*color:\s*var\(--text-body\)/, '.column-title should use secondary structural var(--text-body) in kitchen.css');
 assert.match(kitchenCss, /\.nav-item a\.active\s*\{[^}]*color:\s*var\(--link-color\)/, 'active nav tab should use interactive var(--link-color) in kitchen.css');
 
+// Reusable kitchen/layer-stack.css & kitchen/layer-stack.js invariants
+const layerStackCss = fs.readFileSync(__dirname + '/../kitchen/layer-stack.css', 'utf-8');
+const layerStackJs = fs.readFileSync(__dirname + '/../kitchen/layer-stack.js', 'utf-8');
+assert.match(layerStackCss, /\.layer-stack\.is-collapsed/, 'layer-stack.css should define collapsed stack state for sequential unfurl');
+assert.match(layerStackCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.layer-stack\s+\.layer-stack-art/, 'layer-stack.css should disable layer-stack transitions under prefers-reduced-motion');
+assert.match(layerStackJs, /KitchenLayerStack\s*=\s*\{/, 'layer-stack.js should expose window.KitchenLayerStack API');
+assert.match(layerStackJs, /function\s+render\s*\(/, 'layer-stack.js should expose render() for data-driven recipe diagrams');
+assert.match(layerStackJs, /function\s+init\s*\(/, 'layer-stack.js should expose init() for declarative HTML stacks');
+
 assert.ok(kitchenCss.includes('.pop-tag') || kitchenCss.includes('.badge-pop'), 'kitchen.css should define .pop-tag or .badge-pop');
 assert.match(kitchenCss, /var\(--color-pop/, 'Pop badge should use var(--color-pop)');
 

@@ -283,6 +283,22 @@ const KITCHEN_CONFIG = {
     },
 
     // -------------------------------------------------------------------------
+    // Layered Watercolor Stack Choreography (kitchen/layer-stack.js)
+    // -------------------------------------------------------------------------
+    // Shared defaults for sequential bottom-up ingredient-into-vessel unfurl
+    // animations on /kitchen/ and any opt-in recipe page using KitchenLayerStack.
+    layerStack: {
+        enabled: true,             // Master switch (false = static resting diagram)
+        oncePerSession: true,      // Play once per session per route; settled on SPA tab returns
+        directDelayMs: 180,        // Beat before unfurling on direct page load
+        afterPortalDelayMs: 160,   // Settling beat AFTER gateway portal transition finishes
+        staggerMs: 115,            // Stagger between each layer rising out of the vessel
+        durationMs: 620,           // Rise & settle duration per layer
+        labelDelayMs: 120,         // Delay before hairline leader & bilingual label draw in
+        clickToggle: true          // Easter egg: click/tap the anchor vessel to tuck/expand layers
+    },
+
+    // -------------------------------------------------------------------------
     // Recipe View Modes ("short" = compact overview, "long" = guided walkthrough)
     // -------------------------------------------------------------------------
     // Edit labels and hover captions here; propagates automatically to the

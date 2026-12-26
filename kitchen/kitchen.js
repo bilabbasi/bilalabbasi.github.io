@@ -95,14 +95,22 @@
     let cleanupKitchenIndicator = null;
 
     /**
-     * Initializes the main Kitchen landing page (hero copy, recipe menu grid,
-     * and mobile category accordions).
+     * Initializes the main Kitchen landing page (hero copy, layered karahi stack,
+     * recipe menu grid, and mobile category accordions).
      */
     function initKitchenDashboard() {
         if (typeof KITCHEN_CONFIG === "undefined") return;
         if (typeof cleanupKitchenIndicator === "function") {
             cleanupKitchenIndicator();
             cleanupKitchenIndicator = null;
+        }
+
+        const stackEl = typeof document !== "undefined" ? document.querySelector(".layer-stack") : null;
+        if (stackEl && typeof window !== "undefined" && window.KitchenLayerStack && typeof window.KitchenLayerStack.init === "function") {
+            const stackCtrl = window.KitchenLayerStack.init(stackEl);
+            if (stackCtrl && typeof stackCtrl.destroy === "function") {
+                cleanupKitchenIndicator = () => stackCtrl.destroy();
+            }
         }
 
         document.title = KITCHEN_CONFIG.name;

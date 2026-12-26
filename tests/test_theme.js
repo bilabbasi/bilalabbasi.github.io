@@ -14,20 +14,29 @@ const configCode = fs.readFileSync(__dirname + '/../config.js', 'utf-8');
 const themeCode = fs.readFileSync(__dirname + '/../js/theme.js', 'utf-8');
 const combinedThemeCode = configCode + '\n' + themeCode;
 
-function createEnvironment(pathname, hasKitchenStylesheet = false) {
+function createEnvironment(pathname, hasKitchenStylesheet = false, hasAnimLayerStack = false) {
     const styles = {};
+    const classSet = new Set();
     const context = {
         window: {
             location: { pathname }
         },
         document: {
             documentElement: {
+                classList: {
+                    add: (c) => classSet.add(c),
+                    remove: (c) => classSet.delete(c),
+                    contains: (c) => classSet.has(c)
+                },
                 style: {
                     setProperty: (prop, val) => { styles[prop] = val; },
                     getPropertyValue: (prop) => styles[prop]
                 }
             },
             querySelector: (sel) => {
+                if (sel.includes('layer-stack.css')) {
+                    return hasAnimLayerStack ? {} : null;
+                }
                 if (hasKitchenStylesheet && (sel.includes('kitchen.css') || sel.includes('recipe.css'))) {
                     return {};
                 }
@@ -38,15 +47,18 @@ function createEnvironment(pathname, hasKitchenStylesheet = false) {
         console: console
     };
     vm.createContext(context);
-    return { context, styles };
+    return { context, styles, classSet };
 }
 
 // -----------------------------------------------------------------------------
 // 1. Theme Configuration & Dynamic Injection on Kitchen Pages
 // -----------------------------------------------------------------------------
 {
-    const { context, styles } = createEnvironment('/kitchen/index.html', true);
+    const { context, styles, classSet } = createEnvironment('/kitchen/index.html', true, true);
     vm.runInContext(combinedThemeCode + '\n;globalThis.KITCHEN_CONFIG = KITCHEN_CONFIG;', context);
+
+    assert.ok(context.KITCHEN_CONFIG.layerStack, 'KITCHEN_CONFIG.layerStack must exist');
+    assert.strictEqual(classSet.has('layer-stack-pending'), true, 'Page with layer-stack.css[data-animate-on-load] should arm layer-stack-pending before first paint');
 
     const theme = context.KITCHEN_CONFIG.theme;
     assert.ok(theme, 'KITCHEN_CONFIG.theme must exist');
@@ -111,8 +123,10 @@ function createEnvironment(pathname, hasKitchenStylesheet = false) {
 // 3. Strict Office Page Isolation (Zero Style Bleed)
 // -----------------------------------------------------------------------------
 {
-    const { context, styles } = createEnvironment('/office/index.html', false);
+    const { context, styles, classSet } = createEnvironment('/office/index.html', false, false);
     vm.runInContext(combinedThemeCode, context);
+
+    assert.strictEqual(classSet.has('layer-stack-pending'), false, 'Office page must not receive layer-stack-pending');
 
     assert.strictEqual(styles['--bg-main'], undefined, 'Office page must not have --bg-main overridden');
     assert.strictEqual(styles['--text-title'], undefined, 'Office page must not have --text-title overridden');
