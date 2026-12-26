@@ -69,6 +69,13 @@
         const cookIndex = items.findIndex(it => it.id === "cook" || it.target === "kitchen");
         const scientistIndex = items.findIndex(it => it.id === "scientist" || it.target === "office");
 
+        const introRollEnabled = !(config.reel && config.reel.introRoll === false);
+        const introSpinItems = (config.reel && typeof config.reel.introSpinItems === "number")
+            ? config.reel.introSpinItems
+            : 5;
+        const introDurationMs = (config.reel && typeof config.reel.introDuration === "number")
+            ? config.reel.introDuration
+            : 1550;
         const autoplayIntervalMs = (config.reel && typeof config.reel.autoplayInterval === "number")
             ? config.reel.autoplayInterval
             : 3000;
@@ -166,17 +173,35 @@
         const previewState = urlParams.get("state");
         const previewItem = urlParams.get("item");
 
-        let activeIndex = scientistIndex >= 0 ? scientistIndex : 0;
-        let initialTarget = "resting";
-        if (previewState && (previewState === "office" || previewState === "kitchen" || previewState === "runner" || previewState === "resting")) {
-            initialTarget = previewState;
+        function pickRandomLandingIndex() {
+            if (N <= 1) return 0;
+            let lastIdx = -1;
+            try {
+                const raw = window.sessionStorage && window.sessionStorage.getItem("gateway_last_reel_idx");
+                if (raw !== null) lastIdx = parseInt(raw, 10);
+            } catch (_) {}
+            let nextIdx = Math.floor(Math.random() * N);
+            if (nextIdx === lastIdx) {
+                nextIdx = (nextIdx + 1 + Math.floor(Math.random() * (N - 1))) % N;
+            }
+            try {
+                if (window.sessionStorage) window.sessionStorage.setItem("gateway_last_reel_idx", String(nextIdx));
+            } catch (_) {}
+            return nextIdx;
+        }
+
+        let activeIndex = (!previewState && !previewItem)
+            ? pickRandomLandingIndex()
+            : (scientistIndex >= 0 ? scientistIndex : 0);
+        let currentState = "resting";
+        if (previewState === "office" || previewState === "kitchen" || previewState === "runner" || previewState === "resting") {
+            currentState = previewState;
             if (previewState === "kitchen" && cookIndex >= 0) activeIndex = cookIndex;
             if (previewState === "office" && scientistIndex >= 0) activeIndex = scientistIndex;
             if (previewState === "runner" && runnerIndex >= 0) activeIndex = runnerIndex;
         }
 
-        let currentState = initialTarget;
-        let currentT = getTargetOffset(initialTarget);
+        let currentT = getTargetOffset(currentState);
         const cardEl = document.querySelector(".gateway-card");
         if (cardEl) {
             cardEl.setAttribute("data-state", currentState);
@@ -647,7 +672,12 @@
             }
         }
 
+        let isIntroRolling = false;
+        let introState = null;
+
         function cancelAnimation() {
+            isIntroRolling = false;
+            introState = null;
             if (animRafId) {
                 cancelAnimationFrame(animRafId);
                 animRafId = null;
@@ -1086,11 +1116,89 @@
             });
         }
 
-        function syncStaticPosition() {
-            measureItemHeight();
+        function startIntroRoll() {
             if (isSmokeMode) {
                 ensureBamfStage();
                 applyStaticSmokeItem(activeIndex, currentState);
+                startAutoplay();
+                return;
+            }
+            if (!introRollEnabled || prefersReducedMotion || previewState || previewItem || N <= 1 || introSpinItems <= 0) {
+                renderTrack();
+                startAutoplay();
+                return;
+            }
+            cancelAnimation();
+            cancelMomentum();
+            stopAutoplay();
+
+            const H = getItemHeight();
+            const targetSlot = N + activeIndex;
+            const startSlot = targetSlot - introSpinItems;
+            let startTime = null;
+            const duration = Math.max(400, introDurationMs);
+
+            isIntroRolling = true;
+            introState = { startSlot, targetSlot };
+            currentT = startSlot * H;
+            renderTrack();
+
+            function introStep(now) {
+                if (!isIntroRolling || isNavigating || isDragging || isLinkHovered) {
+                    isIntroRolling = false;
+                    introState = null;
+                    animRafId = null;
+                    return;
+                }
+                // Anchor start time to the first painted frame so slow mobile first-paints never skip the roll
+                if (startTime === null) {
+                    startTime = now;
+                }
+                const liveH = getItemHeight();
+                const startT = introState.startSlot * liveH;
+                const endT = introState.targetSlot * liveH;
+                const p = Math.min(1, Math.max(0, (now - startTime) / duration));
+
+                // Already coasting at frame 1 (non-zero initial slope), decelerating smoothly into a subtle detent settle
+                const coast = 1 - Math.pow(1 - p, 3.2);
+                let detentOffset = 0;
+                if (bounceOvershoot > 0 && p > 0.68 && p < 1) {
+                    const u = (p - 0.68) / 0.32;
+                    detentOffset = Math.sin(u * Math.PI) * Math.pow(1 - u, 1.3) * (liveH * 0.14 * bounceOvershoot);
+                }
+
+                currentT = startT + (endT - startT) * coast + detentOffset;
+                renderTrack();
+
+                if (p < 1) {
+                    animRafId = requestAnimationFrame(introStep);
+                } else {
+                    isIntroRolling = false;
+                    introState = null;
+                    animRafId = null;
+                    currentT = endT;
+                    activeIndex = ((Math.round(currentT / liveH) % N) + N) % N;
+                    renderTrack();
+                    startAutoplay();
+                }
+            }
+
+            animRafId = requestAnimationFrame(introStep);
+        }
+
+        function syncStaticPosition() {
+            const prevH = getItemHeight();
+            const nextH = measureItemHeight();
+            if (isSmokeMode) {
+                ensureBamfStage();
+                applyStaticSmokeItem(activeIndex, currentState);
+                return;
+            }
+            if (isIntroRolling || animRafId || momentumRafId) {
+                if (prevH > 0 && nextH > 0 && prevH !== nextH) {
+                    currentT = (currentT / prevH) * nextH;
+                }
+                renderTrack();
                 return;
             }
             if (currentState !== "scrolling") {
@@ -1106,13 +1214,7 @@
 
         // Initial render & start descriptor cadence
         measureItemHeight();
-        if (isSmokeMode) {
-            ensureBamfStage();
-            applyStaticSmokeItem(activeIndex, currentState);
-        } else {
-            renderTrack();
-        }
-        startAutoplay();
+        startIntroRoll();
 
         // Wire click listeners: provide choreographed transition (revolver roll -> hold highlight -> smooth exit fade -> navigation)
         let isNavigating = false;
@@ -1243,6 +1345,7 @@
                 clearLeaveTimer();
                 leaveTimer = setTimeout(() => {
                     setReelState("resting");
+                    if (!autoplayTimer) startAutoplay();
                 }, 100);
             });
 
@@ -1264,6 +1367,7 @@
                     if (!linkDelegateRoot.contains(document.activeElement)) {
                         isLinkHovered = false;
                         setReelState("resting");
+                        if (!autoplayTimer) startAutoplay();
                     }
                 }, 100);
             });
@@ -1290,16 +1394,20 @@
             }
             document.querySelectorAll(".gateway-link").forEach(l => l.classList.remove("is-selected"));
             if (!previewState && !previewItem) {
-                setReelState("resting");
-                startAutoplay();
+                activeIndex = pickRandomLandingIndex();
+                currentState = "resting";
+                if (reelEl) reelEl.setAttribute("data-state", "resting");
+                if (cardEl) cardEl.setAttribute("data-state", "resting");
+                startIntroRoll();
             }
         }
 
         // Restore clean resting state on browser Back button (BFCache) or tab reactivate
-        window.addEventListener("pageshow", () => {
-            resetGatewayState();
+        window.addEventListener("pageshow", (event) => {
+            if ((event && event.persisted) || isNavigating) {
+                resetGatewayState();
+            }
         });
-
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible" && isNavigating) {
                 resetGatewayState();
