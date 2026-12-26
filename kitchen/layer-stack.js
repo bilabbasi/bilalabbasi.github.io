@@ -20,8 +20,9 @@
     const DEFAULT_OPTIONS = {
         enabled: true,
         oncePerSession: true,
-        directDelayMs: 180,
-        afterPortalDelayMs: 160,
+        directDelayMs: 0,
+        afterPortalDelayMs: 0,
+        portalLaunchRatio: 0.50,
         staggerMs: 120,
         riseDurationMs: 280,
         settleDurationMs: 920,
@@ -546,7 +547,7 @@
             // Build per-tier Matter.js ceiling-bounce sims ordered bottom-up (onion -> ginger -> tomato -> chilli)
             const runners = metrics.map((m, idx) => {
                 const expandOrder = (count - 1) - idx;
-                const delayMs = 45 + expandOrder * cfg.staggerMs;
+                const delayMs = expandOrder * cfg.staggerMs;
                 // Slightly scale rise time with sqrt(distance) so higher tiers launch faster naturally
                 const distRatio = Math.sqrt(m.dy / Math.max(100, metrics[count - 1].dy));
                 const riseMs = Math.round(cfg.riseDurationMs * (0.88 + 0.22 * distRatio));
@@ -587,7 +588,7 @@
 
             const startTime = performance.now();
             let lastTime = startTime;
-            const maxWindowMs = 45 + (count - 1) * cfg.staggerMs + cfg.settleDurationMs + 140;
+            const maxWindowMs = (count - 1) * cfg.staggerMs + cfg.settleDurationMs + 140;
 
             const tick = (now) => {
                 if (isDisposed || isCollapsed) return;
@@ -636,9 +637,10 @@
                     }
 
                     allDone = false;
-                    // Smooth emergence out of the karahi rim over the first ~30% of travel
+                    // Smooth emergence out of the karahi rim (linear in launch time so ingredients
+                    // appear briskly as they accelerate upward out of the vessel)
                     const climbProgress = Math.max(0, Math.min(1, 1 - (state.y / Math.max(1, r.dy))));
-                    const appear = Math.min(1, climbProgress / 0.30);
+                    const appear = Math.min(1, Math.sqrt(climbProgress) / 0.42);
                     const scale = 0.64 + (0.36 * appear);
 
                     if (r.art) {
@@ -815,7 +817,11 @@
                     // Keep `portal-enter-curtain` on <html> so removing it does not revert
                     // .app-wrapper to `animation: page-enter` and flash the page at opacity 0.
                     if (root && root.dataset) root.dataset.portalEnterDone = "1";
-                    schedule(startUnfurl, cfg.afterPortalDelayMs);
+                    if (cfg.afterPortalDelayMs > 0) {
+                        schedule(startUnfurl, cfg.afterPortalDelayMs);
+                    } else {
+                        startUnfurl();
+                    }
                 };
 
                 const computedAnim = typeof window !== "undefined" && typeof window.getComputedStyle === "function"
@@ -835,11 +841,18 @@
 
                     const rawDur = root.style ? root.style.getPropertyValue("--portal-enter-duration") : "";
                     const parsedDur = parseInt(rawDur, 10);
-                    const fallbackMs = (Number.isFinite(parsedDur) && parsedDur > 0 ? parsedDur : 520) + 60;
-                    portalFallbackId = schedule(onPortalDone, fallbackMs);
+                    const enterDurMs = (Number.isFinite(parsedDur) && parsedDur > 0) ? parsedDur : 520;
+                    const ratio = (typeof cfg.portalLaunchRatio === "number" && cfg.portalLaunchRatio > 0 && cfg.portalLaunchRatio <= 1)
+                        ? cfg.portalLaunchRatio
+                        : 1;
+                    // Launch right as the ease-out curtain visually settles (avoiding the motionless final tail)
+                    const waitMs = ratio < 1 ? Math.round(enterDurMs * ratio) : enterDurMs + 60;
+                    portalFallbackId = schedule(onPortalDone, waitMs);
                 }
-            } else {
+            } else if (cfg.directDelayMs > 0) {
                 schedule(startUnfurl, cfg.directDelayMs);
+            } else {
+                startUnfurl();
             }
         }
 

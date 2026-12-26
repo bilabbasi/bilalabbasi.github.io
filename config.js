@@ -292,8 +292,9 @@ const KITCHEN_CONFIG = {
     layerStack: {
         enabled: true,             // Master switch (false = static resting diagram)
         oncePerSession: true,      // Play once per session per route; settled on SPA tab returns
-        directDelayMs: 180,        // Beat before launch on direct page load
-        afterPortalDelayMs: 160,   // Settling beat AFTER gateway portal transition finishes
+        directDelayMs: 0,          // Beat before launch on direct page load (0 = immediate on ready)
+        afterPortalDelayMs: 0,     // Extra delay after portal curtain settles
+        portalLaunchRatio: 0.50,   // Fraction of portal-curtain-enter duration to launch (0.50 = right as ease-out visually settles)
         staggerMs: 120,            // Stagger between each layer launching out of the vessel
         riseDurationMs: 280,       // Calibrated launch time from vessel to first ceiling impact
         settleDurationMs: 920,     // Total physics window per layer (rise + multi-bounce settle)
