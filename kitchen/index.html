@@ -17,9 +17,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 
-    <!-- Stylesheets: Shared base + Kitchen styles -->
+    <!-- Stylesheets: Shared base + Kitchen styles + reusable Layer Stack -->
     <link rel="stylesheet" href="../index.css">
     <link rel="stylesheet" href="kitchen.css">
+    <link rel="stylesheet" href="layer-stack.css" data-animate-on-load>
 
     <!-- Match incoming gateway curtain transition before first paint -->
     <script src="../js/portal-enter.js" data-target="kitchen"></script>
@@ -31,7 +32,9 @@
     <!-- Markdown Parser Library: Vendored locally -->
     <script src="../assets/marked.min.js" defer></script>
 
-    <!-- Kitchen Page Loaders & Navigation Controller -->
+    <!-- Reusable Layer Stack Engine (vendored Matter.js), Kitchen Loaders & Nav -->
+    <script src="../assets/matter.min.js" defer></script>
+    <script src="layer-stack.js" defer></script>
     <script src="kitchen.js" defer></script>
     <script src="../nav.js" defer></script>
 </head>
@@ -62,13 +65,55 @@
                     </div>
                 </div>
 
-                <!-- Right Column: Visual Kitchen Sketch -->
+                <!-- Right Column: Layered Watercolor Karahi Hierarchy (powered by kitchen/layer-stack.js) -->
                 <div class="visual-column">
-                    <div class="sketch-container">
-                        <img src="../assets/kitchen_sketch.png"
-                            alt="Hand-drawn illustration of karahi cooking pan with spices, onions, and cumin"
-                            class="sketch-img">
-                    </div>
+                    <figure class="layer-stack" aria-label="Layered watercolor diagram of ingredients entering a karahi: green chilli, tomato, ginger, onion, and karahi">
+                        <div class="layer-stack-tier" style="--tier-flex: 0.76; --tier-max-width: 82%;">
+                            <div class="layer-stack-art">
+                                <img src="ingredients/images/green_chilli/sliced.png" alt="" class="layer-stack-img">
+                            </div>
+                            <span class="layer-stack-leader" aria-hidden="true"></span>
+                            <span class="layer-stack-label">
+                                <span class="layer-stack-en">green chilli</span><span class="layer-stack-sep" aria-hidden="true">/</span><span class="layer-stack-ur" dir="rtl" lang="ur">ہری مرچ</span>
+                            </span>
+                        </div>
+                        <div class="layer-stack-tier" style="--tier-flex: 0.90; --tier-max-width: 90%;">
+                            <div class="layer-stack-art">
+                                <img src="ingredients/images/tomato/chopped.png" alt="" class="layer-stack-img">
+                            </div>
+                            <span class="layer-stack-leader" aria-hidden="true"></span>
+                            <span class="layer-stack-label">
+                                <span class="layer-stack-en">tomato</span><span class="layer-stack-sep" aria-hidden="true">/</span><span class="layer-stack-ur" dir="rtl" lang="ur">ٹماٹر</span>
+                            </span>
+                        </div>
+                        <div class="layer-stack-tier" style="--tier-flex: 0.84; --tier-max-width: 88%;">
+                            <div class="layer-stack-art">
+                                <img src="ingredients/images/ginger/diced.png" alt="" class="layer-stack-img">
+                            </div>
+                            <span class="layer-stack-leader" aria-hidden="true"></span>
+                            <span class="layer-stack-label">
+                                <span class="layer-stack-en">ginger</span><span class="layer-stack-sep" aria-hidden="true">/</span><span class="layer-stack-ur" dir="rtl" lang="ur">ادرک</span>
+                            </span>
+                        </div>
+                        <div class="layer-stack-tier" style="--tier-flex: 0.98; --tier-max-width: 82%;">
+                            <div class="layer-stack-art">
+                                <img src="ingredients/images/onion/sliced.png" alt="" class="layer-stack-img">
+                            </div>
+                            <span class="layer-stack-leader" aria-hidden="true"></span>
+                            <span class="layer-stack-label">
+                                <span class="layer-stack-en">onion</span><span class="layer-stack-sep" aria-hidden="true">/</span><span class="layer-stack-ur" dir="rtl" lang="ur">پیاز</span>
+                            </span>
+                        </div>
+                        <div class="layer-stack-tier layer-stack-tier--anchor" style="--tier-flex: 1.76; --tier-max-width: 100%;">
+                            <div class="layer-stack-art">
+                                <img src="ingredients/images/tools/karahi.png" alt="" class="layer-stack-img">
+                            </div>
+                            <span class="layer-stack-leader" aria-hidden="true"></span>
+                            <span class="layer-stack-label">
+                                <span class="layer-stack-en">karahi</span><span class="layer-stack-sep" aria-hidden="true">/</span><span class="layer-stack-ur" dir="rtl" lang="ur">کڑاہی</span>
+                            </span>
+                        </div>
+                    </figure>
                 </div>
 
             </main>

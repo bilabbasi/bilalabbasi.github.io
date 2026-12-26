@@ -67,7 +67,7 @@
         if (typeof document === "undefined") return;
         if (typeof KITCHEN_CONFIG === "undefined" || !KITCHEN_CONFIG.spaces) return;
 
-        const defaultUrduColor = (KITCHEN_CONFIG.theme && KITCHEN_CONFIG.theme.urdu) || "";
+        const defaultUrduColor = (KITCHEN_CONFIG.theme && (KITCHEN_CONFIG.theme.urdu || KITCHEN_CONFIG.theme.accent)) || "";
         const splitHeaders = document.querySelectorAll("header.split-title-header");
         splitHeaders.forEach(header => {
             let spaceId = header.getAttribute("data-space");
@@ -95,14 +95,22 @@
     let cleanupKitchenIndicator = null;
 
     /**
-     * Initializes the main Kitchen landing page (hero copy, recipe menu grid,
-     * and mobile category accordions).
+     * Initializes the main Kitchen landing page (hero copy, layered karahi stack,
+     * recipe menu grid, and mobile category accordions).
      */
     function initKitchenDashboard() {
         if (typeof KITCHEN_CONFIG === "undefined") return;
         if (typeof cleanupKitchenIndicator === "function") {
             cleanupKitchenIndicator();
             cleanupKitchenIndicator = null;
+        }
+
+        const stackEl = typeof document !== "undefined" ? document.querySelector(".layer-stack") : null;
+        if (stackEl && typeof window !== "undefined" && window.KitchenLayerStack && typeof window.KitchenLayerStack.init === "function") {
+            const stackCtrl = window.KitchenLayerStack.init(stackEl);
+            if (stackCtrl && typeof stackCtrl.destroy === "function") {
+                cleanupKitchenIndicator = () => stackCtrl.destroy();
+            }
         }
 
         document.title = KITCHEN_CONFIG.name;

@@ -31,18 +31,68 @@
 
         const root = document.documentElement;
         const theme = KITCHEN_CONFIG.theme;
+        const editorialAccent = theme.accent || theme.anchor;
+        const urduColor = theme.urdu || editorialAccent;
+        const popColor = theme.pop || editorialAccent;
+
+        if (theme.canvas) {
+            root.style.setProperty("--bg-main", theme.canvas);
+        }
+        if (theme.ink) {
+            root.style.setProperty("--text-title", theme.ink);
+        }
+        if (theme.body) {
+            root.style.setProperty("--text-body", theme.body);
+        }
         if (theme.anchor) {
-            root.style.setProperty("--text-subtitle", theme.anchor);
             root.style.setProperty("--link-color", theme.anchor);
         }
         if (theme.distinct) {
             root.style.setProperty("--link-hover", theme.distinct);
         }
-        if (theme.pop) {
-            root.style.setProperty("--color-pop", theme.pop);
+        if (editorialAccent) {
+            root.style.setProperty("--color-accent", editorialAccent);
+            root.style.setProperty("--text-subtitle", editorialAccent);
         }
-        if (theme.urdu) {
-            root.style.setProperty("--color-urdu", theme.urdu);
+        if (popColor) {
+            root.style.setProperty("--color-pop", popColor);
+        }
+        if (urduColor) {
+            root.style.setProperty("--color-urdu", urduColor);
+        }
+
+        // Prevent a first-frame flash of expanded layer-stack tiers before
+        // kitchen/layer-stack.js measures vessel-origin coordinates and unfurls.
+        // Any Kitchen or recipe page opting into arrival animation simply adds
+        // `data-animate-on-load` to its `layer-stack.css` <link>.
+        const animCfg = KITCHEN_CONFIG.layerStack;
+        const hasAnimStackLink = typeof document !== "undefined"
+            && typeof document.querySelector === "function"
+            && Boolean(document.querySelector('link[href*="layer-stack.css"][data-animate-on-load]'));
+
+        if (hasAnimStackLink && (!animCfg || animCfg.enabled !== false)) {
+            let reducedMotion = false;
+            try {
+                reducedMotion = typeof window !== "undefined"
+                    && typeof window.matchMedia === "function"
+                    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            } catch (_) {}
+
+            const path = (typeof window !== "undefined" && window.location && window.location.pathname) || "/";
+            const sessionKey = (animCfg && animCfg.sessionKey)
+                || ("layer-stack-unfurled:" + path.replace(/index\.html$/, ""));
+
+            let alreadyPlayed = false;
+            try {
+                if (!animCfg || animCfg.oncePerSession !== false) {
+                    alreadyPlayed = typeof sessionStorage !== "undefined"
+                        && sessionStorage.getItem(sessionKey) === "1";
+                }
+            } catch (_) {}
+
+            if (!reducedMotion && !alreadyPlayed && root.classList) {
+                root.classList.add("layer-stack-pending");
+            }
         }
         if (theme.urduFont) {
             const family = typeof theme.urduFont === "string" ? theme.urduFont : theme.urduFont.family;

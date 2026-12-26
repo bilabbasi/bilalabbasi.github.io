@@ -149,7 +149,7 @@
     align-items: flex-end;
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--text-subtitle);
+    color: var(--color-accent, var(--text-subtitle));
     text-transform: uppercase;
     letter-spacing: 1px;
     border-bottom: 1px dashed var(--border-color);
@@ -436,7 +436,7 @@
 
 .floating-text-ur {
     font-family: var(--font-urdu);
-    color: var(--color-urdu, #b45309);
+    color: var(--color-urdu, #35592e);
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 50%, #000 56%, #000 100%);
     mask-image: linear-gradient(90deg, transparent 0%, transparent 50%, #000 56%, #000 100%);
 }
@@ -482,7 +482,7 @@
     font-family: var(--font-sans);
     font-size: 0.9rem;
     font-weight: 600;
-    color: var(--text-subtitle);
+    color: var(--color-accent, var(--text-subtitle));
     text-transform: uppercase;
     letter-spacing: 2px;
     margin-bottom: 16px;
@@ -537,7 +537,7 @@
 }
 
 .step-slide .step-section-item::marker {
-    color: var(--text-subtitle);
+    color: var(--color-accent, var(--text-subtitle));
     font-weight: 600;
 }
 
@@ -556,7 +556,7 @@
     font-weight: 600;
     letter-spacing: 1.4px;
     text-transform: uppercase;
-    color: var(--link-color);
+    color: var(--color-accent, var(--text-subtitle));
     margin-bottom: 6px;
 }
 
