@@ -33,7 +33,7 @@
     position: sticky;
     top: 0;
     z-index: 100;
-    background-color: rgba(255, 255, 255, 0.94);
+    background-color: rgba(255, 255, 255, 0.98);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-bottom: 1px solid transparent;
@@ -41,6 +41,9 @@
 }
 
 .navbar.is-scrolled {
+    background-color: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-bottom-color: rgba(0, 0, 0, 0.05);
 }
 
@@ -225,6 +228,7 @@
    ------------------------------------------------------------------------- */
 
 html {
+    overflow-x: clip !important;
     overflow-y: auto !important;
     height: auto !important;
     scroll-behavior: smooth;
@@ -232,6 +236,7 @@ html {
     /* Snap to sections cleanly when scrolling near them */
 }
 
+/* Keep body overflow: visible so position: sticky works on header.navbar and .visual-sticky-column */
 body {
     overflow: visible !important;
     height: auto !important;
@@ -273,9 +278,87 @@ body {
     /* Dynamically constrained to fit perfectly within the initial viewport */
 }
 
+.hero-section .main-title {
+    text-transform: lowercase;
+}
+
 .hero-section .main-subtitle {
+    font-family: var(--font-urdu);
+    line-height: 1.65;
+    margin-top: 10px;
+    padding-top: 0.25em;
+}
+
+.recipe-cover-meta {
+    margin: 4px 0 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
     line-height: 1.45;
-    margin-top: 4px;
+}
+
+.urdu-paren {
+    white-space: nowrap;
+}
+
+.urdu-inline {
+    font-family: var(--font-urdu);
+    font-size: 1.05em;
+    line-height: 1.8;
+    padding: 0 0.24em;
+    font-weight: 400;
+}
+
+.recipe-progress-reset {
+    display: none;
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.recipe-progress-reset.is-visible {
+    display: inline-flex;
+    align-items: center;
+}
+
+.recipe-progress-reset:hover,
+.recipe-progress-reset:focus-visible {
+    color: var(--link-hover);
+    background-color: rgba(181, 83, 0, 0.08);
+    outline: none;
+}
+
+.recipe-progress-reset:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 2px;
+}
+
+.recipe-mode-touch-hint {
+    display: none;
+}
+
+@media (hover: none) {
+    .recipe-mode-touch-hint {
+        display: block;
+        font-family: var(--font-sans);
+        font-size: 0.68rem;
+        font-weight: 400;
+        letter-spacing: 0.01em;
+        color: var(--text-muted);
+        opacity: 0.78;
+        margin-top: 1px;
+        line-height: 1.2;
+    }
 }
 
 .hero-section .scroll-indicator {
@@ -571,6 +654,34 @@ body {
 
 .mobile-ingredient-hint {
     display: none;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-style: italic;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    opacity: 0.72;
+    margin: 0 0 14px 2px;
+    max-height: 28px;
+    overflow: hidden;
+    transition: opacity 0.28s ease, max-height 0.32s ease, margin-bottom 0.32s ease;
+}
+
+.desktop-strike-hint {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-style: italic;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    opacity: 0.72;
+    transition: opacity 0.28s ease;
+}
+
+.desktop-strike-hint.is-dismissed,
+.mobile-ingredient-hint.is-dismissed {
+    opacity: 0;
+    max-height: 0;
+    margin-bottom: 0;
+    pointer-events: none;
 }
 
 .ingredient-footnote-sup {
@@ -581,6 +692,7 @@ body {
 }
 
 .ingredient-footnote-ref {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -599,6 +711,13 @@ body {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+/* Invisible expanded touch target (40x40px) so wet fingers never mis-tap cross-off */
+.ingredient-footnote-ref::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
 }
 
 .ingredient-footnote-ref:hover,
@@ -686,28 +805,40 @@ body {
 }
 
 .footnote-popover-close {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     padding: 0;
-    margin: -3px -4px -3px 0;
+    margin: -4px -5px -4px 0;
     border: none;
     border-radius: 50%;
     background: transparent;
     color: var(--text-muted);
-    font-size: 1rem;
+    font-size: 1.05rem;
     line-height: 1;
     cursor: pointer;
     transition: color 0.16s ease, background-color 0.16s ease;
 }
 
-.footnote-popover-close:hover,
+.footnote-popover-close::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+}
+
+.footnote-popover-close:hover {
+    color: var(--text-title);
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
 .footnote-popover-close:focus-visible {
     color: var(--text-title);
     background-color: rgba(0, 0, 0, 0.05);
-    outline: none;
+    outline: 2px solid var(--link-hover);
+    outline-offset: 2px;
 }
 
 .footnote-popover-text {
@@ -845,16 +976,34 @@ body {
     }
 
     .recipe-nav-mode-btn {
-        width: 30px;
-        height: 32px;
+        width: 40px;
+        height: 40px;
         padding: 0;
     }
 
     .recipe-nav-mode-btn::after {
-        bottom: 1px;
-        left: 5px;
+        bottom: 4px;
+        left: 10px;
         width: 20px;
         height: 5px;
+    }
+
+    /* Dock footnote popover as a calm bottom paper sheet so it never occludes the ingredient row */
+    .footnote-popover {
+        left: 16px !important;
+        right: 16px !important;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+        top: auto !important;
+        width: auto;
+        max-width: none;
+        padding: 14px 16px 15px;
+        transform-origin: center bottom;
+        box-shadow: 0 12px 32px rgba(24, 24, 27, 0.14), 0 2px 8px rgba(24, 24, 27, 0.06);
+    }
+
+    .footnote-popover::before,
+    .footnote-popover.is-below::before {
+        display: none;
     }
 
     /* Strict single-screen cover so mode buttons are always visible above the fold */
@@ -894,8 +1043,9 @@ body {
 
     .hero-section .main-subtitle {
         font-size: clamp(1.4rem, 5.2vw, 1.85rem);
-        line-height: 1.35;
-        margin-top: 2px;
+        line-height: 1.55;
+        margin-top: 6px;
+        padding-top: 0.2em;
         min-height: 0;
     }
 
@@ -984,13 +1134,34 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .scroll-arrow,
+    .scroll-text::after,
+    .nav-item a.active:hover::after,
+    .recipe-indicators .scroll-indicator:hover .scroll-text::after,
+    .recipe-indicators .scroll-indicator:focus-visible .scroll-text::after,
+    .recipe-description a:hover::after,
+    .recipe-description a:focus-visible::after,
+    .step-text a:hover::after,
+    .step-text a:focus-visible::after,
+    .step-section-item a:hover::after,
+    .step-section-item a:focus-visible::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+
     .recipe-nav-mode-switch,
     .recipe-nav-mode-btn::after,
     .recipe-mode-caption-item,
     .recipe-indicators .scroll-indicator .scroll-arrow,
     .footnote-popover,
     .ingredient-footnote-ref,
-    .mobile-ingredient-hint {
+    .mobile-ingredient-hint,
+    .recipe-section-content,
+    .collapse-icon {
         transition-duration: 0.01ms !important;
         transition-delay: 0ms !important;
         filter: none !important;
