@@ -38,10 +38,15 @@ assert(gatewayCfg && gatewayCfg.reel && Array.isArray(gatewayCfg.reel.items), 'G
 assert.strictEqual(typeof gatewayCfg.reel.introRoll, 'boolean', 'GATEWAY_CONFIG.reel.introRoll must be a boolean');
 assert.strictEqual(typeof gatewayCfg.reel.introSpinItems, 'number', 'GATEWAY_CONFIG.reel.introSpinItems must be a number');
 assert.strictEqual(typeof gatewayCfg.reel.introDuration, 'number', 'GATEWAY_CONFIG.reel.introDuration must be a number');
+assert(Array.isArray(gatewayCfg.reel.introExclude), 'GATEWAY_CONFIG.reel.introExclude must be an array');
+for (const excludedId of ['husband', 'son', 'brother']) {
+    assert(gatewayCfg.reel.introExclude.includes(excludedId), `GATEWAY_CONFIG.reel.introExclude must exclude "${excludedId}"`);
+}
 
 const gatewayJs = fs.readFileSync(path.join(rootDir, 'js', 'gateway.js'), 'utf8');
 assert(gatewayJs.includes('function startIntroRoll()'), 'js/gateway.js must implement startIntroRoll()');
 assert(gatewayJs.includes('function pickRandomLandingIndex()'), 'js/gateway.js must pick a random landing descriptor on arrival');
+assert(gatewayJs.includes('introExclude'), 'js/gateway.js must respect GATEWAY_CONFIG.reel.introExclude');
 assert(gatewayJs.includes('event && event.persisted'), 'pageshow handler must not cancel initial intro roll on fresh page load');
 
 const hexColorRe = /^#[0-9a-fA-F]{6,8}$/;

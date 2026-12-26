@@ -130,17 +130,30 @@
         const previewItem = urlParams.get("item");
         const previewMode = urlParams.get("mode");
 
+        const introExcludeSet = new Set(
+            (config.reel && Array.isArray(config.reel.introExclude))
+                ? config.reel.introExclude
+                : []
+        );
+
         function pickRandomLandingIndex() {
             if (N <= 1) return 0;
+            const candidates = [];
+            for (let i = 0; i < N; i++) {
+                if (!introExcludeSet.has(items[i].id)) candidates.push(i);
+            }
+            const pool = candidates.length > 0 ? candidates : items.map((_, i) => i);
+            if (pool.length === 1) return pool[0];
+
             let lastIdx = -1;
             try {
                 const raw = window.sessionStorage && window.sessionStorage.getItem("gateway_last_reel_idx");
                 if (raw !== null) lastIdx = parseInt(raw, 10);
             } catch (_) {}
-            let nextIdx = Math.floor(Math.random() * N);
-            if (nextIdx === lastIdx) {
-                nextIdx = (nextIdx + 1 + Math.floor(Math.random() * (N - 1))) % N;
-            }
+
+            const filtered = pool.filter(idx => idx !== lastIdx);
+            const choices = filtered.length > 0 ? filtered : pool;
+            const nextIdx = choices[Math.floor(Math.random() * choices.length)];
             try {
                 if (window.sessionStorage) window.sessionStorage.setItem("gateway_last_reel_idx", String(nextIdx));
             } catch (_) {}

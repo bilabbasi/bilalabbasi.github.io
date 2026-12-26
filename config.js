@@ -34,12 +34,14 @@ const GATEWAY_CONFIG = {
         // - introRoll: Roll the wheel on arrival and settle cleanly onto a random descriptor (non-blocking)
         // - introSpinItems: How many descriptor slots the wheel coasts through on entry
         // - introDuration: Duration (ms) of the entry roll-and-settle
+        // - introExclude: Descriptor IDs excluded from random arrival landing (still appear in the reel)
         // - autoplayInterval: Time (ms) between automatic turns to the next "the ___" (0 to disable)
         // - turnDuration: Duration (ms) of each cylindrical turn
         // - bounce: Mechanical detent overshoot on landing (0 = no bounce, 1.35 = subtle bounce, 2.2 = bouncier)
         introRoll: true,
         introSpinItems: 5,
         introDuration: 1550,
+        introExclude: ["husband", "son", "brother"],
         autoplayInterval: 2500,
         turnDuration: 680,
         bounce: 1.35,
