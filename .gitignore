@@ -7,5 +7,6 @@
 skills-lock.json
 .impeccable/*.local.json
 pr.md
+audits/
 __pycache__/
 *.pyc

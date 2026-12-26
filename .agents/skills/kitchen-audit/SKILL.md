@@ -49,13 +49,14 @@ Once all three independent auditors report back, consolidate their reviews and *
 
 1. **Deduplicate & synthesize** overlapping defects across all three reviews into a single prioritized plan (**P0**, **P1**, **P2**).
 2. **Resolve tensions explicitly** between the three lenses (for example: visual restraint vs. cook discoverability, or code simplicity vs. rich authoring UX) so every persona's core concerns are satisfied cleanly without over-engineering.
-3. **Write the report as an untracked artifact**:
-   - Save the full consolidated report to the conversation's artifact directory (e.g., `<appDataDir>/brain/<conversation-id>/kitchen_audit_report.md`)—**never** inside the git repository so it is never tracked or committed.
+3. **Write the report as an untracked Markdown artifact AND print a dated PDF to `audits/`**:
+   - Save the full consolidated Markdown report to the conversation's artifact directory (e.g., `<appDataDir>/brain/<conversation-id>/kitchen_audit_report.md`)—**never** tracked in git.
+   - Render that consolidated report into a clean, print-styled HTML file (in scratch space, using vendored `assets/marked.min.js` or `pandoc` with editorial paper-and-ink print CSS) and print it to PDF inside the gitignored repo folder `audits/` (e.g., `audits/kitchen_audit_YYYY-MM-DD.pdf`, creating `audits/` if needed) via headless Chrome (`--headless --print-to-pdf=... --no-pdf-header-footer`). Ensure `audits/` remains listed in `.gitignore`.
    - The report must clearly document:
      - **Findings by Auditor**: Key findings from Code (Senior Web Developer), Visual (Senior Graphic Designer), and Workflow (Senior Home Cook).
      - **Tradeoffs Resolved**: How competing concerns across personas were reconciled.
      - **Proposed Changes**: Concrete P0/P1/P2 edits (target files + rationale) to satisfy all three perspectives, plus any explicitly deferred items.
-4. Only **after** the report is written, proceed to Step 3.
+4. Only **after** the report and PDF are written, proceed to Step 3.
 
 ---
 
@@ -79,7 +80,7 @@ Before reporting completion, verify from every perspective:
 
 ## Step 5: Close-Out Report
 
-Point the user to the untracked audit report artifact and summarize concisely:
+Point the user to both the printed PDF in `audits/` (gitignored) and the untracked Markdown audit report artifact, and summarize concisely:
 - What changed (with clickable `file://` links) relative to the proposed plan.
 - Exact verification performed across all three lenses (tests, viewports inspected, interactive flows tested).
 - Any items deferred or remaining open.
