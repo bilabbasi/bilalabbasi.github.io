@@ -29,7 +29,9 @@
         bounceTiltDeg: 3.4,
         bounceVariance: 0.22,
         tiltVariance: 0.30,
-        hoverNudge: true,
+        hoverBounce: true,
+        hoverBouncePx: 15,
+        hoverTiltDeg: 2.2,
         clickToggle: true,
         anchorTargetRatio: 0.44,
         sessionKey: null
@@ -124,6 +126,7 @@
     function createCeilingBounceSim(params) {
         const {
             startY,
+            initialDropPx,
             bodyW,
             bodyH,
             riseMs,
@@ -133,12 +136,13 @@
             onFirstImpact
         } = params;
 
-        const H0 = Math.max(16, startY);
-        const h1 = bouncePx > 0 ? Math.min(bouncePx, H0 * 0.48) : 0;
+        const isHoverImpulse = typeof initialDropPx === "number" && initialDropPx > 0;
+        const H0 = isHoverImpulse ? Math.max(6, initialDropPx) : Math.max(16, startY);
+        const h1 = bouncePx > 0 ? Math.min(bouncePx, H0 * (isHoverImpulse ? 0.46 : 0.48)) : 0;
         const e = h1 > 0 ? Math.min(0.66, Math.sqrt(h1 / H0)) : 0;
         const secondBounceDecay = 0.68;
         const angularDamp = 0.915;
-        const maxCompressPx = Math.min(1.4, Math.max(0.6, H0 * 0.008));
+        const maxCompressPx = Math.min(1.4, Math.max(0.5, H0 * 0.008));
         const compressDurationMs = 24;
 
         let hitCount = 0;
@@ -175,13 +179,23 @@
 
             const body = Bodies.rectangle(
                 0,
-                H0,
+                isHoverImpulse ? 0.5 : H0,
                 Math.max(48, bodyW),
                 Math.max(20, bodyH),
                 { restitution: 0.2, friction: 0.55, frictionAir: 0.0022, density: 0.005, slop: 0.02 }
             );
 
             World.add(engine.world, [ceiling, body]);
+
+            if (isHoverImpulse) {
+                // Launch smoothly downward off the ceiling so gravity pulls it back up to bonk the ceiling
+                // Matter.js velocity unit is px per default 16.667ms tick
+                const v0PxPerMs = (2 * H0) / riseMs;
+                Body.setVelocity(body, { x: 0, y: v0PxPerMs * (1000 / 60) });
+                if (Math.abs(tiltDeg) > 0) {
+                    Body.setAngularVelocity(body, -tiltSign * Math.abs(tiltDeg) * 0.0016);
+                }
+            }
 
             let preVy = 0;
             let pendingImpactVy = 0;
@@ -256,10 +270,10 @@
 
         // Pure 120Hz Newtonian fallback integrator (identical kinematics if Matter.js is absent)
         const accelY = -(2 * H0) / (riseMs * riseMs); // px/ms^2 upward
-        let y = H0;
-        let vy = 0; // px/ms
+        let y = isHoverImpulse ? 0.5 : H0;
+        let vy = isHoverImpulse ? (2 * H0) / riseMs : 0; // px/ms
         let angleDeg = 0;
-        let angVel = 0; // deg/step
+        let angVel = isHoverImpulse ? -tiltSign * Math.abs(tiltDeg) * 0.08 : 0; // deg/step
         const springK = 0.018;
 
         return {
@@ -286,7 +300,7 @@
                     }
                 }
 
-                if (hitCount > 0) {
+                if (hitCount > 0 || isHoverImpulse) {
                     angVel += -angleDeg * springK;
                     angVel *= 0.89;
                     angleDeg += angVel;
@@ -341,15 +355,11 @@
             };
         }
 
-        if (cfg.hoverNudge) {
-            stack.classList.add("has-hover-nudge");
+        if (cfg.hoverBounce) {
+            stack.classList.add("has-hover-bounce");
         }
 
         const count = layerTiers.length;
-        layerTiers.forEach((tier, idx) => {
-            const dir = ((count - 1 - idx) % 2 === 0) ? -1 : 1;
-            tier.style.setProperty("--tier-hover-rot", `${dir * 1.8}deg`);
-        });
 
         // Measure resting vertical offset (dy > 0) from each tier center down to anchor bowl center
         const measureTierMetrics = () => {
@@ -390,6 +400,9 @@
         const timers = [];
         let activeRafId = null;
         let activeSims = [];
+        const hoverRunners = new Map();
+        let hoverRafId = null;
+        let hoverLastTime = 0;
         let portalCleanup = null;
         let isCollapsed = false;
         let isDisposed = false;
@@ -400,7 +413,20 @@
             return id;
         };
 
+        const stopHoverSims = () => {
+            if (hoverRafId !== null && typeof cancelAnimationFrame === "function") {
+                cancelAnimationFrame(hoverRafId);
+                hoverRafId = null;
+            }
+            hoverRunners.forEach(r => {
+                if (r.sim && typeof r.sim.destroy === "function") r.sim.destroy();
+                if (r.art) r.art.style.transform = "";
+            });
+            hoverRunners.clear();
+        };
+
         const stopSimulation = () => {
+            stopHoverSims();
             if (activeRafId !== null && typeof cancelAnimationFrame === "function") {
                 cancelAnimationFrame(activeRafId);
                 activeRafId = null;
@@ -800,12 +826,103 @@
             };
         }
 
+        // Physics hover bounce on individual settled ingredients (desktop pointer devices)
+        let removeHoverListeners = null;
+        if (cfg.hoverBounce && typeof requestAnimationFrame === "function") {
+            const tickHover = (now) => {
+                if (isDisposed || isCollapsed || stack.classList.contains("is-simulating")) {
+                    stopHoverSims();
+                    return;
+                }
+                const frameDt = Math.min(40, Math.max(0, now - hoverLastTime));
+                hoverLastTime = now;
+
+                hoverRunners.forEach((r, tier) => {
+                    const elapsed = now - r.startTime;
+                    r.accumulator += frameDt;
+                    while (r.accumulator >= FIXED_DT) {
+                        r.sim.step();
+                        r.accumulator -= FIXED_DT;
+                    }
+                    const state = r.sim.read();
+                    if (state.settled || elapsed >= 820) {
+                        if (r.sim && typeof r.sim.destroy === "function") r.sim.destroy();
+                        if (r.art) r.art.style.transform = "";
+                        hoverRunners.delete(tier);
+                        return;
+                    }
+                    if (r.art) {
+                        const rot = Math.abs(state.angleDeg) > 0.01 ? ` rotate(${state.angleDeg.toFixed(2)}deg)` : "";
+                        r.art.style.transform = `translate3d(0, ${state.y.toFixed(2)}px, 0)${rot}`;
+                    }
+                });
+
+                if (hoverRunners.size > 0) {
+                    hoverRafId = requestAnimationFrame(tickHover);
+                } else {
+                    hoverRafId = null;
+                }
+            };
+
+            const lastHoverTrigger = new WeakMap();
+            const hoverCleanups = [];
+
+            layerTiers.forEach((tier, idx) => {
+                const art = tier.querySelector(".layer-stack-art");
+                if (!art) return;
+
+                const onEnter = () => {
+                    if (isDisposed || isCollapsed || !stack.classList.contains("is-expanded") || stack.classList.contains("is-simulating")) {
+                        return;
+                    }
+                    const now = performance.now();
+                    const prev = lastHoverTrigger.get(tier) || 0;
+                    if (hoverRunners.has(tier) || (now - prev) < 280) return;
+                    lastHoverTrigger.set(tier, now);
+
+                    const rect = typeof art.getBoundingClientRect === "function" ? art.getBoundingClientRect() : null;
+                    const dropPx = (typeof cfg.hoverBouncePx === "number" ? cfg.hoverBouncePx : 15) * randFactor(cfg.bounceVariance);
+                    const tiltDeg = (typeof cfg.hoverTiltDeg === "number" ? cfg.hoverTiltDeg : 2.2) * randFactor(cfg.tiltVariance);
+                    const tiltSign = Math.random() < 0.5 ? -1 : 1;
+
+                    const sim = createCeilingBounceSim({
+                        startY: 0,
+                        initialDropPx: dropPx,
+                        bodyW: rect && rect.width > 0 ? Math.min(200, rect.width * 0.72) : 130,
+                        bodyH: rect && rect.height > 0 ? Math.max(24, rect.height * 0.75) : 54,
+                        riseMs: 145,
+                        bouncePx: dropPx * 0.42,
+                        tiltDeg,
+                        tiltSign
+                    });
+
+                    hoverRunners.set(tier, {
+                        art,
+                        sim,
+                        startTime: now,
+                        accumulator: 0
+                    });
+
+                    if (hoverRafId === null) {
+                        hoverLastTime = now;
+                        hoverRafId = requestAnimationFrame(tickHover);
+                    }
+                };
+
+                tier.addEventListener("mouseenter", onEnter);
+                hoverCleanups.push(() => tier.removeEventListener("mouseenter", onEnter));
+            });
+
+            removeHoverListeners = () => hoverCleanups.forEach(fn => fn());
+        }
+
         const destroy = () => {
             isDisposed = true;
             stopSimulation();
             timers.forEach(id => clearTimeout(id));
             if (portalCleanup) portalCleanup();
             if (removeToggleListeners) removeToggleListeners();
+            if (removeHoverListeners) removeHoverListeners();
         };
 
         return {

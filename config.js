@@ -299,7 +299,9 @@ const KITCHEN_CONFIG = {
         bounceTiltDeg: 3.4,        // Base rotational rock on ceiling impact in deg (0 = flat)
         bounceVariance: 0.22,      // +/- fraction randomized per layer/toss on bounce height
         tiltVariance: 0.30,        // +/- fraction randomized per layer/toss on impact tilt
-        hoverNudge: true,          // Subtle lift & tilt when hovering resting ingredients
+        hoverBounce: true,         // Physics ceiling-bounce when hovering individual ingredients
+        hoverBouncePx: 15,         // Initial hover dip distance in px before rebounding into ceiling
+        hoverTiltDeg: 2.2,         // Subtle rotational rock on hover ceiling impact in deg
         clickToggle: true          // Easter egg: click/tap the anchor vessel to drop/launch layers
     },
 

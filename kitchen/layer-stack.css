@@ -141,17 +141,9 @@ html.layer-stack-pending .layer-stack:not(.is-expanded) .layer-stack-tier:not(.l
     opacity: 0;
 }
 
-/* Subtle hover nudge on resting ingredients (desktop pointer devices) */
+/* Subtle leader tint when hovering resting ingredients (physics bounce runs in layer-stack.js) */
 @media (hover: hover) and (pointer: fine) {
-    .layer-stack.has-hover-nudge.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor) .layer-stack-art {
-        transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .layer-stack.has-hover-nudge.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor):hover .layer-stack-art {
-        transform: translate3d(0, -4px, 0) scale(1.04) rotate(var(--tier-hover-rot, 1.8deg));
-    }
-
-    .layer-stack.has-hover-nudge.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor):hover .layer-stack-leader {
+    .layer-stack.has-hover-bounce.is-expanded .layer-stack-tier:not(.layer-stack-tier--anchor):hover .layer-stack-leader {
         background-color: var(--color-accent, #35592e);
     }
 }
