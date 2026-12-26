@@ -795,7 +795,9 @@
                 expandLayers(true);
             };
 
-            const hasPortalEnter = root && root.classList && root.classList.contains("portal-enter-curtain");
+            const hasPortalEnter = root && root.classList
+                && root.classList.contains("portal-enter-curtain")
+                && !(root.dataset && root.dataset.portalEnterDone === "1");
             const appWrapper = document.querySelector(".app-wrapper");
 
             if (hasPortalEnter && appWrapper) {
@@ -810,7 +812,9 @@
                         portalCleanup();
                         portalCleanup = null;
                     }
-                    if (root && root.classList) root.classList.remove("portal-enter-curtain");
+                    // Keep `portal-enter-curtain` on <html> so removing it does not revert
+                    // .app-wrapper to `animation: page-enter` and flash the page at opacity 0.
+                    if (root && root.dataset) root.dataset.portalEnterDone = "1";
                     schedule(startUnfurl, cfg.afterPortalDelayMs);
                 };
 
