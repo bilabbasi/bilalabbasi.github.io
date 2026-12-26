@@ -19,7 +19,7 @@ Invoke three separate subagents (`invoke_subagent`, `TypeName: "self"`) **in par
 - **Check**:
   - `file:///` compatibility (no CSS `@import`, no `?v=` query strings, vendored libs only).
   - Strict world isolation (zero Kitchen styling/theme bleed into `/office/`) and strict viewport isolation (mobile overrides encapsulated inside `@media` blocks).
-  - 60fps animation hygiene (`requestAnimationFrame` settling, no layout thrashing), `prefers-reduced-motion`, semantic HTML/ARIA, keyboard ergonomics, and edge-case bugs.
+  - 60fps animation hygiene (`requestAnimationFrame` settling, no layout thrashing), `prefers-reduced-motion`, semantic HTML/ARIA, keyboard ergonomics, interactive state stability (including mobile `/kitchen/#menu` category accordions and collapsible recipe sections toggling `aria-expanded` cleanly without scroll-snap jumps back to the hero), and edge-case bugs.
   - CLI/TUI performance, subprocess hygiene, and test coverage (`node tests/run_all.js`).
 - **Evidence**: Exact file paths, line references, measured timings where relevant, and failing/missing test cases.
 
@@ -34,9 +34,10 @@ Invoke three separate subagents (`invoke_subagent`, `TypeName: "self"`) **in par
 
 ### 3. Workflow Inspection — `Senior Home Cook`
 - **Focus**: Real-world ease of use and usefulness—both **actively cooking** from the site and **authoring/maintaining** recipes in the repo.
-- **Inspect**: Exercise the real user journeys (desktop browsing, phone-on-counter cooking in *tl;dr* and *the journey* / *mise en place*, crossing off ingredients & steps, reading footnotes, toggling modes, using `./kitchen/cli.py` and `validate.js` for recipe authoring).
+- **Inspect**: Exercise the real user journeys (desktop browsing, phone-on-counter cooking in *tl;dr* and *the journey* / *mise en place*, expanding/collapsing `/kitchen/#menu` categories on mobile and collapsible recipe sections, crossing off ingredients & steps, reading footnotes, toggling modes, using `./kitchen/cli.py` and `validate.js` for recipe authoring).
 - **Check**:
   - Discoverability of interactive features (crossing off ingredients, viewing footnotes, switching modes, Urdu reveals) without cluttered instructions.
+  - Menu & section collapsibility/expandability: verify mobile `/kitchen/#menu` categories start collapsed by default, expand and collapse cleanly on tap/click with zero scroll jump back to the landing hero, and collapsible recipe sections behave predictably on both desktop and mobile.
   - Active-cooking ergonomics: glanceability, minimal scrolling/tapping, clear measurements/forms/notes, zero accidental triggers.
   - Authoring & art-readiness clarity: easy to see which ingredients/forms exist, which recipes are PNG-ready vs. blocked, and fast round-trips for adding/validating dishes.
 - **Evidence**: Concrete friction points, confusing states, missing affordances, and keystroke/tap counts for common tasks.
@@ -74,7 +75,7 @@ Execute all agreed P0/P1 (and lightweight P2) changes while strictly upholding `
 Before reporting completion, verify from every perspective:
 1. **Code**: Run `node tests/run_all.js` (and PTY/CLI checks if `kitchen/cli.py` changed) and confirm all checks pass.
 2. **Visual**: Re-capture and inspect desktop (`1440×900`) and mobile (`390×844`) screenshots directly with `read_file` to confirm every visual fix landed with zero regressions.
-3. **Workflow**: Exercise each fixed cooking/authoring interaction end-to-end (taps, hovers, popovers, keyboard shortcuts, dismissal/persistence).
+3. **Workflow**: Exercise each fixed cooking/authoring interaction end-to-end (menu accordion expand/collapse without scroll jumps, recipe section toggles, taps, hovers, popovers, keyboard shortcuts, dismissal/persistence).
 
 ---
 
