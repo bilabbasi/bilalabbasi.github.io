@@ -5,10 +5,21 @@
    (linked alongside ../index.css). Recipe pages load their own self-contained
    stack under kitchen/recipes/css/ instead of this file.
 
-   Theme variables (--text-subtitle, --link-color, --link-hover, --color-pop,
-   --color-urdu, --font-urdu) are injected at runtime by js/theme.js from
-   KITCHEN_CONFIG.theme in config.js.
+   Theme variables (--bg-main, --color-accent, --text-subtitle, --link-color,
+   --link-hover, --color-pop, --color-urdu, --font-urdu) are injected at runtime
+   by js/theme.js from KITCHEN_CONFIG.theme in config.js.
+
+   Color role ruleset:
+     - Ground (60%):      --bg-main (canvas)
+     - Structure (30%):   --text-title / --text-body / --border-color
+     - Interactive (~7%): --link-color (anchor) -> --link-hover (distinct)
+     - Heritage (~3%):    --color-accent / --text-subtitle / --color-urdu
    ========================================================================= */
+
+::selection {
+    background-color: color-mix(in srgb, var(--color-accent, #35592e) 16%, transparent);
+    color: var(--text-title, #211e1b);
+}
 
 /* Accent Pop Badge */
 .pop-tag,
@@ -25,16 +36,16 @@
     line-height: 1.2;
 }
 
-/* Kitchen navbar theme overrides */
+/* Kitchen navbar theme overrides (interactive role -> --link-color / --link-hover) */
 .nav-item a.active {
     font-weight: 600;
-    color: var(--text-subtitle) !important;
+    color: var(--link-color) !important;
     border-bottom-color: var(--link-hover);
 }
 
 .nav-item a.nav-home {
     font-weight: 500;
-    color: var(--text-subtitle);
+    color: var(--link-color);
     border-bottom: 1.5px solid var(--link-hover);
 }
 
@@ -52,7 +63,7 @@
 
 .nav-item a.nav-focal.nav-home {
     font-weight: 600;
-    color: var(--text-subtitle);
+    color: var(--link-color);
     border-bottom: 1.5px solid var(--link-hover);
 }
 
@@ -67,7 +78,7 @@
     position: sticky;
     top: 0;
     z-index: 100;
-    background-color: #ffffff;
+    background-color: var(--bg-main, #ffffff);
     transition: background-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -304,7 +315,7 @@ body {
     font-size: 1.6rem;
     font-weight: 400;
     line-height: 1.2;
-    color: var(--text-subtitle);
+    color: var(--text-body);
     letter-spacing: -0.5px;
     text-transform: lowercase;
     border: none;
@@ -471,7 +482,7 @@ body {
     line-height: 1.7;
     padding: 0 0.1em 0.22em 0.1em;
     margin-bottom: 6px;
-    color: var(--color-urdu, #b83b14);
+    color: var(--color-urdu, #35592e);
     background: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
@@ -661,7 +672,7 @@ body {
 .photo-caption strong,
 .photo-date {
     font-weight: 600;
-    color: var(--link-color);
+    color: var(--color-accent, var(--text-subtitle));
 }
 
 /* -------------------------------------------------------------------------
@@ -986,7 +997,7 @@ body {
         font-size: 1.85rem;
         font-weight: 400;
         line-height: 1.4;
-        color: var(--color-urdu, #b83b14);
+        color: var(--color-urdu, #35592e);
         text-align: right;
         direction: rtl;
     }
