@@ -37,9 +37,15 @@ const GATEWAY_CONFIG = {
         transitionMode: "barrel",
 
         // Auto-advance rotation:
+        // - introRoll: Roll the wheel on arrival and settle cleanly onto a random descriptor (non-blocking)
+        // - introSpinItems: How many descriptor slots the wheel coasts through on entry
+        // - introDuration: Duration (ms) of the entry roll-and-settle
         // - autoplayInterval: Time (ms) between automatic turns to the next "the ___" (0 to disable)
         // - turnDuration: Duration (ms) of each cylindrical turn (barrel mode)
         // - bounce: Mechanical detent overshoot on landing (barrel mode)
+        introRoll: true,
+        introSpinItems: 5,
+        introDuration: 1550,
         autoplayInterval: 2000,
         turnDuration: 680,
         bounce: 1.35,

@@ -38,6 +38,14 @@ const configCtx = {};
 vm.runInNewContext(configCode + '\n;globalThis.GATEWAY_CONFIG = GATEWAY_CONFIG;', configCtx);
 const gatewayCfg = configCtx.GATEWAY_CONFIG;
 assert(gatewayCfg && gatewayCfg.reel && Array.isArray(gatewayCfg.reel.items), 'GATEWAY_CONFIG.reel.items must be defined');
+assert.strictEqual(typeof gatewayCfg.reel.introRoll, 'boolean', 'GATEWAY_CONFIG.reel.introRoll must be a boolean');
+assert.strictEqual(typeof gatewayCfg.reel.introSpinItems, 'number', 'GATEWAY_CONFIG.reel.introSpinItems must be a number');
+assert.strictEqual(typeof gatewayCfg.reel.introDuration, 'number', 'GATEWAY_CONFIG.reel.introDuration must be a number');
+
+const gatewayJs = fs.readFileSync(path.join(rootDir, 'js', 'gateway.js'), 'utf8');
+assert(gatewayJs.includes('function startIntroRoll()'), 'js/gateway.js must implement startIntroRoll()');
+assert(gatewayJs.includes('function pickRandomLandingIndex()'), 'js/gateway.js must pick a random landing descriptor on arrival');
+assert(gatewayJs.includes('event && event.persisted'), 'pageshow handler must not cancel initial intro roll on fresh page load');
 
 const hexColorRe = /^#[0-9a-fA-F]{6,8}$/;
 const scientist = gatewayCfg.reel.items.find(it => it.id === 'scientist');
