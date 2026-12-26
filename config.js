@@ -186,7 +186,7 @@ const KITCHEN_CONFIG = {
 
     // Navigation bar tabs (used by nav.js to auto-render headers across all kitchen pages)
     nav: [
-        { id: "kitchen", label: "the kitchen", urdu: "باورچی خانہ", path: "kitchen/", focal: true, dividerAfter: true },
+        { id: "kitchen", label: "the kitchen", alternateLabel: "the menu", alternateHash: "#menu", urdu: "باورچی خانہ", path: "kitchen/", focal: true, dividerAfter: true },
         { id: "customs", label: "customs", urdu: "رسم و رواج", path: "kitchen/customs/" },
         { id: "ammi", label: "ammi", urdu: "امی", path: "kitchen/ammi/" },
         { id: "abu", label: "abu", urdu: "ابو", isText: true },

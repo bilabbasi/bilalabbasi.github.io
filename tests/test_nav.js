@@ -193,7 +193,7 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     assert.ok(header.innerHTML.includes('class="nav-text" data-nav-id="abu" aria-disabled="true"'), 'Abu tab should render as disabled text');
     assert.ok(header.innerHTML.includes('class="nav-text" data-nav-id="bhaiya" aria-disabled="true"'), 'Bhaiya tab should render as disabled text');
     assert.ok(header.innerHTML.includes('href="../"'), 'From /kitchen/, bilal link should point to "../"');
-    assert.ok(header.innerHTML.includes('href="./"'), 'Kitchen tab should have href="./"');
+    assert.ok(header.innerHTML.includes('href="#menu"') && header.innerHTML.includes('nav-slot-revolver') && header.innerHTML.includes('>the menu</span>'), 'On Kitchen hero, slot 1 should swap to revolving "the menu" pointing to "#menu"');
     assert.ok(header.innerHTML.includes('href="customs/"'), 'Customs tab should have href="customs/"');
     assert.ok(header.innerHTML.includes('href="ammi/"'), 'Ammi tab should have href="ammi/"');
     assert.ok(header.innerHTML.includes('<span class="mobile-nav-label-en">abu <span class="mobile-nav-soon">soon</span></span>'), 'Mobile dropdown should include abu with soon cue');
@@ -217,7 +217,8 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
 
     assert.ok(header.innerHTML.includes('href="../../"'), 'From customs, bilal link should point to "../../"');
     assert.ok(header.innerHTML.includes('<a href="../../" class="mobile-nav-link" data-mobile-nav-id="bilal"'), 'Mobile dropdown bilal link on customs should point to "../../"');
-    assert.ok(header.innerHTML.includes('href="../"'), 'From customs, kitchen link should be "../"');
+    assert.ok(header.innerHTML.includes('href="../"') && header.innerHTML.includes('>the kitchen</span>'), 'From customs, slot 1 should show "the kitchen" pointing to "../"');
+    assert.ok(!header.innerHTML.includes('>the menu<'), 'From customs, navbar should not show "the menu"');
     assert.ok(header.innerHTML.includes('href="./"'), 'From customs, customs link should be "./"');
     assert.ok(header.innerHTML.includes('href="../ammi/"'), 'From customs, ammi link should be "../ammi/"');
     console.log('PASS: renderNavbar produces correct relative paths on /kitchen/customs/.');
@@ -234,6 +235,7 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     context.window.renderSiteNavbar(header);
 
     assert.ok(header.innerHTML.includes('href="customs/index.html"'), 'file:// customs link should end with index.html');
+    assert.ok(header.innerHTML.includes('href="#menu"'), 'file:// Kitchen hero slot 1 should point to "#menu"');
     assert.ok(header.innerHTML.includes('href="ammi/index.html"'), 'file:// ammi link should end with index.html');
     assert.ok(header.innerHTML.includes('href="../index.html"'), 'file:// bilal home link should end with index.html');
     console.log('PASS: file:// directory links append index.html across all nav items.');

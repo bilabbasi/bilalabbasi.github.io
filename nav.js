@@ -181,6 +181,13 @@
         return "../".repeat(parts.length) + assetRel.replace(/^\//, "");
     }
 
+    function getKitchenBaseLabel(item) {
+        if (item && item.id === "kitchen" && typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.name) {
+            return KITCHEN_CONFIG.name;
+        }
+        return (item && (item.desktopLabel || item.label)) || "the kitchen";
+    }
+
     function detectCurrentId(items) {
         const pathname = (typeof window !== "undefined" && window.location)
             ? window.location.pathname.replace(/\\/g, "/")
@@ -250,11 +257,15 @@
         const currentId = header.getAttribute("data-current") || detectCurrentId(navConfig);
         const currentItem = navConfig.find(item => item.id === currentId) || navConfig[0];
         const fromPath = currentItem ? currentItem.path : "kitchen/";
+        const initialHash = (typeof window !== "undefined" && window.location && window.location.hash) || "";
 
         const itemsHtml = [];
         navConfig.forEach(item => {
             const isActive = item.id === currentId;
-            const href = (item.path !== undefined) ? withFileIndex(computeRelativePath(fromPath, item.path)) : "";
+            const useAlternate = isActive && Boolean(item.alternateLabel && item.alternateHash) && initialHash !== item.alternateHash;
+            const href = useAlternate
+                ? item.alternateHash
+                : ((item.path !== undefined) ? withFileIndex(computeRelativePath(fromPath, item.path)) : "");
             const classes = [];
             if (isActive) classes.push("nav-home");
             if (item.focal) classes.push("nav-focal");
@@ -264,11 +275,11 @@
             const idAttr = item.id === "kitchen" ? ` id="kitchen-tab"` : "";
             const ariaCurrent = isActive ? ` aria-current="page"` : "";
             const homeAttr = item.isHome ? ` data-is-home="true"` : "";
+            const slotAttr = (item.alternateLabel && item.alternateHash)
+                ? ` data-slot-mode="${useAlternate ? "alternate" : "primary"}"`
+                : "";
 
-            let label = item.desktopLabel || item.label;
-            if (item.id === "kitchen" && typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.name) {
-                label = KITCHEN_CONFIG.name;
-            }
+            const label = useAlternate ? item.alternateLabel : getKitchenBaseLabel(item);
 
             const collapsible = isCollapsibleItem(item);
             const collapsibleClass = collapsible ? " nav-item-collapsible" : "";
@@ -276,9 +287,14 @@
             const bilalLiClass = isBilal ? " nav-item-bilal" : "";
             const urduAttrs = isBilal && /[\u0600-\u06FF]/.test(label) ? ` lang="ur" dir="rtl"` : "";
 
+            const hasRevolver = Boolean(item.alternateLabel && item.alternateHash);
+            const labelHtml = hasRevolver
+                ? `<span class="nav-slot-revolver"><span class="nav-slot-face">${escapeNavHtml(label)}</span></span>`
+                : escapeNavHtml(label);
+
             const innerHtml = item.isText
                 ? `<span class="nav-text" data-nav-id="${escapeNavHtml(item.id)}" aria-disabled="true" title="coming soon">${escapeNavHtml(label)}</span>`
-                : `<a href="${escapeNavHtml(href)}"${classAttr}${idAttr}${homeAttr} data-nav-id="${escapeNavHtml(item.id)}"${urduAttrs}${ariaCurrent}>${escapeNavHtml(label)}</a>`;
+                : `<a href="${escapeNavHtml(href)}"${classAttr}${idAttr}${homeAttr}${slotAttr} data-nav-id="${escapeNavHtml(item.id)}"${urduAttrs}${ariaCurrent}>${labelHtml}</a>`;
 
             itemsHtml.push(`<li class="nav-item${collapsibleClass}${bilalLiClass}" data-nav-id="${escapeNavHtml(item.id)}">${innerHtml}</li>`);
             if (item.dividerAfter) {
@@ -658,6 +674,92 @@
     }
 
     let isTransitioning = false;
+    let scrollSpyLockUntil = 0;
+
+    function isReducedMotionPreferred() {
+        return typeof window !== "undefined"
+            && typeof window.matchMedia === "function"
+            && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    /**
+     * Contextually swaps the Kitchen navbar slot between "the menu" (when viewing
+     * the Kitchen hero) and "the kitchen" (when scrolled to #menu or on subpages),
+     * revolving like a miniature cylindrical reel and resizing the Qalam ink underline.
+     */
+    function syncKitchenSlot(header, showAlternate, instant = false) {
+        if (!header) return;
+        const navLinks = header.querySelector(".nav-links");
+        if (!navLinks) return;
+        const navConfig = getNavConfig(header);
+        const kitchenItem = navConfig.find(it => it.id === "kitchen");
+        if (!kitchenItem || !kitchenItem.alternateLabel || !kitchenItem.alternateHash) return;
+
+        const link = navLinks.querySelector('a[data-nav-id="kitchen"]');
+        if (!link) return;
+
+        const currentRoute = header.getAttribute("data-current");
+        const shouldUseAlt = Boolean(showAlternate) && currentRoute === "kitchen";
+        const desiredMode = shouldUseAlt ? "alternate" : "primary";
+        const currentItem = navConfig.find(it => it.id === currentRoute) || kitchenItem;
+        const fromPath = currentItem ? currentItem.path : "kitchen/";
+        const nextHref = shouldUseAlt
+            ? kitchenItem.alternateHash
+            : withFileIndex(computeRelativePath(fromPath, kitchenItem.path));
+        const nextLabel = shouldUseAlt ? kitchenItem.alternateLabel : getKitchenBaseLabel(kitchenItem);
+
+        const revolver = link.querySelector ? link.querySelector(".nav-slot-revolver") : null;
+        const currentFace = revolver ? revolver.querySelector(".nav-slot-face:not(.nav-slot-face--out)") : null;
+        const prevLabel = (currentFace ? currentFace.textContent : link.textContent || "").trim();
+        const prevMode = link.getAttribute("data-slot-mode");
+        const changed = prevMode !== desiredMode || prevLabel !== nextLabel;
+
+        link.setAttribute("data-slot-mode", desiredMode);
+        link.setAttribute("href", nextHref);
+
+        if (prevLabel !== nextLabel) {
+            const shouldAnimate = !instant && !isReducedMotionPreferred() && revolver && typeof document !== "undefined" && typeof document.createElement === "function";
+            if (shouldAnimate) {
+                if (revolver._revolveTimer) {
+                    clearTimeout(revolver._revolveTimer);
+                    revolver._revolveTimer = null;
+                }
+                // Clear any previous outgoing ghost face before launching the new roll
+                revolver.querySelectorAll(".nav-slot-face--out").forEach(el => el.remove());
+
+                // Hero ("the menu") -> Menu ("the kitchen") rolls upward; Menu -> Hero rolls downward
+                const dir = shouldUseAlt ? "down" : "up";
+                if (currentFace) {
+                    currentFace.className = `nav-slot-face nav-slot-face--out nav-slot-face--out-${dir}`;
+                    currentFace.setAttribute("aria-hidden", "true");
+                }
+
+                const nextFace = document.createElement("span");
+                nextFace.className = `nav-slot-face nav-slot-face--in-${dir}`;
+                nextFace.textContent = nextLabel;
+                revolver.appendChild(nextFace);
+
+                revolver._revolveTimer = setTimeout(() => {
+                    revolver._revolveTimer = null;
+                    revolver.querySelectorAll(".nav-slot-face--out").forEach(el => el.remove());
+                    nextFace.className = "nav-slot-face";
+                }, 650);
+            } else if (revolver) {
+                if (revolver._revolveTimer) {
+                    clearTimeout(revolver._revolveTimer);
+                    revolver._revolveTimer = null;
+                }
+                revolver.innerHTML = `<span class="nav-slot-face">${escapeNavHtml(nextLabel)}</span>`;
+            } else {
+                link.textContent = nextLabel;
+            }
+        }
+
+        if (changed && (link.classList.contains("nav-home") || link.classList.contains("active"))) {
+            updateGhostIndicator(navLinks, null);
+            updateIndicator(navLinks, link, instant);
+        }
+    }
 
     /**
      * Client-side tab transition across Kitchen pages that keeps the navbar DOM and
@@ -682,8 +784,9 @@
                 node.style.opacity = "0";
             });
 
-            // 2. Fetch target page HTML using its canonical URL
+            // 2. Fetch target page HTML using its canonical URL (preserving any section #hash)
             const targetUrl = new URL(href, window.location.href);
+            const targetHash = targetUrl.hash || "";
             targetUrl.hash = "";
             if (!targetUrl.pathname.endsWith("/") && !targetUrl.pathname.split("/").pop().includes(".")) {
                 targetUrl.pathname += "/";
@@ -708,8 +811,9 @@
             await new Promise(r => setTimeout(r, 140));
 
             // 5. Update history & document title
+            const historyHref = targetUrl.href + targetHash;
             if (pushState && window.history && window.history.pushState) {
-                window.history.pushState({ href: targetUrl.href, targetNavId }, newDoc.title || "", targetUrl.href);
+                window.history.pushState({ href: historyHref, targetNavId }, newDoc.title || "", historyHref);
             }
             if (newDoc.title) {
                 document.title = newDoc.title;
@@ -779,6 +883,11 @@
                         }
                     });
 
+                    // Sync contextual "the menu" <-> "the kitchen" single-slot swap
+                    const kitchenItem = navConfig.find(it => it.id === "kitchen");
+                    const isAtKitchenHero = finalTargetId === "kitchen" && (!kitchenItem || targetHash !== kitchenItem.alternateHash);
+                    syncKitchenSlot(header, isAtKitchenHero, true);
+
                     const toggleImg = header.querySelector(".mobile-toggle-icon");
                     if (toggleImg) {
                         toggleImg.setAttribute("src", resolveAssetPath(fromPath, "assets/kitchen_collapsible_menu_logo_2.png"));
@@ -796,13 +905,19 @@
                 }
             }
 
-            // 9. Reset scroll position and initialize incoming page content
-            window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-            if (document.documentElement) document.documentElement.scrollTop = 0;
-            if (document.body) document.body.scrollTop = 0;
-
+            // 9. Initialize incoming page content and position scroll (section #hash or top)
             if (typeof window.initActivePageContent === "function") {
                 window.initActivePageContent();
+            }
+
+            const hashTarget = targetHash ? document.getElementById(targetHash.slice(1)) : null;
+            if (hashTarget) {
+                scrollSpyLockUntil = Date.now() + 400;
+                hashTarget.scrollIntoView({ behavior: "instant" });
+            } else {
+                window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                if (document.documentElement) document.documentElement.scrollTop = 0;
+                if (document.body) document.body.scrollTop = 0;
             }
         } catch (err) {
             console.warn("Client-side transition fallback:", err);
@@ -834,7 +949,7 @@
         }
 
         const href = link.getAttribute("href");
-        if (!href || href.startsWith("#") || href.startsWith("http") || href.startsWith("//") || link.target === "_blank") {
+        if (!href || href.startsWith("http") || href.startsWith("//") || link.target === "_blank") {
             return;
         }
         if (link.getAttribute("data-is-home") === "true") return;
@@ -842,11 +957,35 @@
         const targetNavId = link.getAttribute("data-nav-id") || link.getAttribute("data-mobile-nav-id");
         if (!targetNavId || targetNavId === "bilal") return;
 
+        const isFileProtocol = typeof window !== "undefined" && window.location && window.location.protocol === "file:";
+        const scrollBehavior = isReducedMotionPreferred() ? "auto" : "smooth";
+
+        // Single-slot contextual jump to section (e.g. clicking "the menu" while on Kitchen hero)
+        if (href.startsWith("#")) {
+            const sectionEl = document.getElementById(href.slice(1));
+            if (sectionEl) {
+                e.preventDefault();
+                scrollSpyLockUntil = Date.now() + 700;
+                if (!isFileProtocol && window.history && window.history.pushState && window.location.hash !== href) {
+                    window.history.pushState({ href: window.location.pathname + href, targetNavId }, "", href);
+                }
+                syncKitchenSlot(header, false, false);
+                sectionEl.scrollIntoView({ behavior: scrollBehavior });
+            }
+            return;
+        }
+
         if (link.classList.contains("nav-home") || link.classList.contains("active") || link.classList.contains("is-active")) {
             e.preventDefault();
+            if (targetNavId === "kitchen") {
+                scrollSpyLockUntil = Date.now() + 700;
+                syncKitchenSlot(header, true, false);
+            }
             if (window.scrollY > 0 || window.location.hash) {
-                if (window.location.hash) history.pushState(null, "", window.location.pathname);
-                window.scrollTo({ top: 0, behavior: "smooth" });
+                if (!isFileProtocol && window.location.hash && window.history && window.history.pushState) {
+                    window.history.pushState({ href: window.location.pathname, targetNavId }, "", window.location.pathname);
+                }
+                window.scrollTo({ top: 0, behavior: scrollBehavior });
             }
             return;
         }
@@ -857,7 +996,6 @@
         }
 
         const appWrapper = document.querySelector(".app-wrapper");
-        const isFileProtocol = typeof window !== "undefined" && window.location && window.location.protocol === "file:";
         if (isFileProtocol || !appWrapper || typeof window.fetch !== "function" || !window.history.pushState) {
             return;
         }
@@ -1096,11 +1234,19 @@
             initNavbars();
         }
 
-        // Sticky scrolled border toggle for Kitchen navbars (recipe-engine.js manages recipe navbars)
+        // Sticky scrolled border toggle + single-slot "the menu" <-> "the kitchen" scroll-spy
         window.addEventListener("scroll", () => {
             const navbar = cachedPrimaryNavbar || document.querySelector("header.navbar");
             if (!navbar || navbar.getAttribute("data-recipe-nav-mode") === "breadcrumb") return;
             navbar.classList.toggle("is-scrolled", window.scrollY > 20);
+
+            if (isTransitioning || Date.now() < scrollSpyLockUntil) return;
+            if (navbar.getAttribute("data-current") !== "kitchen") return;
+            const menuEl = document.getElementById("menu");
+            if (!menuEl || typeof menuEl.getBoundingClientRect !== "function") return;
+            const threshold = Math.max(180, (window.innerHeight || 800) * 0.42);
+            const inMenu = menuEl.getBoundingClientRect().top <= threshold;
+            syncKitchenSlot(navbar, !inMenu, false);
         }, { passive: true });
 
         window.addEventListener("popstate", () => {
@@ -1111,11 +1257,16 @@
                 const currentRoute = header.getAttribute("data-current");
 
                 if (detectedId === currentRoute) {
+                    const behavior = isReducedMotionPreferred() ? "auto" : "smooth";
+                    scrollSpyLockUntil = Date.now() + 700;
+                    if (currentRoute === "kitchen") {
+                        syncKitchenSlot(header, window.location.hash !== "#menu", false);
+                    }
                     if (!window.location.hash) {
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                    } else if (window.location.hash === "#arrival-picture") {
-                        const target = document.getElementById("arrival-picture");
-                        if (target) target.scrollIntoView({ behavior: "smooth" });
+                        window.scrollTo({ top: 0, behavior });
+                    } else {
+                        const target = document.getElementById(window.location.hash.slice(1));
+                        if (target) target.scrollIntoView({ behavior });
                     }
                     return;
                 }

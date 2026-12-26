@@ -121,11 +121,6 @@
         const bioEl = document.getElementById("bio-text");
         if (bioEl) bioEl.textContent = KITCHEN_CONFIG.bio;
 
-        const kitchenTab = document.getElementById("kitchen-tab");
-        if (kitchenTab) {
-            kitchenTab.textContent = KITCHEN_CONFIG.name;
-        }
-
         const linksList = document.getElementById("links-list");
         if (linksList) {
             const links = KITCHEN_CONFIG.links || [];
