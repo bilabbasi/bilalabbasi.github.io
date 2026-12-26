@@ -37,7 +37,9 @@ assert.match(kitchenCss, /var\(--color-pop/, 'Pop badge should use var(--color-p
 assert.match(kitchenCss, /\.nav-item a:hover/, 'All nav links should have hover rules');
 assert.match(kitchenCss, /\.recipe-link::after[\s\S]*?mask-image:\s*var\(--ink-brush-mask\)/, 'Recipe links should use --ink-brush-mask');
 assert.match(kitchenCss, /\.customs-link::after[\s\S]*?mask-image:\s*var\(--ink-brush-mask\)/, 'Customs links should use --ink-brush-mask');
-assert.ok(kitchenCss.includes('url("../assets/kitchen_bottom_page_menu_button.png")'), 'kitchen/kitchen.css should resolve mobile menu banner relative to kitchen/');
+assert.ok(!kitchenCss.includes('kitchen_bottom_page_menu_button.png'), 'kitchen/kitchen.css should not use the legacy floating watercolor menu button on mobile');
+assert.match(kitchenCss, /@media\s*\(max-width:\s*768px\)[\s\S]*?html\s*\{[^}]*scroll-snap-type:\s*none;/, 'mobile kitchen.css should disable scroll-snap-type so accordion toggles do not snap back to the hero');
+assert.match(kitchenCss, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.hero-section\s+\.scroll-indicator\s*\{[^}]*border-top:\s*1px solid/, 'mobile .hero-section .scroll-indicator should use the flat hairline-separated bottom bar');
 
 // -----------------------------------------------------------------------------
 // 2. Modular recipe stylesheets (kitchen/recipes/css/) Invariants

@@ -95,8 +95,8 @@
     let cleanupKitchenIndicator = null;
 
     /**
-     * Initializes the main Kitchen landing page (hero copy, recipe menu grid, mobile accordions,
-     * and the mobile floating menu indicator).
+     * Initializes the main Kitchen landing page (hero copy, recipe menu grid,
+     * and mobile category accordions).
      */
     function initKitchenDashboard() {
         if (typeof KITCHEN_CONFIG === "undefined") return;
@@ -171,11 +171,9 @@
             menuGrid.innerHTML = Object.values(categories).map(cat => {
                 const catSlug = slugifyId(cat.title);
                 const hasItems = cat.items.length > 0;
-                const openByDefault = hasItems;
                 const colClasses = ["menu-column"];
-                if (openByDefault) colClasses.push("is-open");
                 if (!hasItems) colClasses.push("is-empty");
-                const ariaExpandedAttr = isMobileViewport ? ` aria-expanded="${openByDefault ? "true" : "false"}"` : "";
+                const ariaExpandedAttr = isMobileViewport ? ` aria-expanded="false"` : "";
 
                 return `
                 <div class="${colClasses.join(" ")}" data-category="${escapeHtml(cat.title)}">
@@ -244,57 +242,6 @@
                     window.removeEventListener("resize", onMenuResize);
                 };
             }
-        }
-
-        // Mobile floating menu banner: hide once the menu section enters view
-        const menuSection = document.getElementById("menu");
-        const scrollIndicator = document.querySelector(".hero-section .scroll-indicator");
-        if (menuSection && scrollIndicator && typeof IntersectionObserver !== "undefined") {
-            const updateIndicatorVisibility = () => {
-                if (window.innerWidth > 768) {
-                    scrollIndicator.classList.remove("is-hidden");
-                    return;
-                }
-                const scrollY = window.scrollY || window.pageYOffset || 0;
-                if (scrollY < 60) {
-                    scrollIndicator.classList.remove("is-hidden");
-                    return;
-                }
-                const rect = menuSection.getBoundingClientRect();
-                scrollIndicator.classList.toggle("is-hidden", rect.top < window.innerHeight * 0.75);
-            };
-
-            const observer = new IntersectionObserver(() => {
-                updateIndicatorVisibility();
-            }, {
-                threshold: [0, 0.1, 0.2, 0.5],
-                rootMargin: "0px 0px -80px 0px"
-            });
-            observer.observe(menuSection);
-
-            const onScroll = () => {
-                if (window.innerWidth > 768) return;
-                if ((window.scrollY || window.pageYOffset || 0) < 60) {
-                    scrollIndicator.classList.remove("is-hidden");
-                }
-            };
-
-            const onResize = () => {
-                if (window.innerWidth > 768) {
-                    scrollIndicator.classList.remove("is-hidden");
-                }
-            };
-
-            window.addEventListener("scroll", onScroll, { passive: true });
-            window.addEventListener("resize", onResize, { passive: true });
-
-            const prevCleanup = cleanupKitchenIndicator;
-            cleanupKitchenIndicator = () => {
-                if (typeof prevCleanup === "function") prevCleanup();
-                observer.disconnect();
-                window.removeEventListener("scroll", onScroll);
-                window.removeEventListener("resize", onResize);
-            };
         }
     }
 
