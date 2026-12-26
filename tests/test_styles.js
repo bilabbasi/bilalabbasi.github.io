@@ -25,11 +25,13 @@ assert.match(officeCss, /\.stealth-back-link/, 'office/office.css should define 
 // 1. kitchen/kitchen.css Invariants
 // -----------------------------------------------------------------------------
 assert.doesNotMatch(kitchenCss, /:root\s*\{[^}]*--text-subtitle/, 'kitchen.css should not hardcode static --text-subtitle in :root');
-assert.match(kitchenCss, /var\(--text-subtitle\)/, 'kitchen.css should use var(--text-subtitle)');
-assert.match(kitchenCss, /var\(--link-color\)/, 'kitchen.css should use var(--link-color)');
+assert.match(kitchenCss, /var\(--color-accent/, 'kitchen.css should use var(--color-accent) for editorial landmarks');
+assert.match(kitchenCss, /var\(--link-color\)/, 'kitchen.css should use var(--link-color) for interactive elements');
 assert.match(kitchenCss, /var\(--link-hover\)/, 'kitchen.css should use var(--link-hover)');
 assert.match(kitchenCss, /var\(--color-urdu/, 'kitchen.css should use var(--color-urdu)');
 assert.match(kitchenCss, /\.urdu-title\s*\{[^}]*color:\s*var\(--color-urdu\)/, '.urdu-title should use var(--color-urdu) in kitchen.css');
+assert.match(kitchenCss, /\.column-title\s*\{[^}]*color:\s*var\(--text-body\)/, '.column-title should use secondary structural var(--text-body) in kitchen.css');
+assert.match(kitchenCss, /\.nav-item a\.active\s*\{[^}]*color:\s*var\(--link-color\)/, 'active nav tab should use interactive var(--link-color) in kitchen.css');
 
 assert.ok(kitchenCss.includes('.pop-tag') || kitchenCss.includes('.badge-pop'), 'kitchen.css should define .pop-tag or .badge-pop');
 assert.match(kitchenCss, /var\(--color-pop/, 'Pop badge should use var(--color-pop)');
@@ -51,9 +53,12 @@ const recipeStepByStepCss = fs.readFileSync(cssDir + '/recipe-step-by-step.css',
 const recipeProgressBarCss = fs.readFileSync(cssDir + '/recipe-progress-bar.css', 'utf-8');
 
 assert.doesNotMatch(recipeBaseCss, /:root\s*\{[^}]*--text-subtitle/, 'recipe-base.css should not hardcode static --text-subtitle in :root');
-assert.match(recipeBaseCss, /var\(--text-subtitle/, 'recipe-base.css should use var(--text-subtitle)');
+assert.match(recipeBaseCss, /var\(--color-accent/, 'recipe-base.css should use var(--color-accent) for section eyebrows');
+assert.match(recipeBaseCss, /var\(--link-color/, 'recipe-base.css should use var(--link-color) for interactive nav & controls');
 assert.match(recipeBaseCss, /var\(--link-hover/, 'recipe-base.css should use var(--link-hover)');
 assert.match(recipeBaseCss, /var\(--color-pop\)/, 'recipe-base.css should use var(--color-pop)');
+assert.match(recipeBaseCss, /\.recipe-section-title\s*\{[^}]*color:\s*var\(--color-accent/, '.recipe-section-title should use var(--color-accent)');
+assert.match(recipeBaseCss, /\.nav-item a\.active\s*\{[^}]*color:\s*var\(--link-color\)/, 'active recipe nav link should use interactive var(--link-color)');
 assert.match(recipeBaseCss, /\.recipe-indicators/, 'recipe-base.css should define .recipe-indicators');
 assert.match(recipeBaseCss, /\.nav-item a\.active::after\s*\{[^}]*mask-image:\s*var\(--ink-brush-mask\)/, 'Active back-link should use --ink-brush-mask');
 

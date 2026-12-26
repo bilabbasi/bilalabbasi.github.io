@@ -275,12 +275,16 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     const { context, splitHeader } = createNavTestEnv('/kitchen/customs/index.html');
     navScript.runInContext(context);
 
+    const expectedUrduColor = context.window.KITCHEN_CONFIG
+        ? (context.window.KITCHEN_CONFIG.theme.urdu || context.window.KITCHEN_CONFIG.theme.accent)
+        : '#35592e';
+
     // Test with data-space="customs" (renders Urdu script without roman transliteration)
     splitHeader.setAttribute('data-space', 'customs');
     context.window.renderSplitHeaders();
 
     assert.ok(splitHeader.innerHTML.includes('<h1 class="about-title">customs</h1>'), 'Should contain h1 title customs');
-    assert.ok(splitHeader.innerHTML.includes('dir="rtl" lang="ur" style="color: #b83b14;">رسم و رواج</div>'), 'Should contain Urdu script with urduColor from config');
+    assert.ok(splitHeader.innerHTML.includes(`dir="rtl" lang="ur" style="color: ${expectedUrduColor};">رسم و رواج</div>`), 'Should contain Urdu script with urduColor from config');
     assert.ok(!splitHeader.innerHTML.includes('split-title-roman'), 'Should omit roman transliteration');
 
     // Test with data-space="ammi"
@@ -288,7 +292,7 @@ function createNavTestEnv(initialPath = '/kitchen/index.html') {
     context.window.renderSplitHeaders();
 
     assert.ok(splitHeader.innerHTML.includes('<h1 class="about-title">ammi</h1>'), 'Should contain h1 title ammi');
-    assert.ok(splitHeader.innerHTML.includes('dir="rtl" lang="ur" style="color: #b83b14;">امی</div>'), 'Should contain Urdu script for ammi with urduColor from config');
+    assert.ok(splitHeader.innerHTML.includes(`dir="rtl" lang="ur" style="color: ${expectedUrduColor};">امی</div>`), 'Should contain Urdu script for ammi with urduColor from config');
     assert.ok(!splitHeader.innerHTML.includes('split-title-roman'), 'Should omit roman transliteration');
     console.log('PASS: renderSplitHeaders stamps correct title, Urdu script, and configured color from config.js.');
 }
