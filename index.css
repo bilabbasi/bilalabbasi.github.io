@@ -264,6 +264,7 @@ body {
     bottom: -4.5px;
     left: 0;
     height: 7.5px;
+    list-style: none;
     pointer-events: none;
     opacity: 0;
     transform-origin: left center;
@@ -356,7 +357,7 @@ body {
     stroke: var(--bg-main, #ffffff);
     stroke-width: 0.45;
     stroke-linecap: round;
-    opacity: 0.28;
+    opacity: 0.15;
     vector-effect: non-scaling-stroke;
 }
 

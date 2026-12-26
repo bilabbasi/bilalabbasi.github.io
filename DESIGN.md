@@ -2,7 +2,7 @@
 name: Bilal Abbasi
 description: Quiet Ramsian editorial typography paired with hand-inked Urdu qalam calligraphy and multiply-blended watercolor sketches across two isolated personal worlds.
 colors:
-  roasted-saffron: "#c55c00"
+  roasted-saffron: "#b55300"
   clove-umber: "#693501"
   terracotta-vermilion: "#b83b14"
   qalam-oxblood: "#721817"
@@ -165,7 +165,7 @@ The atmosphere is quiet, tactile, and unhurried. Breathing room and typographic 
 A pure-white editorial canvas anchored by cool charcoal neutrals, punctuated only in The Kitchen and gateway interactions by culinary spice and calligraphic ink pigments.
 
 ### Primary
-- **Roasted Saffron** (`#c55c00`): Primary culinary anchor across The Kitchen and recipe pages—used for subtitles, recipe links, active navigation text, completed Qalam progress ink, and archival photo dates.
+- **Roasted Saffron** (`#b55300`): Primary culinary anchor across The Kitchen and recipe pages—used for subtitles, recipe links, active navigation text, completed Qalam progress ink, and archival photo dates (`4.93:1` on Paper White, `4.73:1` on Warm Paper).
 - **Clove Umber** (`#693501`): Deep active and hover state for all Kitchen links, navigation tabs, collapsible section titles, and wet-ink stroke highlights.
 
 ### Secondary
@@ -187,7 +187,7 @@ A pure-white editorial canvas anchored by cool charcoal neutrals, punctuated onl
 - **Pewter Track** (`#94a3b8`): Incomplete state for the vertical and horizontal Qalam recipe progress stroke and hollow milestone ink blots (paired with `#cbd5e1` capillary bleed).
 
 ### Named Rules
-**The Theme Isolation Rule.** Culinary pigments (`#c55c00`, `#693501`, `#b83b14`, `#2b4162`) are injected strictly on Kitchen and recipe routes and must never bleed into `/office/`. Office stays monochromatic except for its single watercolor illustration and subtle scientist-blue hover accents.
+**The Theme Isolation Rule.** Culinary pigments (`#b55300`, `#693501`, `#b83b14`, `#2b4162`) are injected strictly on Kitchen and recipe routes and must never bleed into `/office/`. Office stays monochromatic except for its single watercolor illustration and subtle scientist-blue hover accents.
 
 **The Ink-Over-Fill Rule.** Color belongs in type, Urdu calligraphy, Qalam brush strokes, and compact pill tags—never in heavy colored background panels, saturated buttons, or full-bleed tinted sections.
 

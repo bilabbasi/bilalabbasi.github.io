@@ -209,7 +209,7 @@ const KITCHEN_CONFIG = {
     // Changing these colors will automatically propagate across all kitchen
     // and recipe pages without touching any CSS files.
     theme: {
-        anchor: "#c55c00",    // Roasted saffron: links, subtitles, resting ink
+        anchor: "#b55300",    // Roasted saffron (WCAG AA): links, subtitles, resting ink
         distinct: "#693501",  // Clove umber: hover states & active underline
         pop: "#2b4162",       // Accent slate: badges, category tags, focal highlights
         urdu: "#b83b14",      // Rich terracotta pigment: Urdu calligraphy subtitle in space headers
@@ -237,7 +237,7 @@ const KITCHEN_CONFIG = {
         transitionDuration: 420,      // Reed pen travel duration in ms
         bloomDuration: 150,           // Wet pigment absorption bloom on landing in ms
         easing: "cubic-bezier(0.22, 1, 0.36, 1)", // Human motor deceleration curve
-        inkBleedIntensity: 2.4,       // SVG feDisplacementMap capillary scale
+        inkBleedIntensity: 1.6,       // SVG feDisplacementMap capillary scale
         paperTextureOpacity: 0.22,    // Microscopic paper-fiber tooth intensity
         anisotropicStretch: 1.0,      // Horizontal tension stretch factor during travel
         pressScaleY: 0.85             // Vertical nib compression on press/click

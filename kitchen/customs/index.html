@@ -25,8 +25,9 @@
     <script src="../../config.js"></script>
     <script src="../../js/theme.js"></script>
 
-    <!-- Markdown Parser Library: Vendored locally -->
+    <!-- Markdown Parser Library & file:/// Essay Fallback -->
     <script src="../../assets/marked.min.js" defer></script>
+    <script src="this_space.js" defer></script>
 
     <!-- Kitchen Page Loaders & Navigation Controller -->
     <script src="../kitchen.js" defer></script>
@@ -39,24 +40,26 @@
         <!-- Header: Top bar with navigation for kitchen sections -->
         <header class="navbar" data-current="customs"></header>
 
-        <section class="about-section" id="about">
-            <header class="split-title-header" data-space="customs"></header>
+        <main class="kitchen-main">
+            <section class="about-section" id="about">
+                <header class="split-title-header" data-space="customs"></header>
 
-            <div class="about-text" id="this-space-content"></div>
-        </section>
+                <div class="about-text" id="this-space-content"></div>
+            </section>
 
-        <!-- Photo Section -->
-        <section class="photo-section" id="arrival-picture">
-            <figure class="photo-figure">
-                <img class="photo-img" src="../../assets/photos/ammi_and_abu_arrive_1.JPG"
-                    alt="Ammi and Abu arriving with luggage.">
-                <figcaption class="photo-caption">
-                    Ammi and abu arriving to Toronto for the first time, with my brother in hand.<br>Just after clearing
-                    customs.<br><br>
-                    <strong class="photo-date">July 17, 1987</strong>
-                </figcaption>
-            </figure>
-        </section>
+            <!-- Photo Section -->
+            <section class="photo-section" id="arrival-picture">
+                <figure class="photo-figure">
+                    <img class="photo-img" src="../../assets/photos/ammi_and_abu_arrive_1.JPG"
+                        alt="Ammi and Abu arriving with luggage.">
+                    <figcaption class="photo-caption">
+                        Ammi and abu arriving to Toronto for the first time, with my brother in hand.<br>Just after clearing
+                        customs.<br><br>
+                        <strong class="photo-date">July 17, 1987</strong>
+                    </figcaption>
+                </figure>
+            </section>
+        </main>
         <!-- Footer -->
         <footer class="footer">
             <p>&copy; 2026 Bilal Abbasi. All rights reserved.</p>

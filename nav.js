@@ -199,6 +199,15 @@
         return items[0] ? items[0].id : null;
     }
 
+    function escapeNavHtml(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
     function getNavConfig(header) {
         const navKey = header.getAttribute("data-nav") || "kitchen";
         if (typeof NAVIGATION_CONFIG !== "undefined" && NAVIGATION_CONFIG[navKey]) {
@@ -230,8 +239,8 @@
             header.innerHTML = `
             <nav class="nav-container" aria-label="Breadcrumb">
                 <ul class="nav-links">
-                    <li class="nav-item"><a href="${backUrl}" class="active" id="kitchen-tab" aria-current="page">${backLabel}</a></li>
-                    <span class="nav-indicator" aria-hidden="true"></span>
+                    <li class="nav-item"><a href="${escapeNavHtml(backUrl)}" class="active" id="kitchen-tab" aria-current="page">${escapeNavHtml(backLabel)}</a></li>
+                    <li class="nav-indicator" aria-hidden="true" role="presentation"></li>
                 </ul>
             </nav>`.trim();
             return;
@@ -263,20 +272,22 @@
 
             const collapsible = isCollapsibleItem(item);
             const collapsibleClass = collapsible ? " nav-item-collapsible" : "";
-            const bilalLiClass = (item.id === "bilal" || item.isHome) ? " nav-item-bilal" : "";
+            const isBilal = item.id === "bilal" || item.isHome;
+            const bilalLiClass = isBilal ? " nav-item-bilal" : "";
+            const urduAttrs = isBilal && /[\u0600-\u06FF]/.test(label) ? ` lang="ur" dir="rtl"` : "";
 
             const innerHtml = item.isText
-                ? `<span class="nav-text" data-nav-id="${item.id}" aria-disabled="true" title="coming soon">${label}</span>`
-                : `<a href="${href}"${classAttr}${idAttr}${homeAttr} data-nav-id="${item.id}"${ariaCurrent}>${label}</a>`;
+                ? `<span class="nav-text" data-nav-id="${escapeNavHtml(item.id)}" aria-disabled="true" title="coming soon">${escapeNavHtml(label)}</span>`
+                : `<a href="${escapeNavHtml(href)}"${classAttr}${idAttr}${homeAttr} data-nav-id="${escapeNavHtml(item.id)}"${urduAttrs}${ariaCurrent}>${escapeNavHtml(label)}</a>`;
 
-            itemsHtml.push(`<li class="nav-item${collapsibleClass}${bilalLiClass}" data-nav-id="${item.id}">${innerHtml}</li>`);
+            itemsHtml.push(`<li class="nav-item${collapsibleClass}${bilalLiClass}" data-nav-id="${escapeNavHtml(item.id)}">${innerHtml}</li>`);
             if (item.dividerAfter) {
                 const dividerCollapsibleClass = collapsible ? " nav-divider-collapsible" : "";
                 itemsHtml.push(`<li class="nav-divider${dividerCollapsibleClass}" aria-hidden="true">|</li>`);
             }
         });
 
-        itemsHtml.push(`<span class="nav-indicator" aria-hidden="true"></span>`);
+        itemsHtml.push(`<li class="nav-indicator" aria-hidden="true" role="presentation"></li>`);
 
         const isCollapsedActive = navConfig.some(item => item.id === currentId && isCollapsibleItem(item));
         const toggleActiveClass = isCollapsedActive ? " is-subpage-active" : "";
@@ -301,16 +312,16 @@
 
             if (item.isText) {
                 dropdownItemsHtml.push(`
-                    <div class="mobile-nav-link mobile-nav-text" data-mobile-nav-id="${item.id}" aria-disabled="true">
-                        <span class="mobile-nav-label-en">${label}</span>
-                        <span class="mobile-nav-label-ur">${urduLabel}</span>
+                    <div class="mobile-nav-link mobile-nav-text" data-mobile-nav-id="${escapeNavHtml(item.id)}" aria-disabled="true">
+                        <span class="mobile-nav-label-en">${escapeNavHtml(label)} <span class="mobile-nav-soon">soon</span></span>
+                        <span class="mobile-nav-label-ur" lang="ur" dir="rtl">${escapeNavHtml(urduLabel)}</span>
                     </div>
                 `.trim());
             } else {
                 dropdownItemsHtml.push(`
-                    <a href="${href}" class="mobile-nav-link${activeClass}" data-mobile-nav-id="${item.id}"${ariaCurrent}${homeAttr}>
-                        <span class="mobile-nav-label-en">${label}</span>
-                        <span class="mobile-nav-label-ur">${urduLabel}</span>
+                    <a href="${escapeNavHtml(href)}" class="mobile-nav-link${activeClass}" data-mobile-nav-id="${escapeNavHtml(item.id)}"${ariaCurrent}${homeAttr}>
+                        <span class="mobile-nav-label-en">${escapeNavHtml(label)}</span>
+                        <span class="mobile-nav-label-ur" lang="ur" dir="rtl">${escapeNavHtml(urduLabel)}</span>
                     </a>
                 `.trim());
             }
@@ -391,9 +402,10 @@
 
         let indicator = navLinks.querySelector(".nav-indicator");
         if (!indicator && typeof document !== "undefined" && typeof document.createElement === "function") {
-            indicator = document.createElement("span");
+            indicator = document.createElement("li");
             indicator.className = "nav-indicator";
             indicator.setAttribute("aria-hidden", "true");
+            indicator.setAttribute("role", "presentation");
             if (typeof navLinks.appendChild === "function") {
                 navLinks.appendChild(indicator);
             }
@@ -412,9 +424,10 @@
             typeof document.createElement === "function") {
             let ghost = navLinks.querySelector(".nav-indicator-ghost");
             if (!ghost && indicator && typeof indicator.querySelector === "function") {
-                ghost = document.createElement("span");
+                ghost = document.createElement("li");
                 ghost.className = "nav-indicator-ghost";
                 ghost.setAttribute("aria-hidden", "true");
+                ghost.setAttribute("role", "presentation");
                 ghost.innerHTML = createBrushSvgMarkup(true);
                 navLinks.appendChild(ghost);
             }
@@ -448,7 +461,17 @@
 
         const linksRect = navLinks.getBoundingClientRect();
         const targetRect = targetLink.getBoundingClientRect();
-        if (targetRect.width === 0) return;
+        if (targetRect.width === 0 || (typeof navLinks.contains === "function" && !navLinks.contains(targetLink))) {
+            if (navLinks.classList && typeof navLinks.classList.remove === "function") {
+                navLinks.classList.remove("has-indicator");
+            }
+            if (indicator.style) {
+                indicator.style.width = "0px";
+                indicator.style.transform = "";
+            }
+            delete indicator._inkState;
+            return;
+        }
 
         const x = targetRect.left - linksRect.left;
         const width = targetRect.width;
@@ -747,7 +770,13 @@
                         const itemLink = navLinks.querySelector(`a[data-nav-id="${item.id}"]`);
                         if (itemLink) itemLink.setAttribute("href", newRelHref);
                         const mobileLink = header.querySelector(`a.mobile-nav-link[data-mobile-nav-id="${item.id}"]`);
-                        if (mobileLink) mobileLink.setAttribute("href", newRelHref);
+                        if (mobileLink) {
+                            mobileLink.setAttribute("href", newRelHref);
+                            const isTarget = item.id === finalTargetId;
+                            mobileLink.classList.toggle("is-active", isTarget);
+                            if (isTarget) mobileLink.setAttribute("aria-current", "page");
+                            else mobileLink.removeAttribute("aria-current");
+                        }
                     });
 
                     const toggleImg = header.querySelector(".mobile-toggle-icon");
@@ -822,14 +851,24 @@
             return;
         }
 
-        if (navLinks) {
-            updateGhostIndicator(navLinks, null);
-            updateIndicator(navLinks, link, true);
+        if (isTransitioning) {
+            e.preventDefault();
+            return;
         }
 
         const appWrapper = document.querySelector(".app-wrapper");
-        if (!appWrapper || typeof window.fetch !== "function" || !window.history.pushState) {
+        const isFileProtocol = typeof window !== "undefined" && window.location && window.location.protocol === "file:";
+        if (isFileProtocol || !appWrapper || typeof window.fetch !== "function" || !window.history.pushState) {
             return;
+        }
+
+        if (navLinks) {
+            updateGhostIndicator(navLinks, null);
+            if (navLinks.contains(link)) {
+                updateIndicator(navLinks, link, true);
+            } else if (navLinks.classList) {
+                navLinks.classList.remove("has-indicator");
+            }
         }
 
         e.preventDefault();
@@ -965,16 +1004,16 @@
 
         header.innerHTML = `
         <div class="recipe-nav-mode-switch" id="recipe-nav-mode-switch" role="group" aria-label="Switch recipe view">
-            <button type="button" class="recipe-nav-mode-btn${!initialLongMode ? " is-active" : ""}" data-mode="short" aria-pressed="${!initialLongMode}" aria-label="${shortMode.label}: ${shortMode.caption}" title="${shortMode.caption}">
-                <span class="recipe-nav-mode-label">${shortMode.label}</span>
+            <button type="button" class="recipe-nav-mode-btn${!initialLongMode ? " is-active" : ""}" data-mode="short" aria-pressed="${!initialLongMode}" aria-label="${escapeNavHtml(shortMode.label)}: ${escapeNavHtml(shortMode.caption)}" title="${escapeNavHtml(shortMode.caption)}">
+                <span class="recipe-nav-mode-label">${escapeNavHtml(shortMode.label)}</span>
                 <svg class="recipe-nav-mode-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <rect x="2" y="2.5" width="4.75" height="11" rx="1"></rect>
                     <rect x="9.25" y="2.5" width="4.75" height="11" rx="1"></rect>
                 </svg>
             </button>
             <span class="recipe-nav-mode-sep" aria-hidden="true">|</span>
-            <button type="button" class="recipe-nav-mode-btn${initialLongMode ? " is-active" : ""}" data-mode="long" aria-pressed="${initialLongMode}" aria-label="${longMode.label}: ${longMode.caption}" title="${longMode.caption}">
-                <span class="recipe-nav-mode-label">${longMode.label}</span>
+            <button type="button" class="recipe-nav-mode-btn${initialLongMode ? " is-active" : ""}" data-mode="long" aria-pressed="${initialLongMode}" aria-label="${escapeNavHtml(longMode.label)}: ${escapeNavHtml(longMode.caption)}" title="${escapeNavHtml(longMode.caption)}">
+                <span class="recipe-nav-mode-label">${escapeNavHtml(longMode.label)}</span>
                 <svg class="recipe-nav-mode-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <rect x="2" y="2.5" width="12" height="6" rx="1"></rect>
                     <rect x="2" y="10.5" width="12" height="3" rx="0.8" opacity="0.55"></rect>
@@ -983,10 +1022,10 @@
         </div>
         <nav class="nav-container" aria-label="Breadcrumb">
             <ul class="nav-links has-indicator">
-                <li class="nav-item"><a href="${effectiveBackUrl}" id="kitchen-tab">${backLabel}</a></li>
+                <li class="nav-item"><a href="${escapeNavHtml(effectiveBackUrl)}" id="kitchen-tab">${escapeNavHtml(backLabel)}</a></li>
                 <li class="nav-divider" aria-hidden="true">|</li>
-                <li class="nav-item"><a href="#me" class="recipe-top-link active" id="recipe-top-tab" aria-current="page">${title}</a></li>
-                <span class="nav-indicator" aria-hidden="true"></span>
+                <li class="nav-item"><a href="#me" class="recipe-top-link active" id="recipe-top-tab" aria-current="page">${escapeNavHtml(title)}</a></li>
+                <li class="nav-indicator" aria-hidden="true" role="presentation"></li>
             </ul>
         </nav>`.trim();
 
