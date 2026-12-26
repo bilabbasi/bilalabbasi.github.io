@@ -4,15 +4,17 @@ description: Quiet Ramsian editorial typography paired with hand-inked Urdu qala
 colors:
   roasted-saffron: "#b55300"
   clove-umber: "#693501"
+  curry-leaf: "#35592e"
   terracotta-vermilion: "#b83b14"
   qalam-oxblood: "#721817"
   amber-bleed: "#fa9f42"
-  indigo-slate: "#2b4162"
   scientist-blue: "#3d68a8"
   paper-white: "#ffffff"
   warm-paper: "#fafaf9"
   charcoal-ink: "#18181b"
+  warm-charcoal: "#211e1b"
   slate-body: "#4b5563"
+  warm-stone: "#4c4842"
   stone-muted: "#6b7280"
   hairline-rule: "#e5e7eb"
   pewter-track: "#94a3b8"
@@ -132,7 +134,7 @@ components:
     width: "44px"
     height: "44px"
   pop-badge:
-    backgroundColor: "{colors.indigo-slate}"
+    backgroundColor: "{colors.curry-leaf}"
     textColor: "{colors.paper-white}"
     typography: "{typography.badge}"
     rounded: "{rounded.full}"
@@ -164,30 +166,36 @@ The atmosphere is quiet, tactile, and unhurried. Breathing room and typographic 
 
 A pure-white editorial canvas anchored by cool charcoal neutrals, punctuated only in The Kitchen and gateway interactions by culinary spice and calligraphic ink pigments.
 
-### Primary
-- **Roasted Saffron** (`#b55300`): Primary culinary anchor across The Kitchen and recipe pages—used for subtitles, recipe links, active navigation text, completed Qalam progress ink, and archival photo dates (`4.93:1` on Paper White, `4.73:1` on Warm Paper).
-- **Clove Umber** (`#693501`): Deep active and hover state for all Kitchen links, navigation tabs, collapsible section titles, and wet-ink stroke highlights.
+### Primary (Interactive — ~6–7%)
+- **Roasted Saffron** (`#b55300`, `theme.anchor`): Primary interactive culinary anchor across The Kitchen and recipe pages—used exclusively for clickable, active, and progress-tracking UI: recipe & essay links, active navigation tabs, Qalam brush underlines & cross-off strikes, recipe mode toggles & hover captions, floating scroll controls, step-card hover borders, completed Qalam progress ink, footnote buttons, and floating ingredient quantities (`5.00:1` on Paper White, `4.75:1` on Warm Rag).
+- **Clove Umber** (`#693501`, `theme.distinct`): Deep hover, active, focus, and wet-ink bloom state paired with Roasted Saffron across all interactive Kitchen elements (`9.95:1` on Paper White).
 
-### Secondary
-- **Terracotta Vermilion** (`#b83b14`): Calligraphic accent reserved for Nastaliq Urdu space headers, menu category Urdu labels, and the gateway's "the cook" / kitchen hover state.
-- **Qalam Oxblood** (`#721817`): Deep crimson-garnet ink accent used on "bilal" in the gateway title and as the primary ink-brush pigment parameter in navigation dynamics.
+### Secondary (Heritage & Editorial — ~3–4%)
+- **Curry Leaf** (`#35592e`, `theme.accent` / `theme.urdu` / `theme.pop`): Warm botanical green counterpoint to Roasted Saffron (`8.02:1` AAA on Paper White), tuned to harmonize with the warm yellow-green watercolor herb and chilli assets. Reserved strictly for non-interactive bilingual voice, editorial framing, and structural landmarks: hero subtitles (`recipes from my childhood` and recipe Urdu subtitles), Nastaliq Urdu space headers & menu/hero/floating labels, uppercase recipe section eyebrows (`DAAL`, `PRESSURE COOKER METHOD`), step counters (`01`, `02`) & list markers, archival photo dates, and compact `.pop-tag` badges. Can be decoupled from Urdu independently by overriding `theme.urdu` in `config.js`.
+- **Terracotta Vermilion** (`#b83b14`): Gateway `"the cook"` / kitchen hover state and pot-rim splash pigment (and optional override for `theme.urdu` if decoupling Urdu from `theme.accent`).
+- **Qalam Oxblood** (`#721817`): Deep crimson-garnet ink accent used on `"bilal"` in the gateway title and as the base ink-brush pigment parameter in navigation dynamics.
 - **Amber Bleed** (`#fa9f42`): Translucent capillary halo color behind wet reed-pen brush transitions.
 
-### Tertiary
-- **Indigo Slate** (`#2b4162`): Compact Kitchen pop badges over white text.
-- **Scientist Blue** (`#3d68a8`): Accessible steel-blue accent (`5.5:1` on white) used on the gateway's `"the scientist"` reel state, `"office"` link hover/selection, and inline link sweeps on `/office/`.
+### Tertiary (Office-Only)
+- **Scientist Blue** (`#3d68a8`): Accessible steel-blue accent (`5.5:1` on white) used exclusively on the gateway's `"the scientist"` reel state, `"office"` link hover/selection, and inline link sweeps on `/office/`.
 
-### Neutral
-- **Paper White** (`#ffffff`): Primary full-bleed page canvas and sticky frosted navigation backdrop (`rgba(255, 255, 255, 0.94)`).
-- **Warm Paper** (`#fafaf9`): Subtle warm paper surface used for mobile sticky headers, Qalam milestone tooltips, ink-blot cutout halos, and light recipe card tinting.
-- **Charcoal Ink** (`#18181b`): Primary ink for display titles, strong editorial emphasis, Office links, and resting focal navigation labels.
-- **Slate Body** (`#4b5563`): Default body prose, Office subtitle, resting navigation tabs, and secondary hover ink on monochromatic pages.
+### Neutral (Ground 60% & Structure 30%)
+- **Paper White** (`#ffffff`, `theme.canvas`): Primary 60% full-bleed page canvas and sticky navigation backdrop (configurable for Kitchen via `KITCHEN_CONFIG.theme.canvas`, e.g. `#fbf9f5` Warm Rag, without touching `/office/`).
+- **Warm Paper** (`#fafaf9`): Subtle warm paper surface used for Qalam milestone tooltips, footnote popovers, ink-blot cutout halos, and light recipe card tinting.
+- **Charcoal Ink** (`#18181b`) / **Warm Charcoal** (`#211e1b`, Kitchen `theme.ink`): Primary 30% structural ink for display titles and strong editorial emphasis. `/office/` stays crisp cool zinc (`#18181b`); `/kitchen/` warms gently to `#211e1b` (`16.59:1` AAA) to harmonize with culinary pigments and watercolor illustrations.
+- **Slate Body** (`#4b5563`) / **Warm Stone** (`#4c4842`, Kitchen `theme.body`): Default body prose, resting navigation tabs, and secondary English menu/recipe column headings (`chicken`, `meat`, `veg`, `dessert`, `ingredients`, `steps`) in The Kitchen so category labels never out-shout clickable recipes or Urdu headers.
 - **Stone Muted** (`#6b7280`): Quiet WCAG AA (`4.8:1`) metadata, footers, directional arrows, resting scroll prompts, and faded out-of-focus gateway reel descriptors.
 - **Hairline Rule** (`#e5e7eb`): Crisp `1px` solid and dashed dividers separating space headers, menu columns, recipe sections, and card edges.
 - **Pewter Track** (`#94a3b8`): Incomplete state for the vertical and horizontal Qalam recipe progress stroke and hollow milestone ink blots (paired with `#cbd5e1` capillary bleed).
 
 ### Named Rules
-**The Theme Isolation Rule.** Culinary pigments (`#b55300`, `#693501`, `#b83b14`, `#2b4162`) are injected strictly on Kitchen and recipe routes and must never bleed into `/office/`. Office stays monochromatic except for its single watercolor illustration and subtle scientist-blue hover accents.
+**The Theme Isolation Rule.** Culinary pigments (`#b55300`, `#693501`, `#35592e`), Kitchen warm ink overrides (`#211e1b`, `#4c4842`), and any `theme.canvas` override are injected strictly on Kitchen and recipe routes and must never bleed into `/office/`. Office stays monochromatic cool zinc except for its single watercolor illustration and subtle scientist-blue hover accents.
+
+**The 60–30–10 Color Role Ruleset (Kitchen & Recipes).** Color distribution in The Kitchen follows an editorial 60–30–10 split governed by semantic role—never arbitrary decoration—and driven centrally by `KITCHEN_CONFIG.theme` in `config.js`:
+- **60% Ground (`theme.canvas` → `--bg-main`)**: Page background and sticky bar canvas (`#ffffff` default).
+- **30% Structure (`theme.ink` → `--text-title`, `theme.body` → `--text-body`, `--border-color`)**: Warm Charcoal (`#211e1b`) for primary display titles; Warm Stone (`#4c4842`) for body prose and English menu/recipe column headers (`chicken`, `veg`, `ingredients`, `steps`); `1px` hairlines.
+- **~6–7% Interactive (`theme.anchor` → `--link-color`, `theme.distinct` → `--link-hover`)**: *If it is clickable, active, or tracks interactive progress, use `anchor` → `distinct`.* Never spend `anchor` on static headings or non-clickable dates.
+- **~3–4% Heritage & Editorial (`theme.accent` → `--color-accent` / `--text-subtitle`, `theme.urdu` → `--color-urdu`)**: *If it carries bilingual/cultural voice, editorial framing, or non-interactive section structure, use `accent`.* Never use `accent` for clickable links or active navigation states.
 
 **The Ink-Over-Fill Rule.** Color belongs in type, Urdu calligraphy, Qalam brush strokes, and compact pill tags—never in heavy colored background panels, saturated buttons, or full-bleed tinted sections.
 
@@ -264,14 +272,14 @@ The form language contrasts rectilinear typographic clarity with deliberate hand
 - **Floating Circular Scroll Button:** `44px` circular Paper White button with a `1px` hairline border and soft shadow centered at the bottom of the Side-by-Side steps column; scales to `1.05` on hover and rotates its chevron `180deg` to loop back to top at the end of the list.
 
 ### Cards / Containers
-- **Recipe Step Card:** Softly tinted (`rgba(0, 0, 0, 0.02)`), `1px` hairline border, `12px` radius, `24px` padding (`16px` ≤600px) stacking an uppercase step counter (`0.85rem`, `600`, Roasted Saffron) above body copy. Snaps cleanly inside the desktop scroll panel and lifts `translateY(-2px)` with a Saffron border and faint ambient shadow on hover.
-- **Collapsible Recipe Section:** Uppercase tracked eyebrow (`0.85rem`, `600`, `1.5px` tracking, Roasted Saffron) above a `1px dashed` divider with a `14px` chevron rotating `-90deg` when collapsed. Expands smoothly (`400ms`) in Side-by-Side view; remains permanently open and borderless in Step-by-Step mise-en-place view.
-- **Archival Photo Frame:** Clean `8px` rounded image container (`object-fit: contain`) with soft museum-mount shadow and centered `0.95rem` muted caption highlighting dates in Roasted Saffron.
+- **Recipe Step Card:** Softly tinted (`rgba(0, 0, 0, 0.02)`), `1px` hairline border, `12px` radius, `24px` padding (`16px` ≤600px) stacking an uppercase step counter (`0.85rem`, `600`, Curry Leaf) above body copy. Snaps cleanly inside the desktop scroll panel and lifts `translateY(-2px)` with a Roasted Saffron border and faint ambient shadow on hover.
+- **Collapsible Recipe Section:** Uppercase tracked eyebrow (`0.85rem`, `600`, `1.5px` tracking, Curry Leaf) above a `1px dashed` divider with a `14px` chevron rotating `-90deg` when collapsed. Expands smoothly (`400ms`) in Side-by-Side view; remains permanently open and borderless in Step-by-Step mise-en-place view.
+- **Archival Photo Frame:** Clean `8px` rounded image container (`object-fit: contain`) with soft museum-mount shadow and centered `0.95rem` muted caption highlighting dates in Curry Leaf.
 
 ### Badges & Signature Components
-- **Pop Badge:** Compact full-pill tag (`9999px` radius, `2px 8px` padding) in Indigo Slate with crisp white `0.7rem` bold text.
+- **Pop Badge:** Compact full-pill tag (`9999px` radius, `2px 8px` padding) in Curry Leaf (`theme.pop`) with crisp white `0.7rem` bold text.
 - **Gateway Descriptor Reel:** Infinite circular vertical typography drum (`1.15em` in-flow height, `4.6em` edge-faded mask viewport) below `"hi, i'm bilal,"`. Rests equidistant between `"the cook"` and `"the scientist"`, smoothly rolls and color-locks (`#b83b14` or `#3d68a8`) on link hover/click, and supports free wheel/drag/touch momentum scrolling through atmospheric descriptors as an easter egg.
-- **Split Bilingual Header:** Full-width `1px`-underlined header pairing lowercase `4rem` `Lora` English on the left with `2.65rem` Terracotta Vermilion `Noto Nastaliq Urdu` on the right (stacking cleanly left-aligned below `600px`).
+- **Split Bilingual Header:** Full-width `1px`-underlined header pairing lowercase `4rem` `Lora` English on the left with `2.65rem` Curry Leaf (`theme.urdu`) `Noto Nastaliq Urdu` on the right (stacking cleanly left-aligned below `600px`).
 - **Urdu Qalam Progress Track:** Fixed vertical procedural Qalam ink stroke (`180px` tall on desktop right margin) with hollow pewter ink-blot nodes that fill with Roasted Saffron when passed and bloom with Clove Umber when active, accompanied by frosted Warm Paper hover tooltips. Below `900px`, switches to a horizontal scrubbable ink line directly beneath the sticky top sketch with generous `32px` touch targets.
 
 ## Do's and Don'ts
