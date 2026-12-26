@@ -8,7 +8,7 @@
    Rigid-body launch, ceiling-collision multi-bounce, rotational inertia,
    and gravity drop are driven at 120Hz by kitchen/layer-stack.js (Matter.js
    with pure Newtonian fallback). CSS owns layout, resting/tucked states,
-   impact-triggered label reveals, hover nudges, and reduced-motion.
+   impact-triggered label reveals, hover highlights, and reduced-motion.
    ========================================================================= */
 
 .layer-stack {
@@ -49,7 +49,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.layer-stack.is-simulating .layer-stack-art {
     will-change: transform, opacity;
+}
+
+.layer-stack-art.is-bouncing {
+    will-change: transform;
 }
 
 .layer-stack-img {

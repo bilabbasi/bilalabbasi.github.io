@@ -109,7 +109,7 @@
         if (stackEl && typeof window !== "undefined" && window.KitchenLayerStack && typeof window.KitchenLayerStack.init === "function") {
             const stackCtrl = window.KitchenLayerStack.init(stackEl);
             if (stackCtrl && typeof stackCtrl.destroy === "function") {
-                cleanupKitchenIndicator = () => stackCtrl.destroy();
+                cleanupKitchenIndicator = stackCtrl.destroy;
             }
         }
 

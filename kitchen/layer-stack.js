@@ -63,6 +63,31 @@
         }
     }
 
+    function supportsFineHover() {
+        try {
+            if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+            return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+        } catch (_) {
+            return true;
+        }
+    }
+
+    function computeBodyBox(rect) {
+        return {
+            bodyW: rect && rect.width > 0 ? Math.min(200, rect.width * 0.72) : 130,
+            bodyH: rect && rect.height > 0 ? Math.max(24, rect.height * 0.75) : 54
+        };
+    }
+
+    function stepVesselSpring(state, frameDt, k, c) {
+        const steps = Math.max(1, Math.round(frameDt / FIXED_DT));
+        for (let s = 0; s < steps; s++) {
+            const a = -k * state.y - c * state.vy;
+            state.vy += a * FIXED_DT;
+            state.y += state.vy * FIXED_DT;
+        }
+    }
+
     function resolveOptions(overrides) {
         const configDefaults = (typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.layerStack) || {};
         return Object.assign({}, DEFAULT_OPTIONS, configDefaults, overrides || {});
@@ -140,10 +165,13 @@
         const H0 = isHoverImpulse ? Math.max(6, initialDropPx) : Math.max(16, startY);
         const h1 = bouncePx > 0 ? Math.min(bouncePx, H0 * (isHoverImpulse ? 0.46 : 0.48)) : 0;
         const e = h1 > 0 ? Math.min(0.66, Math.sqrt(h1 / H0)) : 0;
+        const absTilt = Math.abs(tiltDeg);
         const secondBounceDecay = 0.68;
         const angularDamp = 0.915;
         const maxCompressPx = Math.min(1.4, Math.max(0.5, H0 * 0.008));
         const compressDurationMs = 24;
+        const getBounceE = (hits) => hits === 1 ? e : hits === 2 ? e * secondBounceDecay : e * 0.42;
+        const state = { y: 0, angleDeg: 0, settled: false };
 
         let hitCount = 0;
         let lastHitStep = -999;
@@ -161,7 +189,9 @@
 
         if (typeof global.Matter !== "undefined") {
             const { Engine, World, Bodies, Body, Events, Resolver } = global.Matter;
-            Resolver._restingThresh = 0.04;
+            if (Resolver._restingThresh !== 0.04) {
+                Resolver._restingThresh = 0.04;
+            }
 
             const engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
             engine.gravity.scale = 0.001;
@@ -192,8 +222,8 @@
                 // Matter.js velocity unit is px per default 16.667ms tick
                 const v0PxPerMs = (2 * H0) / riseMs;
                 Body.setVelocity(body, { x: 0, y: v0PxPerMs * (1000 / 60) });
-                if (Math.abs(tiltDeg) > 0) {
-                    Body.setAngularVelocity(body, -tiltSign * Math.abs(tiltDeg) * 0.0016);
+                if (absTilt > 0) {
+                    Body.setAngularVelocity(body, -tiltSign * absTilt * 0.0016);
                 }
             }
 
@@ -222,17 +252,16 @@
                     lastHitStep = stepCount;
 
                     if (e > 0) {
-                        const bounceE = hitCount === 1 ? e : hitCount === 2 ? e * secondBounceDecay : e * 0.42;
                         // Reflect downward (+y) away from the ceiling
-                        Body.setVelocity(body, { x: 0, y: impSpeed * bounceE });
+                        Body.setVelocity(body, { x: 0, y: impSpeed * getBounceE(hitCount) });
                     }
                     if (hitCount <= 2) {
                         compressStartMs = stepCount * FIXED_DT;
                         compressDepthPx = hitCount === 1 ? maxCompressPx : maxCompressPx * e;
                     }
                     if (hitCount === 1) {
-                        if (Math.abs(tiltDeg) > 0) {
-                            Body.setAngularVelocity(body, tiltSign * Math.abs(tiltDeg) * 0.0038);
+                        if (absTilt > 0) {
+                            Body.setAngularVelocity(body, tiltSign * absTilt * 0.0038);
                         }
                         fireFirstImpact();
                     }
@@ -253,14 +282,15 @@
                             compressOffset = -compressDepthPx * Math.sin(Math.PI * (cElapsed / compressDurationMs));
                         }
                     }
-                    const y = Math.max(0, body.position.y) + compressOffset;
                     const angleDeg = body.angle * (180 / Math.PI);
-                    const speed = Math.abs(body.velocity.y);
-                    const settled = hitCount >= 2 && Math.abs(body.position.y) < 0.45 && speed < 0.08 && Math.abs(angleDeg) < 0.08;
-                    return { y, angleDeg, hitCount, settled };
+                    state.y = Math.max(0, body.position.y) + compressOffset;
+                    state.angleDeg = angleDeg;
+                    state.settled = hitCount >= 2 && Math.abs(body.position.y) < 0.45 && Math.abs(body.velocity.y) < 0.08 && Math.abs(angleDeg) < 0.08;
+                    return state;
                 },
                 destroy() {
                     try {
+                        Events.off(engine);
                         World.clear(engine.world, false);
                         Engine.clear(engine);
                     } catch (_) {}
@@ -273,7 +303,7 @@
         let y = isHoverImpulse ? 0.5 : H0;
         let vy = isHoverImpulse ? (2 * H0) / riseMs : 0; // px/ms
         let angleDeg = 0;
-        let angVel = isHoverImpulse ? -tiltSign * Math.abs(tiltDeg) * 0.08 : 0; // deg/step
+        let angVel = isHoverImpulse ? -tiltSign * absTilt * 0.08 : 0; // deg/step
         const springK = 0.018;
 
         return {
@@ -289,10 +319,9 @@
                     if (impSpeed > 0.03 && stepCount - lastHitStep >= 4) {
                         hitCount++;
                         lastHitStep = stepCount;
-                        const bounceE = hitCount === 1 ? e : hitCount === 2 ? e * secondBounceDecay : e * 0.42;
-                        vy = impSpeed * bounceE;
+                        vy = impSpeed * getBounceE(hitCount);
                         if (hitCount === 1) {
-                            angVel = tiltSign * Math.abs(tiltDeg) * 0.22;
+                            angVel = tiltSign * absTilt * 0.22;
                             fireFirstImpact();
                         }
                     } else {
@@ -307,8 +336,10 @@
                 }
             },
             read() {
-                const settled = hitCount >= 2 && y < 0.45 && Math.abs(vy) < 0.008 && Math.abs(angleDeg) < 0.08;
-                return { y, angleDeg, hitCount, settled };
+                state.y = y;
+                state.angleDeg = angleDeg;
+                state.settled = hitCount >= 2 && y < 0.45 && Math.abs(vy) < 0.008 && Math.abs(angleDeg) < 0.08;
+                return state;
             },
             destroy() {}
         };
@@ -360,6 +391,10 @@
         }
 
         const count = layerTiers.length;
+        const layerItems = layerTiers.map(tier => ({
+            tier,
+            art: tier.querySelector(".layer-stack-art")
+        }));
 
         // Measure resting vertical offset (dy > 0) from each tier center down to anchor bowl center
         const measureTierMetrics = () => {
@@ -370,20 +405,20 @@
                 ? anchorRect.top + anchorRect.height * cfg.anchorTargetRatio
                 : 0;
 
-            layerTiers.forEach((tier, idx) => {
-                const art = tier.querySelector(".layer-stack-art");
+            layerItems.forEach(({ tier, art }, idx) => {
                 const rect = hasRect ? tier.getBoundingClientRect() : null;
                 const artRect = art && typeof art.getBoundingClientRect === "function" ? art.getBoundingClientRect() : rect;
                 const fallbackDy = (count - idx) * 95;
                 const dy = (anchorRect && anchorRect.height > 0 && rect)
                     ? Math.max(24, Math.round(targetY - (rect.top + rect.height * 0.5)))
                     : fallbackDy;
+                const box = computeBodyBox(artRect);
                 metrics.push({
                     tier,
                     art,
                     dy,
-                    bodyW: artRect && artRect.width > 0 ? Math.min(200, artRect.width * 0.72) : 130,
-                    bodyH: artRect && artRect.height > 0 ? Math.max(24, artRect.height * 0.75) : 54
+                    bodyW: box.bodyW,
+                    bodyH: box.bodyH
                 });
             });
             return metrics;
@@ -397,7 +432,7 @@
             }
         } catch (_) {}
 
-        const timers = [];
+        const timers = new Set();
         let activeRafId = null;
         let activeSims = [];
         const hoverRunners = new Map();
@@ -408,9 +443,19 @@
         let isDisposed = false;
 
         const schedule = (fn, ms) => {
-            const id = setTimeout(fn, ms);
-            timers.push(id);
+            const id = setTimeout(() => {
+                timers.delete(id);
+                fn();
+            }, ms);
+            timers.add(id);
             return id;
+        };
+
+        const cancelTimer = (id) => {
+            if (id != null && timers.has(id)) {
+                clearTimeout(id);
+                timers.delete(id);
+            }
         };
 
         const stopHoverSims = () => {
@@ -420,7 +465,10 @@
             }
             hoverRunners.forEach(r => {
                 if (r.sim && typeof r.sim.destroy === "function") r.sim.destroy();
-                if (r.art) r.art.style.transform = "";
+                if (r.art) {
+                    r.art.style.transform = "";
+                    r.art.classList.remove("is-bouncing");
+                }
             });
             hoverRunners.clear();
         };
@@ -449,9 +497,8 @@
         };
 
         const setLayersSettledVisual = () => {
-            layerTiers.forEach(tier => {
+            layerItems.forEach(({ tier, art }) => {
                 tier.classList.add("is-revealed");
-                const art = tier.querySelector(".layer-stack-art");
                 if (art) {
                     art.style.transform = "";
                     art.style.opacity = "";
@@ -535,8 +582,7 @@
             });
 
             // Subtle spring impulse on the anchor karahi as it launches the ingredients
-            let vesselY = 0;
-            let vesselVy = 0.055; // tiny downward anticipation dip -> spring upward flick
+            const vessel = { y: 0, vy: 0.055 }; // tiny downward anticipation dip -> spring upward flick
             let vesselDone = false;
 
             const startTime = performance.now();
@@ -551,20 +597,12 @@
 
                 // Subtle damped spring impulse on anchor vessel at launch
                 if (anchorArt && !vesselDone) {
-                    const steps = Math.max(1, Math.round(frameDt / FIXED_DT));
-                    for (let s = 0; s < steps; s++) {
-                        // Simple critically-damped wrist flick
-                        const k = 0.00055;
-                        const c = 0.028;
-                        const a = -k * vesselY - c * vesselVy;
-                        vesselVy += a * FIXED_DT;
-                        vesselY += vesselVy * FIXED_DT;
-                    }
-                    if (elapsed > 480 && Math.abs(vesselY) < 0.06 && Math.abs(vesselVy) < 0.002) {
+                    stepVesselSpring(vessel, frameDt, 0.00055, 0.028);
+                    if (elapsed > 480 && Math.abs(vessel.y) < 0.06 && Math.abs(vessel.vy) < 0.002) {
                         anchorArt.style.transform = "";
                         vesselDone = true;
                     } else {
-                        anchorArt.style.transform = `translate3d(0, ${vesselY.toFixed(2)}px, 0)`;
+                        anchorArt.style.transform = `translate3d(0, ${vessel.y.toFixed(2)}px, 0)`;
                     }
                 }
 
@@ -664,8 +702,7 @@
                 landed: false
             }));
 
-            let vesselY = 0;
-            let vesselVy = 0;
+            const vessel = { y: 0, vy: 0 };
 
             const startTime = performance.now();
             let lastTime = startTime;
@@ -696,7 +733,7 @@
                     if (d.y >= d.dy) {
                         d.landed = true;
                         // Transfer small momentum impulse into the karahi catch spring
-                        vesselVy += 0.022;
+                        vessel.vy += 0.022;
                         if (d.art) {
                             d.art.style.transform = `translate3d(0, ${d.dy}px, 0) scale(0.62)`;
                             d.art.style.opacity = "0";
@@ -717,18 +754,13 @@
 
                 // Damped spring catch on anchor vessel
                 if (anchorArt) {
-                    const steps = Math.max(1, Math.round(frameDt / FIXED_DT));
-                    for (let s = 0; s < steps; s++) {
-                        const a = -0.0007 * vesselY - 0.032 * vesselVy;
-                        vesselVy += a * FIXED_DT;
-                        vesselY += vesselVy * FIXED_DT;
-                    }
-                    anchorArt.style.transform = Math.abs(vesselY) > 0.04
-                        ? `translate3d(0, ${vesselY.toFixed(2)}px, 0)`
+                    stepVesselSpring(vessel, frameDt, 0.0007, 0.032);
+                    anchorArt.style.transform = Math.abs(vessel.y) > 0.04
+                        ? `translate3d(0, ${vessel.y.toFixed(2)}px, 0)`
                         : "";
                 }
 
-                const vesselSettled = Math.abs(vesselY) < 0.06 && Math.abs(vesselVy) < 0.002;
+                const vesselSettled = Math.abs(vessel.y) < 0.06 && Math.abs(vessel.vy) < 0.002;
                 if ((allLanded && vesselSettled) || elapsed > 1200) {
                     stopSimulation();
                     stack.classList.remove("is-simulating", "is-expanded");
@@ -768,9 +800,16 @@
 
             if (hasPortalEnter && appWrapper) {
                 let portalStarted = false;
+                let portalFallbackId = null;
                 const onPortalDone = () => {
                     if (portalStarted || isDisposed) return;
                     portalStarted = true;
+                    cancelTimer(portalFallbackId);
+                    portalFallbackId = null;
+                    if (portalCleanup) {
+                        portalCleanup();
+                        portalCleanup = null;
+                    }
                     if (root && root.classList) root.classList.remove("portal-enter-curtain");
                     schedule(startUnfurl, cfg.afterPortalDelayMs);
                 };
@@ -784,7 +823,6 @@
                 } else {
                     const onAnimEnd = (e) => {
                         if (e.target === appWrapper && e.animationName === "portal-curtain-enter") {
-                            appWrapper.removeEventListener("animationend", onAnimEnd);
                             onPortalDone();
                         }
                     };
@@ -794,7 +832,7 @@
                     const rawDur = root.style ? root.style.getPropertyValue("--portal-enter-duration") : "";
                     const parsedDur = parseInt(rawDur, 10);
                     const fallbackMs = (Number.isFinite(parsedDur) && parsedDur > 0 ? parsedDur : 520) + 60;
-                    schedule(onPortalDone, fallbackMs);
+                    portalFallbackId = schedule(onPortalDone, fallbackMs);
                 }
             } else {
                 schedule(startUnfurl, cfg.directDelayMs);
@@ -826,9 +864,9 @@
             };
         }
 
-        // Physics hover bounce on individual settled ingredients (desktop pointer devices)
+        // Physics hover bounce on individual settled ingredients (desktop fine-pointer devices only)
         let removeHoverListeners = null;
-        if (cfg.hoverBounce && typeof requestAnimationFrame === "function") {
+        if (cfg.hoverBounce && supportsFineHover() && typeof requestAnimationFrame === "function") {
             const tickHover = (now) => {
                 if (isDisposed || isCollapsed || stack.classList.contains("is-simulating")) {
                     stopHoverSims();
@@ -847,7 +885,10 @@
                     const state = r.sim.read();
                     if (state.settled || elapsed >= 820) {
                         if (r.sim && typeof r.sim.destroy === "function") r.sim.destroy();
-                        if (r.art) r.art.style.transform = "";
+                        if (r.art) {
+                            r.art.style.transform = "";
+                            r.art.classList.remove("is-bouncing");
+                        }
                         hoverRunners.delete(tier);
                         return;
                     }
@@ -867,8 +908,7 @@
             const lastHoverTrigger = new WeakMap();
             const hoverCleanups = [];
 
-            layerTiers.forEach((tier, idx) => {
-                const art = tier.querySelector(".layer-stack-art");
+            layerItems.forEach(({ tier, art }) => {
                 if (!art) return;
 
                 const onEnter = () => {
@@ -881,21 +921,22 @@
                     lastHoverTrigger.set(tier, now);
 
                     const rect = typeof art.getBoundingClientRect === "function" ? art.getBoundingClientRect() : null;
+                    const box = computeBodyBox(rect);
                     const dropPx = (typeof cfg.hoverBouncePx === "number" ? cfg.hoverBouncePx : 15) * randFactor(cfg.bounceVariance);
                     const tiltDeg = (typeof cfg.hoverTiltDeg === "number" ? cfg.hoverTiltDeg : 2.2) * randFactor(cfg.tiltVariance);
                     const tiltSign = Math.random() < 0.5 ? -1 : 1;
 
                     const sim = createCeilingBounceSim({
-                        startY: 0,
                         initialDropPx: dropPx,
-                        bodyW: rect && rect.width > 0 ? Math.min(200, rect.width * 0.72) : 130,
-                        bodyH: rect && rect.height > 0 ? Math.max(24, rect.height * 0.75) : 54,
+                        bodyW: box.bodyW,
+                        bodyH: box.bodyH,
                         riseMs: 145,
                         bouncePx: dropPx * 0.42,
                         tiltDeg,
                         tiltSign
                     });
 
+                    art.classList.add("is-bouncing");
                     hoverRunners.set(tier, {
                         art,
                         sim,
@@ -920,7 +961,11 @@
             isDisposed = true;
             stopSimulation();
             timers.forEach(id => clearTimeout(id));
-            if (portalCleanup) portalCleanup();
+            timers.clear();
+            if (portalCleanup) {
+                portalCleanup();
+                portalCleanup = null;
+            }
             if (removeToggleListeners) removeToggleListeners();
             if (removeHoverListeners) removeHoverListeners();
         };
