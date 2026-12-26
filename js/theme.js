@@ -119,7 +119,7 @@
                 );
             }
             if (query && document.head && document.createElement) {
-                const href = `https://fonts.googleapis.com/css2?family=${query}&display=swap`;
+                const href = `https://fonts.googleapis.com/css2?family=${query}&display=block`;
                 let link = document.getElementById ? document.getElementById("kitchen-urdu-font") : null;
                 if (!link) {
                     link = document.createElement("link");
