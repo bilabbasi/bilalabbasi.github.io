@@ -177,12 +177,12 @@ const KITCHEN_CONFIG = {
 
     // Biography for your kitchen profile
     bio: `
-    a space to share some of my favourite recipes growing up in an Indian immigrant household.
-    there is urdu (اردو) scattered about, reflecting a humble attempt to give a glimpse of the beauty of the language I spoke growing up.
-    food and language are among the primary pillars of the cultural inheritance of the diaspora; this is just my drop in the ocean.
+    this is a space to share some of my favourite recipes growing up in an Indian immigrant household
+    there is urdu (اردو) scattered about, reflecting a humble attempt to showcase the beauty of the language I spoke growing up
+    food and language are among the primary cultural constituents of the tapestry of the diaspora; this is just a single thread in its weave
     
-    all credit goes to my mom.
-    only the mistakes are mine.`,
+    all credit goes to ammi
+    only the mistakes are mine`,
 
     // Navigation bar tabs (used by nav.js to auto-render headers across all kitchen pages)
     nav: [
