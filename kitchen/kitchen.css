@@ -203,18 +203,18 @@ body {
 }
 
 .scroll-indicator:hover {
-    opacity: 0.8;
+    opacity: 1;
 }
 
 .scroll-text {
     position: relative;
     display: inline-block;
-    font-size: 0.85rem;
+    font-size: 0.92rem;
     font-family: var(--font-sans);
     text-transform: lowercase;
-    letter-spacing: 1px;
-    color: var(--text-muted);
-    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--link-color);
+    font-weight: 600;
     padding-bottom: 3px;
     transition: color var(--transition-smooth);
 }
@@ -226,21 +226,29 @@ body {
     opacity: 0;
 }
 
-.scroll-indicator:hover .scroll-text {
-    color: var(--link-color);
+.scroll-indicator:hover .scroll-text,
+.scroll-indicator:focus-visible .scroll-text {
+    color: var(--link-hover);
 }
 
-.scroll-indicator:hover .scroll-text::after {
+.scroll-indicator:hover .scroll-text::after,
+.scroll-indicator:focus-visible .scroll-text::after {
     transform: scaleX(1) scaleY(1);
-    opacity: 0.72;
+    opacity: 0.85;
     animation: qalam-stroke-draw var(--ink-duration, 420ms) var(--ink-easing, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
 }
 
 .scroll-arrow {
     width: 20px;
     height: 20px;
-    color: var(--text-muted);
+    color: var(--link-color);
+    transition: color var(--transition-smooth);
     animation: bounce-indicator 2s infinite;
+}
+
+.scroll-indicator:hover .scroll-arrow,
+.scroll-indicator:focus-visible .scroll-arrow {
+    color: var(--link-hover);
 }
 
 @keyframes bounce-indicator {
@@ -1048,12 +1056,12 @@ body {
         vertical-align: middle;
     }
 
-    /* Strict single-screen cover on mobile so the bottom "the menu" strip sits cleanly above the fold */
+    /* Strict single-screen cover on mobile so the bottom "let's cook" strip sits cleanly above the fold */
     .hero-section {
         height: calc(100vh - 68px);
         height: calc(100dvh - 68px);
         min-height: 0;
-        padding: 0 0 calc(10px + env(safe-area-inset-bottom, 0px)) 0;
+        padding: 0 0 calc(6px + env(safe-area-inset-bottom, 0px)) 0;
         scroll-snap-align: none;
         scroll-margin-top: 68px;
         overflow: hidden;
@@ -1069,7 +1077,7 @@ body {
         flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
-        gap: 10px;
+        gap: 6px;
         margin: 0;
         overflow: hidden;
     }
@@ -1157,37 +1165,46 @@ body {
         transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
 
-    /* Flat hairline-separated bottom bar matching the recipe tl;dr | the journey strip */
+    /* Compact single-row hairline-separated bottom bar so it never crowds the layer stack */
     .hero-section .scroll-indicator {
         width: 100%;
         flex-shrink: 0;
-        margin: 4px 0 0 0;
-        padding: 10px 8px 2px 8px;
-        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        margin: 2px 0 0 0;
+        padding: 7px 8px 3px 8px;
+        border-top: 1px solid rgba(0, 0, 0, 0.06);
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        opacity: 0.85;
+        gap: 6px;
+        opacity: 1;
         -webkit-tap-highlight-color: transparent;
         transition: opacity var(--transition-smooth), transform var(--transition-smooth);
     }
 
+    .hero-section .scroll-indicator .scroll-text {
+        font-size: 0.86rem;
+        padding-bottom: 1px;
+    }
+
     .hero-section .scroll-indicator .scroll-arrow {
+        width: 15px;
+        height: 15px;
         animation: none;
-        opacity: 0.65;
+        opacity: 0.9;
     }
 
     .hero-section .scroll-indicator:hover,
     .hero-section .scroll-indicator:focus-visible {
         opacity: 1;
-        transform: translateY(-2px);
+        transform: translateY(-1px);
     }
 
     .hero-section .scroll-indicator:hover .scroll-text,
-    .hero-section .scroll-indicator:focus-visible .scroll-text {
-        color: var(--link-color);
+    .hero-section .scroll-indicator:focus-visible .scroll-text,
+    .hero-section .scroll-indicator:hover .scroll-arrow,
+    .hero-section .scroll-indicator:focus-visible .scroll-arrow {
+        color: var(--link-hover);
     }
 
     .hero-section .scroll-indicator:hover .scroll-text::after,
