@@ -343,6 +343,42 @@
             });
     }
 
+    function buildIllustrationCreditInnerHtml(credit) {
+        const label = credit.label || "illustrations by";
+        return `${escapeHtml(label)} <a href="${escapeHtml(credit.url)}" target="_blank" rel="noopener noreferrer" class="illustration-credit-link">${escapeHtml(credit.name)}<svg class="illustration-credit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a>`;
+    }
+
+    /**
+     * Renders Elisa's quiet illustration credit from KITCHEN_CONFIG.credits:
+     * - Desktop (>900px): tucked flush bottom-left on the Kitchen hero (open folio margin).
+     * - Mobile / compact (<=900px): hidden from the tight hero and shown quietly in the footer.
+     */
+    function renderIllustrationCredit() {
+        if (typeof document === "undefined" || typeof document.querySelector !== "function") return;
+        const credit = (typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.credits) || null;
+        if (!credit || !credit.name || !credit.url) return;
+
+        const innerHtml = buildIllustrationCreditInnerHtml(credit);
+
+        const hero = document.querySelector(".hero-section");
+        if (hero && (!hero.querySelector || !hero.querySelector(".hero-illustration-credit"))) {
+            const p = document.createElement("p");
+            p.className = "illustration-credit hero-illustration-credit";
+            p.innerHTML = innerHtml;
+            hero.appendChild(p);
+        }
+
+        if (typeof document.querySelectorAll === "function") {
+            document.querySelectorAll("footer.footer").forEach(footer => {
+                if (!footer || (footer.querySelector && footer.querySelector(".footer-illustration-credit"))) return;
+                const p = document.createElement("p");
+                p.className = "illustration-credit footer-illustration-credit";
+                p.innerHTML = innerHtml;
+                footer.appendChild(p);
+            });
+        }
+    }
+
     /**
      * Runs the active Kitchen page initializer(s) for the current DOM.
      */
@@ -352,6 +388,7 @@
             cleanupKitchenIndicator = null;
         }
         renderSplitHeaders();
+        renderIllustrationCredit();
         if (document.getElementById("recipes-menu-grid") || document.getElementById("main-title")) {
             initKitchenDashboard();
         }
@@ -365,6 +402,7 @@
 
     if (typeof window !== "undefined") {
         window.renderSplitHeaders = renderSplitHeaders;
+        window.renderIllustrationCredit = renderIllustrationCredit;
         window.initKitchenDashboard = initKitchenDashboard;
         window.initCustomsPage = initCustomsPage;
         window.initAmmiPage = initAmmiPage;

@@ -194,6 +194,13 @@ const KITCHEN_CONFIG = {
         { id: "bilal", label: "bilal", desktopLabel: "بلال", urdu: "بلال", path: "", isHome: true }
     ],
 
+    // Illustration credit rendered in the Kitchen & recipe colophon footers (never on /office/ or /)
+    credits: {
+        label: "illustrations by",
+        name: "Elisa Piñeros-Rodriguez",
+        url: "https://www.instagram.com/elisapr/"
+    },
+
     // -------------------------------------------------------------------------
     // Spaces Configuration (customs, ammi, etc.)
     // -------------------------------------------------------------------------

@@ -152,6 +152,13 @@
         };
         document.head.appendChild(s);
     }
+    function renderIllustrationCreditHtml(extraClass = "") {
+        const credit = (typeof KITCHEN_CONFIG !== "undefined" && KITCHEN_CONFIG.credits) || null;
+        if (!credit || !credit.name || !credit.url) return "";
+        const cls = extraClass ? `illustration-credit ${extraClass}` : "illustration-credit";
+        return `<p class="${cls}">${escapeHtml(credit.label || "illustrations by")} <a href="${escapeHtml(credit.url)}" target="_blank" rel="noopener noreferrer" class="illustration-credit-link">${escapeHtml(credit.name)}<svg class="illustration-credit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a></p>`;
+    }
+
     // 1. Build the base HTML markup if not already present
     function ensureBaseMarkup() {
         const root = document.getElementById("recipe-root") || document.body;
@@ -197,6 +204,8 @@
                         </div>
                     </div>
                 </main>
+
+                ${renderIllustrationCreditHtml("hero-illustration-credit")}
 
                 <!-- Mode selectors pointing to the short/long recipe layouts below (always neutral entry triggers) -->
                 <div class="recipe-indicators" id="recipe-indicators" role="group" aria-label="Recipe layout view">
@@ -269,6 +278,7 @@
                 <!-- Footer -->
                 <footer class="footer">
                     <p>&copy; 2026 Bilal Abbasi. All rights reserved.</p>
+                    ${renderIllustrationCreditHtml("footer-illustration-credit")}
                 </footer>
             </section>
 
@@ -318,6 +328,7 @@
                 <!-- Footer for Step-by-Step view -->
                 <footer class="footer">
                     <p>&copy; 2026 Bilal Abbasi. All rights reserved.</p>
+                    ${renderIllustrationCreditHtml("footer-illustration-credit")}
                 </footer>
             </section>
         </div>

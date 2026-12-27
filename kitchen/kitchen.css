@@ -190,7 +190,8 @@
 .scroll-text::after,
 .recipe-link::after,
 .about-text a::after,
-.customs-link::after {
+.customs-link::after,
+.illustration-credit-link::after {
     content: '';
     position: absolute;
     left: 0;
@@ -258,6 +259,7 @@ body {
    ------------------------------------------------------------------------- */
 
 .hero-section {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - 100px);
@@ -368,16 +370,118 @@ body {
 .menu-section {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: calc(100vh - 114px);
     background-color: var(--bg-main);
     position: relative;
     z-index: 1;
     padding-top: 80px;
-    padding-bottom: 120px;
+    padding-bottom: 48px;
     justify-content: space-between;
     flex-shrink: 0;
     scroll-snap-align: start;
     scroll-margin-top: 60px;
+}
+
+/* Quiet greyed-out illustration credit:
+   - Desktop (>900px): anchored flush bottom-left on the hero folio margin (zero karahi clutter)
+   - Mobile/compact (<=900px): hidden from the tight hero, shown quietly in the footer */
+.illustration-credit {
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: var(--text-muted, #6b7280);
+    opacity: 0.68;
+    transition: opacity var(--transition-smooth);
+}
+
+.illustration-credit:hover,
+.illustration-credit:focus-within {
+    opacity: 1;
+}
+
+.hero-illustration-credit {
+    position: absolute;
+    left: 0;
+    bottom: 28px;
+    z-index: 5;
+    margin: 0;
+    text-align: left;
+}
+
+.footer-illustration-credit {
+    display: none;
+}
+
+.illustration-credit-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+    font-weight: 500;
+    padding-bottom: 1px;
+    transition: color var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.illustration-credit-link:hover,
+.illustration-credit-link:focus-visible {
+    color: var(--link-color);
+    border-bottom-color: transparent;
+}
+
+.illustration-credit-link:focus-visible {
+    outline: 2px solid var(--link-hover);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+
+.illustration-credit-link::after {
+    bottom: -2px;
+    height: 4.5px;
+    transform: scaleX(0) scaleY(0.75);
+    opacity: 0;
+}
+
+.illustration-credit-link:hover::after,
+.illustration-credit-link:focus-visible::after {
+    transform: scaleX(1) scaleY(1);
+    opacity: 0.8;
+    animation: qalam-stroke-draw var(--ink-duration, 420ms) var(--ink-easing, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+.illustration-credit-icon {
+    width: 0.95em;
+    height: 0.95em;
+    flex-shrink: 0;
+    opacity: 0.8;
+    transition: transform var(--transition-smooth), opacity var(--transition-smooth);
+}
+
+.illustration-credit-link:hover .illustration-credit-icon {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+@media (max-width: 900px), (max-height: 640px) {
+    .hero-illustration-credit {
+        display: none;
+    }
+
+    .footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        height: auto;
+        min-height: 30px;
+    }
+
+    .footer-illustration-credit {
+        display: block;
+        order: -1;
+    }
 }
 
 .menu-title {
@@ -1162,6 +1266,8 @@ body {
     .menu-section {
         scroll-snap-align: none;
         scroll-margin-top: 52px;
+        min-height: calc(100vh - 52px);
+        padding-bottom: 32px;
     }
 
     .hero-section .main-content {
@@ -1401,7 +1507,8 @@ body {
     .scroll-text::after,
     .recipe-link::after,
     .about-text a::after,
-    .customs-link::after {
+    .customs-link::after,
+    .illustration-credit-link::after {
         animation: none !important;
         transition-duration: 0.01ms !important;
     }
