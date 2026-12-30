@@ -370,11 +370,11 @@ body {
 .menu-section {
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - 114px);
+    min-height: calc(100vh - 90px);
     background-color: var(--bg-main);
     position: relative;
     z-index: 1;
-    padding-top: 80px;
+    padding-top: 40px;
     padding-bottom: 48px;
     justify-content: space-between;
     flex-shrink: 0;
