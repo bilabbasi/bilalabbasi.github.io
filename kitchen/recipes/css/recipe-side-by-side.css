@@ -349,6 +349,24 @@
    6. COLLAPSIBLE INTERACTIONS IN MENU VIEW
    ------------------------------------------------------------------------- */
 
+#menu .recipe-section,
+#menu .recipe-section-title {
+    transition: margin-bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Tighten vertical rhythm when sections are collapsed (uniform 16px gap across both columns) */
+#menu .recipe-section.collapsed {
+    margin-bottom: 16px;
+}
+
+#menu .steps-scroll-container .recipe-section.collapsed {
+    margin-bottom: 0;
+}
+
+#menu .recipe-section.collapsed .recipe-section-title {
+    margin-bottom: 0;
+}
+
 #menu .recipe-section-toggle {
     width: 100%;
     background: none;
@@ -605,7 +623,9 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ingredient-qalam-strike,
-    .mobile-menu-tab-indicator {
+    .mobile-menu-tab-indicator,
+    #menu .recipe-section,
+    #menu .recipe-section-title {
         transition-duration: 0.01ms !important;
     }
 }

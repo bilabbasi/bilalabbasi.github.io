@@ -262,8 +262,9 @@
         const itemsHtml = [];
         navConfig.forEach(item => {
             const isActive = item.id === currentId;
-            const useAlternate = isActive && Boolean(item.alternateLabel && item.alternateHash) && initialHash !== item.alternateHash;
-            const href = useAlternate
+            const hasRevolver = Boolean(item.alternateLabel && item.alternateHash);
+            const useAlternate = isActive && hasRevolver && initialHash === item.alternateHash;
+            const href = (isActive && hasRevolver && !useAlternate)
                 ? item.alternateHash
                 : ((item.path !== undefined) ? withFileIndex(computeRelativePath(fromPath, item.path)) : "");
             const classes = [];
@@ -275,7 +276,7 @@
             const idAttr = item.id === "kitchen" ? ` id="kitchen-tab"` : "";
             const ariaCurrent = isActive ? ` aria-current="page"` : "";
             const homeAttr = item.isHome ? ` data-is-home="true"` : "";
-            const slotAttr = (item.alternateLabel && item.alternateHash)
+            const slotAttr = hasRevolver
                 ? ` data-slot-mode="${useAlternate ? "alternate" : "primary"}"`
                 : "";
 
@@ -287,7 +288,6 @@
             const bilalLiClass = isBilal ? " nav-item-bilal" : "";
             const urduAttrs = isBilal && /[\u0600-\u06FF]/.test(label) ? ` lang="ur" dir="rtl"` : "";
 
-            const hasRevolver = Boolean(item.alternateLabel && item.alternateHash);
             const labelHtml = hasRevolver
                 ? `<span class="nav-slot-revolver"><span class="nav-slot-face">${escapeNavHtml(label)}</span></span>`
                 : escapeNavHtml(label);
@@ -683,8 +683,8 @@
     }
 
     /**
-     * Contextually swaps the Kitchen navbar slot between "the menu" (when viewing
-     * the Kitchen hero) and "the kitchen" (when scrolled to #menu or on subpages),
+     * Contextually swaps the Kitchen navbar slot between "the kitchen" (when viewing
+     * the Kitchen hero or subpages) and "the menu" (when scrolled to #menu),
      * revolving like a miniature cylindrical reel and resizing the Qalam ink underline.
      */
     function syncKitchenSlot(header, showAlternate, instant = false) {
@@ -699,11 +699,12 @@
         if (!link) return;
 
         const currentRoute = header.getAttribute("data-current");
-        const shouldUseAlt = Boolean(showAlternate) && currentRoute === "kitchen";
+        const isOnKitchen = currentRoute === "kitchen";
+        const shouldUseAlt = Boolean(showAlternate) && isOnKitchen;
         const desiredMode = shouldUseAlt ? "alternate" : "primary";
         const currentItem = navConfig.find(it => it.id === currentRoute) || kitchenItem;
         const fromPath = currentItem ? currentItem.path : "kitchen/";
-        const nextHref = shouldUseAlt
+        const nextHref = (isOnKitchen && !shouldUseAlt)
             ? kitchenItem.alternateHash
             : withFileIndex(computeRelativePath(fromPath, kitchenItem.path));
         const nextLabel = shouldUseAlt ? kitchenItem.alternateLabel : getKitchenBaseLabel(kitchenItem);
@@ -727,8 +728,8 @@
                 // Clear any previous outgoing ghost face before launching the new roll
                 revolver.querySelectorAll(".nav-slot-face--out").forEach(el => el.remove());
 
-                // Hero ("the menu") -> Menu ("the kitchen") rolls upward; Menu -> Hero rolls downward
-                const dir = shouldUseAlt ? "down" : "up";
+                // Hero ("the kitchen") -> Menu ("the menu") rolls upward; Menu -> Hero rolls downward
+                const dir = shouldUseAlt ? "up" : "down";
                 if (currentFace) {
                     currentFace.className = `nav-slot-face nav-slot-face--out nav-slot-face--out-${dir}`;
                     currentFace.setAttribute("aria-hidden", "true");
@@ -755,9 +756,9 @@
             }
         }
 
-        if (changed && (link.classList.contains("nav-home") || link.classList.contains("active"))) {
+        if (!instant && changed && (link.classList.contains("nav-home") || link.classList.contains("active"))) {
             updateGhostIndicator(navLinks, null);
-            updateIndicator(navLinks, link, instant);
+            updateIndicator(navLinks, link, false);
         }
     }
 
@@ -883,10 +884,10 @@
                         }
                     });
 
-                    // Sync contextual "the menu" <-> "the kitchen" single-slot swap
+                    // Sync contextual "the kitchen" <-> "the menu" single-slot swap
                     const kitchenItem = navConfig.find(it => it.id === "kitchen");
-                    const isAtKitchenHero = finalTargetId === "kitchen" && (!kitchenItem || targetHash !== kitchenItem.alternateHash);
-                    syncKitchenSlot(header, isAtKitchenHero, true);
+                    const isAtMenu = finalTargetId === "kitchen" && Boolean(kitchenItem && targetHash === kitchenItem.alternateHash);
+                    syncKitchenSlot(header, isAtMenu, true);
 
                     const toggleImg = header.querySelector(".mobile-toggle-icon");
                     if (toggleImg) {
@@ -960,7 +961,7 @@
         const isFileProtocol = typeof window !== "undefined" && window.location && window.location.protocol === "file:";
         const scrollBehavior = isReducedMotionPreferred() ? "auto" : "smooth";
 
-        // Single-slot contextual jump to section (e.g. clicking "the menu" while on Kitchen hero)
+        // Single-slot contextual jump to section (e.g. clicking "the kitchen" while on Kitchen hero to jump to #menu)
         if (href.startsWith("#")) {
             const sectionEl = document.getElementById(href.slice(1));
             if (sectionEl) {
@@ -969,7 +970,7 @@
                 if (!isFileProtocol && window.history && window.history.pushState && window.location.hash !== href) {
                     window.history.pushState({ href: window.location.pathname + href, targetNavId }, "", href);
                 }
-                syncKitchenSlot(header, false, false);
+                syncKitchenSlot(header, true, false);
                 sectionEl.scrollIntoView({ behavior: scrollBehavior });
             }
             return;
@@ -979,7 +980,7 @@
             e.preventDefault();
             if (targetNavId === "kitchen") {
                 scrollSpyLockUntil = Date.now() + 700;
-                syncKitchenSlot(header, true, false);
+                syncKitchenSlot(header, false, false);
             }
             if (window.scrollY > 0 || window.location.hash) {
                 if (!isFileProtocol && window.location.hash && window.history && window.history.pushState) {
@@ -1234,7 +1235,7 @@
             initNavbars();
         }
 
-        // Sticky scrolled border toggle + single-slot "the menu" <-> "the kitchen" scroll-spy
+        // Sticky scrolled border toggle + single-slot "the kitchen" <-> "the menu" scroll-spy
         window.addEventListener("scroll", () => {
             const navbar = cachedPrimaryNavbar || document.querySelector("header.navbar");
             if (!navbar || navbar.getAttribute("data-recipe-nav-mode") === "breadcrumb") return;
@@ -1246,7 +1247,7 @@
             if (!menuEl || typeof menuEl.getBoundingClientRect !== "function") return;
             const threshold = Math.max(180, (window.innerHeight || 800) * 0.42);
             const inMenu = menuEl.getBoundingClientRect().top <= threshold;
-            syncKitchenSlot(navbar, !inMenu, false);
+            syncKitchenSlot(navbar, inMenu, false);
         }, { passive: true });
 
         window.addEventListener("popstate", () => {
@@ -1260,7 +1261,7 @@
                     const behavior = isReducedMotionPreferred() ? "auto" : "smooth";
                     scrollSpyLockUntil = Date.now() + 700;
                     if (currentRoute === "kitchen") {
-                        syncKitchenSlot(header, window.location.hash !== "#menu", false);
+                        syncKitchenSlot(header, window.location.hash === "#menu", false);
                     }
                     if (!window.location.hash) {
                         window.scrollTo({ top: 0, behavior });

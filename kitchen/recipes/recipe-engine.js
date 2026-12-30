@@ -1452,6 +1452,11 @@
                     toggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
                     updateScrollButtonVisibility();
                     updateIngredientsOverflowFade();
+                    // Re-check once the 400ms CSS collapse/expand transition finishes
+                    setTimeout(() => {
+                        updateScrollButtonVisibility();
+                        updateIngredientsOverflowFade();
+                    }, 420);
                 }
             });
         });
