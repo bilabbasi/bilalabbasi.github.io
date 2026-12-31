@@ -1,0 +1,279 @@
+/* =========================================================================
+   OFFICE MANIFOLD ILLUSTRATION STAGE (office/manifold-stage.css)
+   =========================================================================
+   Scoped strictly to /office/index.html. Renders the 14 pixel-exact layers
+   extracted from watercolor_office_image_transparent.png (1200 x 1789) inside
+   an aspect-locked stage matching the original illustration's exact footprint.
+
+   Sequential arrow drawing, 120Hz critically-damped spring manifold unfolds,
+   feathered watercolor wash masks, and click-to-fold replay are driven by
+   office/manifold-stage.js. CSS owns exact geometry, multiply paper blend,
+   pre-paint flash protection, upstream hover path focus, and reduced-motion.
+   ========================================================================= */
+
+.manifold-stage {
+    position: relative;
+    width: min(100%, calc((100vh - 215px) * 1200 / 1789));
+    aspect-ratio: 1200 / 1789;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    overflow: visible;
+    /* Blend the entire watercolor stack directly onto pure paper white (#ffffff) */
+    mix-blend-mode: multiply;
+    filter: contrast(1.04) saturate(1.03);
+    opacity: 0.98;
+}
+
+@media (min-width: 901px) {
+    .office-sketch .manifold-stage {
+        width: min(100%, calc((100vh - 145px) * 1200 / 1789));
+    }
+}
+
+@media (max-width: 900px) {
+    .office-sketch .manifold-stage {
+        width: min(100%, calc(52vh * 1200 / 1789));
+    }
+}
+
+/* -------------------------------------------------------------------------
+   Shared Layer Primitives (percentage-locked to 1200 x 1789 source canvas)
+   ------------------------------------------------------------------------- */
+
+.manifold-layer {
+    position: absolute;
+    display: block;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.manifold-layer img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.manifold-stage.is-animating .manifold-layer {
+    transition: none;
+    will-change: transform, opacity;
+}
+
+/* --- Exact Canvas Coordinates (from 1200 x 1789 lossless decomposition) --- */
+
+.manifold-base {
+    left: 20.083333%;
+    top: 78.088317%;
+    width: 49.583333%;
+    height: 16.26607%;
+    z-index: 4;
+    transform-origin: 50% 62%;
+}
+
+.manifold-label-0 {
+    left: 71.083333%;
+    top: 85.410844%;
+    width: 3.75%;
+    height: 2.34768%;
+    z-index: 4;
+}
+
+/* Stage 1: x -> f_1(x) */
+.manifold-arrow-1-shaft {
+    left: 44.666667%;
+    top: 70.318614%;
+    width: 0.75%;
+    height: 7.043041%;
+    z-index: 2;
+}
+
+.manifold-arrow-1-head {
+    left: 43.916667%;
+    top: 68.697596%;
+    width: 2.166667%;
+    height: 2.068195%;
+    z-index: 3;
+    transform-origin: 50% 78.4%;
+}
+
+.manifold-body-1 {
+    left: 26%;
+    top: 54.779206%;
+    width: 38.166667%;
+    height: 16.825042%;
+    z-index: 5;
+    transform-origin: 50% 84%;
+}
+
+.manifold-label-1 {
+    left: 70.916667%;
+    top: 61.598658%;
+    width: 9.166667%;
+    height: 3.242035%;
+    z-index: 5;
+}
+
+/* Stage 2: f_1(x) -> f_2(f_1(x)) */
+.manifold-arrow-2-shaft {
+    left: 44.666667%;
+    top: 49.468977%;
+    width: 0.666667%;
+    height: 7.657909%;
+    z-index: 2;
+}
+
+.manifold-arrow-2-head {
+    left: 43.833333%;
+    top: 47.792063%;
+    width: 2.333333%;
+    height: 2.068195%;
+    z-index: 3;
+    transform-origin: 50% 81.1%;
+}
+
+.manifold-body-2 {
+    left: 25.833333%;
+    top: 32.140861%;
+    width: 38.333333%;
+    height: 17.719396%;
+    z-index: 6;
+    transform-origin: 50% 84%;
+}
+
+.manifold-label-2 {
+    left: 70.25%;
+    top: 39.575182%;
+    width: 16.5%;
+    height: 3.242035%;
+    z-index: 6;
+}
+
+/* Stage 3: f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x))) */
+.manifold-arrow-3-shaft {
+    left: 44.666667%;
+    top: 26.718837%;
+    width: 0.666667%;
+    height: 7.322527%;
+    z-index: 2;
+}
+
+.manifold-arrow-3-head {
+    left: 43.833333%;
+    top: 24.986026%;
+    width: 2.25%;
+    height: 2.124092%;
+    z-index: 3;
+    transform-origin: 50% 81.6%;
+}
+
+.manifold-body-3 {
+    left: 25.583333%;
+    top: 4.30408%;
+    width: 38.75%;
+    height: 22.694243%;
+    z-index: 7;
+    transform-origin: 50% 86%;
+}
+
+.manifold-label-3 {
+    left: 69.25%;
+    top: 14.645053%;
+    width: 28.583333%;
+    height: 3.242035%;
+    z-index: 7;
+}
+
+/* -------------------------------------------------------------------------
+   Pre-paint & Collapsed States (Zero first-frame flash of upper layers)
+   ------------------------------------------------------------------------- */
+
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer[data-stage-index="1"],
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer[data-stage-index="2"],
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer[data-stage-index="3"],
+.manifold-stage.is-collapsed .manifold-layer[data-stage-index="1"],
+.manifold-stage.is-collapsed .manifold-layer[data-stage-index="2"],
+.manifold-stage.is-collapsed .manifold-layer[data-stage-index="3"] {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------
+   Interactive Anchor (x) & Upstream Composition Path Hover (Desktop)
+   ------------------------------------------------------------------------- */
+
+.manifold-stage.is-interactive .manifold-base {
+    pointer-events: auto;
+    cursor: pointer;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.manifold-stage.is-interactive:not(.is-animating) .manifold-base:hover {
+    transform: translate3d(0, -1.5px, 0) scale(1.016);
+}
+
+.manifold-stage.is-interactive:not(.is-animating) .manifold-base:active {
+    transform: translate3d(0, 0.5px, 0) scale(0.99);
+}
+
+.manifold-stage.is-interactive .manifold-base:focus-visible {
+    outline: 2px solid var(--scientist-color, #3d68a8);
+    outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    /* Enable pointer hit areas on resting manifolds & math labels for path inspection */
+    .manifold-stage.has-hover-highlight.is-expanded:not(.is-animating) .manifold-body,
+    .manifold-stage.has-hover-highlight.is-expanded:not(.is-animating) .manifold-formula {
+        pointer-events: auto;
+    }
+
+    /* Upstream composition focus: gently step back downstream layers above hovered stage */
+    .manifold-stage[data-hover-stage="1"] .manifold-layer[data-stage-index="2"],
+    .manifold-stage[data-hover-stage="1"] .manifold-layer[data-stage-index="3"] {
+        opacity: 0.4;
+    }
+
+    .manifold-stage[data-hover-stage="2"] .manifold-layer[data-stage-index="3"] {
+        opacity: 0.4;
+    }
+
+    /* Whisper-smooth levitation of the inspected manifold + gentle margin nudge on its formula */
+    .manifold-stage[data-hover-stage="1"] .manifold-body-1,
+    .manifold-stage[data-hover-stage="2"] .manifold-body-2,
+    .manifold-stage[data-hover-stage="3"] .manifold-body-3 {
+        transform: translate3d(0, -4px, 0) scale(1.014);
+    }
+
+    .manifold-stage[data-hover-stage="1"] .manifold-label-1,
+    .manifold-stage[data-hover-stage="2"] .manifold-label-2,
+    .manifold-stage[data-hover-stage="3"] .manifold-label-3 {
+        transform: translate3d(3px, 0, 0);
+    }
+}
+
+/* -------------------------------------------------------------------------
+   Reduced Motion Accessibility Override
+   ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .manifold-layer {
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+        clip-path: none !important;
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+    }
+
+    html.office-manifold-pending .manifold-stage .manifold-layer {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}

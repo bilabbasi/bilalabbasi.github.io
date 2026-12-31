@@ -148,6 +148,28 @@ const OFFICE_CONFIG = {
     // Icon size (in px) for the LinkedIn / Google Scholar / GitHub icons below the bio
     iconSize: 30,
 
+    // Sequential Manifold Illustration Choreography (office/manifold-stage.js)
+    // Draws each hand-inked mapping arrow upward from x and unfolds each
+    // watercolor manifold (f_1, f_2, f_n) via 120Hz damped springs and feathered
+    // watercolor wash masks, with upstream-path hover focus and click-to-replay on x.
+    manifoldAnimation: {
+        enabled: true,              // Master switch (false = static resting diagram)
+        oncePerSession: false,      // Play on each visit to /office/ (true = once per session)
+        directDelayMs: 120,         // Brief visual breath on direct load before Arrow 1 draws
+        afterPortalDelayMs: 0,      // Extra delay after gateway curtain settles
+        portalLaunchRatio: 0.48,    // Fraction of portal-curtain-enter duration to launch
+        stageStaggerMs: 400,        // Cadence between sequential f_1, f_2, f_n beats
+        dashedExtraPauseMs: 60,     // Subtle musical breath before the dashed ... -> f_n leap
+        arrowDurationMs: 340,       // Upward draw duration for solid mapping arrows
+        dashedArrowDurationMs: 440, // Slightly unhurried glide so each ellipsis dash ticks in cleanly
+        manifoldOverlapRatio: 0.58, // Arrow progress when the target manifold begins blooming
+        manifoldWashMs: 520,        // Upward feathered watercolor wash duration per manifold
+        labelDelayMs: 140,          // Delay after manifold bloom starts before formula writes in
+        labelDurationMs: 360,       // Left-to-right ink glide duration for each math label
+        hoverHighlight: true,       // Upstream composition path focus & gentle lift on desktop hover
+        clickToggle: true           // Click/tap raccoon base (x) to fold & replay forward pass
+    },
+
     // Links to your profiles (LinkedIn, Google Scholar, GitHub, etc.)
     links: [
         {

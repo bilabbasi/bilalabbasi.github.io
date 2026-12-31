@@ -242,4 +242,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (backLink && window.location.protocol === "file:") {
         backLink.setAttribute("href", "../index.html");
     }
+
+    // 7. Initialize sequential watercolor manifold choreography
+    const manifoldStageEl = document.getElementById("office-manifold-stage");
+    if (manifoldStageEl && window.OfficeManifoldStage && typeof window.OfficeManifoldStage.init === "function") {
+        window.officeManifoldStage = window.OfficeManifoldStage.init(manifoldStageEl);
+    }
 });

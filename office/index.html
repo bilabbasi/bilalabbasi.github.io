@@ -17,16 +17,31 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 
-    <!-- Stylesheets: Shared base + Office-specific styles -->
+    <!-- Stylesheets: Shared base + Office-specific styles + Manifold Stage -->
     <link rel="stylesheet" href="../index.css">
     <link rel="stylesheet" href="office.css">
+    <link rel="stylesheet" href="manifold-stage.css">
 
     <!-- Match incoming gateway curtain transition before first paint -->
     <script src="../js/portal-enter.js" data-target="office"></script>
 
-    <!-- Markdown Parser, Configuration, and Office Controller -->
+    <!-- Configuration (synchronous so pre-paint manifold state arms cleanly without flash) -->
+    <script src="../config.js"></script>
+    <script>
+        (function () {
+            var cfg = typeof OFFICE_CONFIG !== "undefined" && OFFICE_CONFIG.manifoldAnimation;
+            if (cfg && cfg.enabled === false) return;
+            try {
+                if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                if (cfg && cfg.oncePerSession === true && sessionStorage.getItem((cfg.sessionKey || "office-manifold-played")) === "1") return;
+            } catch (_) {}
+            document.documentElement.classList.add("office-manifold-pending");
+        })();
+    </script>
+
+    <!-- Markdown Parser, Manifold Stage Engine, and Office Controller -->
     <script src="../assets/marked.min.js" defer></script>
-    <script src="../config.js" defer></script>
+    <script src="manifold-stage.js" defer></script>
     <script src="office.js" defer></script>
 </head>
 
@@ -61,11 +76,61 @@
                 <div class="external-links" id="links-list"></div>
             </div>
 
-            <!-- Right Column: Watercolor illustration -->
+            <!-- Right Column: Animated Watercolor Manifold Composition -->
             <div class="visual-column">
                 <div class="sketch-container office-sketch">
-                    <img src="../assets/office/watercolor_office_image_transparent.png"
-                        alt="Watercolor illustration of a raccoon mapped through layered mathematical manifolds" class="sketch-img">
+                    <figure class="manifold-stage" id="office-manifold-stage"
+                        aria-label="Watercolor illustration of a raccoon (x) mapped sequentially through layered mathematical manifolds f1(x), f2(f1(x)), and fn(fn-1(...(x)))">
+                        <!-- Anchor Input: x (raccoon on coordinate grid) -->
+                        <div class="manifold-layer manifold-base" data-stage-index="0">
+                            <img src="../assets/office/layers/base.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-label-0" data-stage-index="0">
+                            <img src="../assets/office/layers/label_0.png" alt="" loading="eager" decoding="async">
+                        </div>
+
+                        <!-- Stage 1: x -> f_1(x) -->
+                        <div class="manifold-layer manifold-arrow-1-shaft" data-stage-index="1">
+                            <img src="../assets/office/layers/arrow_1_shaft.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-arrow-1-head" data-stage-index="1">
+                            <img src="../assets/office/layers/arrow_1_head.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-body manifold-body-1" data-stage-index="1">
+                            <img src="../assets/office/layers/manifold_1.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-formula manifold-label-1" data-stage-index="1">
+                            <img src="../assets/office/layers/label_1.png" alt="" loading="eager" decoding="async">
+                        </div>
+
+                        <!-- Stage 2: f_1(x) -> f_2(f_1(x)) -->
+                        <div class="manifold-layer manifold-arrow-2-shaft" data-stage-index="2">
+                            <img src="../assets/office/layers/arrow_2_shaft.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-arrow-2-head" data-stage-index="2">
+                            <img src="../assets/office/layers/arrow_2_head.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-body manifold-body-2" data-stage-index="2">
+                            <img src="../assets/office/layers/manifold_2.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-formula manifold-label-2" data-stage-index="2">
+                            <img src="../assets/office/layers/label_2.png" alt="" loading="eager" decoding="async">
+                        </div>
+
+                        <!-- Stage 3: f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x))) -->
+                        <div class="manifold-layer manifold-arrow-3-shaft" data-stage-index="3">
+                            <img src="../assets/office/layers/arrow_3_shaft.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-arrow-3-head" data-stage-index="3">
+                            <img src="../assets/office/layers/arrow_3_head.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-body manifold-body-3" data-stage-index="3">
+                            <img src="../assets/office/layers/manifold_3.png" alt="" loading="eager" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-formula manifold-label-3" data-stage-index="3">
+                            <img src="../assets/office/layers/label_3.png" alt="" loading="eager" decoding="async">
+                        </div>
+                    </figure>
                 </div>
             </div>
 
