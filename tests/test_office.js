@@ -6,8 +6,9 @@
  * - Strict isolation from Kitchen theme/layer-stack styles
  * - Analytical damped spring convergence and zero wild overshoot
  * - Pre-paint reduced-motion & disabled fast paths
- * - Unified single-plane 3D fold from flat upright square into isometric diamond x
- * - Sequential propagation (Arrow 1 -> f1 -> Arrow 2 -> f2 -> Dashed Arrow 3 -> fn)
+ * - Beat 0A (large borderless raccoon -> captured by frame & radial 7x7 grid)
+ * - Beat 0B (unified single-plane 3D fold into isometric diamond x)
+ * - Beats 1-3 (Arrow 1 -> f1 -> Arrow 2 -> f2 -> Dashed Arrow 3 -> fn)
  * - Clean resting settlement & click-to-toggle accessibility state
  */
 
@@ -63,6 +64,8 @@ function createStageHarness({ reducedMotion = false } = {}) {
     const stage = makeEl(['manifold-stage']);
     const parts = {
         '.manifold-base': makeEl(['manifold-layer', 'manifold-base']),
+        '.manifold-plate-grid': makeEl(['manifold-plate-img', 'manifold-plate-grid']),
+        '.manifold-plate-frame': makeEl(['manifold-plate-img', 'manifold-plate-frame']),
         '.manifold-label-0': makeEl(['manifold-layer', 'manifold-label-0']),
         '.manifold-arrow-1-shaft': makeEl(['manifold-layer', 'manifold-arrow-1-shaft']),
         '.manifold-arrow-1-head': makeEl(['manifold-layer', 'manifold-arrow-1-head']),
@@ -106,6 +109,7 @@ function createStageHarness({ reducedMotion = false } = {}) {
     const { ctx } = createStageHarness();
     assert.ok(ctx.OFFICE_CONFIG.manifoldAnimation, 'OFFICE_CONFIG.manifoldAnimation must be defined in config.js');
     assert.strictEqual(ctx.OFFICE_CONFIG.manifoldAnimation.enabled, true, 'manifoldAnimation should be enabled by default');
+    assert.ok(ctx.OFFICE_CONFIG.manifoldAnimation.introDropMs > 0, 'introDropMs must be positive');
 
     const { evalDampedSpring } = ctx.OfficeManifoldStage;
     assert.strictEqual(evalDampedSpring(0, 11.4, 0.90), 1, 'Spring displacement starts at 1 at t=0');
@@ -137,49 +141,56 @@ function createStageHarness({ reducedMotion = false } = {}) {
     ctrl.destroy();
 }
 
-// 5. Unified single-plane 3D drop -> sequential arrows & manifolds -> clean settlement
+// 5. Borderless capture -> rigid 3D drop -> sequential arrows & manifolds -> clean settlement
 {
     const { ctx, stage, parts } = createStageHarness();
     const ctrl = ctx.OfficeManifoldStage.init(stage, { directDelayMs: 99999 });
 
-    // Before launch: collapsed into centered flat raccoon plate
+    // Before launch: collapsed into big borderless raccoon
     assert.strictEqual(stage.classList.contains('is-collapsed'), true);
     assert.strictEqual(parts['.manifold-base'].getAttribute('role'), 'button');
     assert.strictEqual(parts['.manifold-base'].getAttribute('tabindex'), '0');
     assert.strictEqual(parts['.manifold-base'].getAttribute('aria-pressed'), 'false');
 
-    // Beat 0 start (t = 0ms): unified plate stands upright flat (no rotateX/rotateZ)
+    // Beat 0 start (t = 0ms): large borderless raccoon (scale 1.76), grid & frame completely hidden
     ctrl.seekTo(0);
-    assert.ok(parts['.manifold-base'].style.transform.includes('translate3d(0, -184.67%, 0)'), 'Plate starts centered flat at t=0');
-    assert.ok(!parts['.manifold-base'].style.transform.includes('rotateX('), 'Plate has zero tilt at t=0');
+    assert.ok(parts['.manifold-base'].style.transform.includes('scale(1.7600)'), 'Raccoon opens at larger scale(1.76)');
+    assert.ok(!parts['.manifold-base'].style.transform.includes('rotateX('), 'Zero 3D tilt at t=0');
+    assert.strictEqual(parts['.manifold-plate-frame'].style.opacity, '0', 'Outer frame hidden at t=0');
+    assert.strictEqual(parts['.manifold-plate-grid'].style.opacity, '0', '7x7 grid hidden at t=0');
     assert.strictEqual(parts['.manifold-label-0'].style.opacity, '0', 'x formula waits until plane lands');
     assert.strictEqual(parts['.manifold-body-1'].style.opacity, '0', 'Manifold 1 hidden at t=0');
 
-    // Beat 0 mid-drop (t = 350ms): single rigid plate actively folding in 3D perspective
-    ctrl.seekTo(350);
-    assert.ok(parts['.manifold-base'].style.transform.includes('perspective('), 'Plate uses 3D perspective mid-drop');
-    assert.ok(parts['.manifold-base'].style.transform.includes('rotateX('), 'Plate pitches in rotateX mid-drop');
-    assert.ok(parts['.manifold-base'].style.transform.includes('rotateZ(-'), 'Plate rotates -45deg into diamond mid-drop');
+    // Beat 0 mid-transition (t = 320ms): 3D fold AND frame/7x7 grid emergence happen simultaneously in one motion
+    ctrl.seekTo(320);
+    assert.ok(parts['.manifold-base'].style.transform.includes('perspective('), 'Plate tilts in 3D during mid-transition');
+    assert.ok(parts['.manifold-base'].style.transform.includes('rotateX('), 'Plate pitches in rotateX during mid-transition');
+    assert.ok(parts['.manifold-base'].style.transform.includes('rotateZ(-'), 'Plate rotates -45deg during mid-transition');
+    assert.ok(Number(parts['.manifold-plate-frame'].style.opacity) > 0.5, 'Outer frame emerges naturally mid-transition');
+    assert.ok(Number(parts['.manifold-plate-grid'].style.opacity) > 0.5, '7x7 grid blooms naturally mid-transition');
+    assert.ok((parts['.manifold-plate-grid'].style.maskImage || '').includes('radial-gradient('), 'Grid blooms radially mid-transition');
 
-    // Beat 1 early (t = 740ms): plate landed in isometric diamond, Arrow 1 climbing while Stage 2 & 3 stay hidden
-    ctrl.seekTo(740);
+    // Beat 1 early (t = 860ms): plate landed in isometric diamond with full grid, Arrow 1 climbing while Stage 2 & 3 stay hidden
+    ctrl.seekTo(860);
+    assert.strictEqual(parts['.manifold-plate-frame'].style.opacity, '', 'Outer frame fully settled');
+    assert.strictEqual(parts['.manifold-plate-grid'].style.maskImage, '', 'Grid radial mask cleared');
     assert.ok(parts['.manifold-base'].style.transform.includes('rotateX(61deg) rotateZ(-45deg)'), 'Plate lands cleanly at exact diamond angles');
-    assert.ok(parts['.manifold-arrow-1-shaft'].style.clipPath.startsWith('inset('), 'Arrow 1 shaft clips progressively at 740ms');
+    assert.ok(parts['.manifold-arrow-1-shaft'].style.clipPath.startsWith('inset('), 'Arrow 1 shaft clips progressively at 860ms');
     assert.notStrictEqual(parts['.manifold-arrow-1-shaft'].style.clipPath, 'inset(100% 0 0 0)');
-    assert.strictEqual(parts['.manifold-body-2'].style.opacity, '0', 'Manifold 2 still hidden at 740ms');
-    assert.strictEqual(parts['.manifold-body-3'].style.opacity, '0', 'Manifold 3 still hidden at 740ms');
+    assert.strictEqual(parts['.manifold-body-2'].style.opacity, '0', 'Manifold 2 still hidden at 860ms');
+    assert.strictEqual(parts['.manifold-body-3'].style.opacity, '0', 'Manifold 3 still hidden at 860ms');
 
-    // Beat 1 mid (t = 930ms): Manifold 1 blooming with feathered watercolor wash mask
-    ctrl.seekTo(930);
-    assert.ok(Number(parts['.manifold-body-1'].style.opacity) > 0, 'Manifold 1 blooming at 930ms');
+    // Beat 1 mid (t = 1050ms): Manifold 1 blooming with feathered watercolor wash mask
+    ctrl.seekTo(1050);
+    assert.ok(Number(parts['.manifold-body-1'].style.opacity) > 0, 'Manifold 1 blooming at 1050ms');
     assert.ok((parts['.manifold-body-1'].style.maskImage || '').includes('linear-gradient(to top'), 'Manifold 1 applies upward feathered wash mask');
     assert.strictEqual(parts['.manifold-arrow-2-shaft'].style.opacity, '0', 'Arrow 2 waits until stage 2 beat');
 
-    // Beat 3 dashed arrow active (t = 1660ms): Stage 1 settled, Arrow 3 climbing
-    ctrl.seekTo(1660);
-    assert.strictEqual(parts['.manifold-arrow-1-shaft'].style.clipPath, '', 'Arrow 1 settled at 1660ms');
-    assert.ok(parts['.manifold-arrow-3-shaft'].style.clipPath.startsWith('inset('), 'Dashed Arrow 3 drawing at 1660ms');
-    assert.ok(Number(parts['.manifold-arrow-3-head'].style.opacity) > 0, 'Arrow 3 head visible at 1660ms');
+    // Beat 3 dashed arrow active (t = 1780ms): Stage 1 settled, Arrow 3 climbing
+    ctrl.seekTo(1780);
+    assert.strictEqual(parts['.manifold-arrow-1-shaft'].style.clipPath, '', 'Arrow 1 settled at 1780ms');
+    assert.ok(parts['.manifold-arrow-3-shaft'].style.clipPath.startsWith('inset('), 'Dashed Arrow 3 drawing at 1780ms');
+    assert.ok(Number(parts['.manifold-arrow-3-head'].style.opacity) > 0, 'Arrow 3 head visible at 1780ms');
 
     // Settled state: all inline overrides cleared so CSS owns exact resting poses
     const endMs = ctrl.getTotalDurationMs() + 50;
@@ -193,7 +204,7 @@ function createStageHarness({ reducedMotion = false } = {}) {
         assert.strictEqual(el.style.opacity || '', '', 'Settled layer clears inline opacity');
     });
 
-    // Click toggle between expanded diamond and collapsed flat square
+    // Click toggle between expanded diamond and collapsed big borderless raccoon
     assert.strictEqual(parts['.manifold-base'].getAttribute('aria-pressed'), 'true');
     ctrl.collapse(false);
     assert.strictEqual(ctrl.isCollapsed(), true);

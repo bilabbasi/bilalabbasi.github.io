@@ -2,12 +2,15 @@
    OFFICE MANIFOLD ILLUSTRATION STAGE (office/manifold-stage.css)
    =========================================================================
    Scoped strictly to /office/index.html. Renders the unified flat watercolor
-   raccoon input plate (base_input_flat.png) — which folds smoothly in true
-   3D CSS perspective from flat on screen (0deg) down into the isometric
-   diamond plane (rotateX 61deg, rotateZ -45deg) — together with the 13
-   losslessly extracted arrow, manifold, and LaTeX formula layers.
+   raccoon input plate composed of 3 pixel-locked layers inside `.manifold-base`
+   (base_plate_grid, base_plate_frame, base_plate_raccoon):
+     1. Opens as a generous, borderless watercolor raccoon freely on the paper
+     2. Captures it onto the hand-drawn 7x7 coordinate grid (frame + radial grid)
+     3. Folds the entire rigid plate in CSS 3D perspective (rotateX 61deg,
+        rotateZ -45deg) into the isometric diamond plane x
+     4. Unfolds arrows, watercolor manifolds, and LaTeX formulas sequentially.
 
-   CSS owns exact geometry, multiply paper blend, pre-paint flat-intro pose,
+   CSS owns exact geometry, multiply paper blend, pre-paint borderless opening,
    resting 3D diamond pose, upstream hover path focus, and reduced-motion.
    ========================================================================= */
 
@@ -62,7 +65,8 @@
     pointer-events: none;
 }
 
-.manifold-stage.is-animating .manifold-layer {
+.manifold-stage.is-animating .manifold-layer,
+.manifold-stage.is-animating .manifold-plate-img {
     transition: none;
     will-change: transform, opacity;
 }
@@ -81,10 +85,43 @@
     transform: perspective(var(--manifold-rest-persp, 3085px)) rotateX(61deg) rotateZ(-45deg);
 }
 
-/* Flat upright opening pose (before first paint and when reversed/collapsed via click) */
+/* Pixel-locked sub-layers flattened onto .manifold-base's single rigid 2D/3D plane */
+.manifold-base .manifold-plate-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 50%;
+    transition: none;
+}
+
+.manifold-plate-grid {
+    z-index: 1;
+}
+
+.manifold-plate-frame {
+    z-index: 2;
+}
+
+.manifold-plate-raccoon {
+    z-index: 3;
+}
+
+/* Opening & collapsed pose: generous, borderless watercolor raccoon centered freely on white paper */
 html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-base,
 .manifold-stage.is-collapsed .manifold-base {
-    transform: translate3d(0, -184.67%, 0) scale(1.18);
+    transform: translate3d(0, -184.67%, 0) scale(1.76);
+}
+
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-plate-grid,
+.manifold-stage.is-collapsed .manifold-plate-grid {
+    opacity: 0;
+}
+
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-plate-frame,
+.manifold-stage.is-collapsed .manifold-plate-frame {
+    opacity: 0;
+    transform: scale(1.08);
 }
 
 .manifold-label-0 {
@@ -201,7 +238,7 @@ html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating
 }
 
 /* -------------------------------------------------------------------------
-   Pre-paint & Collapsed States (Show only centered flat watercolor raccoon)
+   Pre-paint & Collapsed States (Show only centered borderless raccoon)
    ------------------------------------------------------------------------- */
 
 html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-label-0,
@@ -235,13 +272,13 @@ html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating
     transform: translate3d(0, 0.5px, 0) perspective(var(--manifold-rest-persp, 3085px)) rotateX(61.4deg) rotateZ(-45deg) scale(0.992);
 }
 
-/* When collapsed (upright flat square), hovering gives a calm tactile lift */
+/* When collapsed (large borderless raccoon), hovering gives a gentle lift */
 .manifold-stage.is-interactive.is-collapsed:not(.is-animating) .manifold-base:hover {
-    transform: translate3d(0, -186.2%, 0) scale(1.198);
+    transform: translate3d(0, -186.2%, 0) scale(1.79);
 }
 
 .manifold-stage.is-interactive.is-collapsed:not(.is-animating) .manifold-base:active {
-    transform: translate3d(0, -184.2%, 0) scale(1.168);
+    transform: translate3d(0, -184.2%, 0) scale(1.74);
 }
 
 .manifold-stage.is-interactive .manifold-base:focus-visible {
@@ -286,15 +323,18 @@ html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating
    ------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-    .manifold-layer {
+    .manifold-layer,
+    .manifold-plate-img {
         transition-duration: 0.01ms !important;
         clip-path: none !important;
         -webkit-mask-image: none !important;
         mask-image: none !important;
     }
 
-    .manifold-layer:not(.manifold-base) {
+    .manifold-layer:not(.manifold-base),
+    .manifold-plate-img {
         transform: none !important;
+        opacity: 1 !important;
     }
 
     html.office-manifold-pending .manifold-stage .manifold-base,

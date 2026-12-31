@@ -2,14 +2,15 @@
  * office/manifold-stage.js — Sequential Manifold Illustration Choreography
  *
  * Animates the hand-inked watercolor functional-composition diagram on /office/:
- *   [Flat 2D Raccoon Image] --(rigid 3D fold)--> x --> f_1(x) --> f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x)))
+ *   [Borderless Raccoon] --(continuous 3D fold + grid emergence)--> x --> f_1(x) --> f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x)))
  *
- * Beat 0 (Unified Single-Plane 3D Perspective Fold):
- *   - Opens with a flat, eye-level square watercolor illustration of the raccoon
- *     on a 7x7 grid (base_input_flat.png) centered calmly in the visual column.
- *   - Glides smoothly down to the bottom anchor while tilting as one rigid 2D
- *     image sheet in real CSS 3D perspective (rotateX 0 -> 61deg, rotateZ 0 -> -45deg),
- *     landing cleanly in the exact isometric diamond plane x with zero crossfade.
+ * Beat 0 (Single Fluid Transition into Coordinate Plane x):
+ *   - Opens with the generous, borderless flat watercolor raccoon freely on the
+ *     white paper (scale 1.76, zero grid/frame).
+ *   - In ONE unbroken fluid glide, the raccoon descends, scales (1.76 -> 1.0),
+ *     and folds in true CSS 3D perspective (rotateX 0 -> 61deg, rotateZ 0 -> -45deg)
+ *     into the isometric diamond input x while the hand-drawn graphite square
+ *     frame and 7x7 pixel grid emerge organically around it mid-transition.
  *
  * Beats 1-3 (Sequential Mapping Propagation):
  *   1. Hand-inked arrowhead leads smoothly upward while its exact shaft (or
@@ -18,8 +19,9 @@
  *      near-critically damped harmonic spring + soft feathered ink wash mask.
  *   3. Paired LaTeX formula writes left-to-right beside the settling manifold.
  *
- * Clicking/tapping the raccoon reverses the entire choreography smoothly back
- * up into the flat upright square raccoon, and clicking again replays it.
+ * Clicking/tapping the raccoon reverses smoothly: manifolds fold down, then
+ * the tilted diamond lifts back up in one fluid gesture as the 7x7 grid and
+ * frame dissolve away, returning to the big borderless raccoon on white paper.
  *
  * Public API (window.OfficeManifoldStage):
  *   - OfficeManifoldStage.init(stageEl, options?)
@@ -31,11 +33,11 @@
     const DEFAULT_OPTIONS = {
         enabled: true,
         oncePerSession: false,
-        directDelayMs: 260,
+        directDelayMs: 280,
         afterPortalDelayMs: 120,
         portalLaunchRatio: 0.55,
-        introDropMs: 700,
-        introOverlapMs: 80,
+        introDropMs: 820,
+        introOverlapMs: 90,
         stageStaggerMs: 400,
         dashedExtraPauseMs: 60,
         arrowDurationMs: 340,
@@ -53,12 +55,13 @@
     const INTRO_GEOMETRY = {
         targetRotateXDeg: 61.0,
         targetRotateZDeg: -45.0,
-        // Perspective distance as multiples of stage width (rich mid-tilt -> exact rest fit)
         midPerspectiveScale: 2.35,
         restPerspectiveScale: 6.10,
-        // Flat centered starting pose across from Bilal's bio (~43% stage height)
+        // Centered vertical pose across from Bilal's bio (~43% stage height)
         startY: -184.67,
-        startScale: 1.18
+        // Generous borderless opening scale smoothly easing to 1.0 resting diamond
+        freeScale: 1.76,
+        frameOpenScale: 1.08
     };
 
     // Exact pixel heights from assets/office/watercolor_office_image_transparent.png (1200 x 1789)
@@ -150,9 +153,11 @@
         };
     }
 
-    // Editorial draftsman curves: calm launch, fluid glide, velvety settle
-    const easeDropPos = makeCubicBezier(0.36, 0.0, 0.20, 1.0);
-    const easeDropTilt = makeCubicBezier(0.32, 0.04, 0.18, 1.0);
+    // Editorial draftsman curves: unified continuous glide + organic ink emergence
+    const easeDropPos = makeCubicBezier(0.34, 0.0, 0.18, 1.0);
+    const easeDropTilt = makeCubicBezier(0.38, 0.02, 0.18, 1.0);
+    const easeFrameIn = makeCubicBezier(0.22, 1.0, 0.36, 1.0);
+    const easeGridBloom = makeCubicBezier(0.24, 0.96, 0.32, 1.0);
     const easeLift = makeCubicBezier(0.34, 0.02, 0.20, 1.0);
     const easeArrowSolid = makeCubicBezier(0.36, 0.04, 0.22, 1.0);
     const easeArrowDashed = makeCubicBezier(0.32, 0.06, 0.24, 1.0);
@@ -222,10 +227,12 @@
     }
 
     function buildTimeline(cfg) {
-        const introDur = cfg.introDropMs > 0 ? cfg.introDropMs : 0;
-        const flowOffset = introDur > 0 ? Math.max(0, introDur - Math.min(introDur * 0.35, cfg.introOverlapMs || 0)) : 0;
-        const label0Start = introDur > 0 ? Math.round(introDur * 0.72) : 0;
-        const label0Dur = introDur > 0 ? Math.round(cfg.labelDurationMs * 0.85) : 0;
+        const dropDur = cfg.introDropMs > 0 ? cfg.introDropMs : 0;
+        const flowOffset = dropDur > 0
+            ? Math.max(0, dropDur - Math.min(dropDur * 0.35, cfg.introOverlapMs || 0))
+            : 0;
+        const label0Start = dropDur > 0 ? Math.round(dropDur * 0.72) : 0;
+        const label0Dur = dropDur > 0 ? Math.round(cfg.labelDurationMs * 0.85) : 0;
 
         const stages = [];
         let cursorMs = flowOffset;
@@ -259,11 +266,11 @@
         });
 
         const totalDurationMs = Math.max(
-            introDur,
+            dropDur,
             label0Start + label0Dur,
             stages.reduce((max, s) => Math.max(max, s.stageEnd), 0)
         );
-        return { introDur, flowOffset, label0Start, label0Dur, stages, totalDurationMs };
+        return { dropDur, flowOffset, label0Start, label0Dur, stages, totalDurationMs };
     }
 
     function waitForImages(stageEl, timeoutMs) {
@@ -308,7 +315,10 @@
         const cfg = resolveOptions(options);
         const reducedMotion = isReducedMotion();
         const baseEl = stage.querySelector(".manifold-base");
+        const plateGridEl = stage.querySelector(".manifold-plate-grid");
+        const plateFrameEl = stage.querySelector(".manifold-plate-frame");
         const label0El = stage.querySelector(".manifold-label-0");
+        const hasGridLayers = Boolean(plateGridEl && plateFrameEl);
 
         const stageParts = STAGE_SPECS.map(spec => ({
             index: spec.index,
@@ -319,6 +329,8 @@
         }));
 
         const allAnimatedEls = [];
+        if (plateGridEl) allAnimatedEls.push(plateGridEl);
+        if (plateFrameEl) allAnimatedEls.push(plateFrameEl);
         if (label0El) allAnimatedEls.push(label0El);
         stageParts.forEach(p => {
             if (p.shaft) allAnimatedEls.push(p.shaft);
@@ -400,17 +412,68 @@
         };
 
         /**
-         * Renders Beat 0: single rigid 2D square plate folding from flat upright (p = 0)
-         * smoothly down into the exact isometric diamond plane x (p = 1).
+         * Renders Beat 0 as ONE single continuous transition (p: 0 -> 1):
+         *   - p = 0: big borderless watercolor raccoon (scale 1.76, zero grid/frame)
+         *   - 0 < p < 1: raccoon glides smoothly downward and tilts into 3D perspective
+         *     while the outer hand-drawn frame (p in 0.06..0.52) and 7x7 pixel grid
+         *     (p in 0.14..0.68) materialize organically around it mid-flight
+         *   - p = 1: settled isometric diamond plane x (scale 1.0, 61deg / -45deg)
          */
-        const applyPlatePose = (pRaw, stageW, useLiftCurve) => {
+        const applyPlateTransition = (pRaw, stageW, useLiftCurve) => {
             if (!baseEl) return;
             const p = clamp01(pRaw);
             const restPersp = stageW * INTRO_GEOMETRY.restPerspectiveScale;
 
+            // 1. Sub-layers (outer frame & 7x7 pixel grid) emerge naturally during mid-transition
+            if (hasGridLayers) {
+                if (p <= 0) {
+                    plateFrameEl.style.opacity = "0";
+                    plateFrameEl.style.transform = `scale(${INTRO_GEOMETRY.frameOpenScale})`;
+                    plateGridEl.style.opacity = "0";
+                    setMask(plateGridEl, "");
+                } else if (p >= 0.72) {
+                    clearLayerInline(plateFrameEl);
+                    clearLayerInline(plateGridEl);
+                } else {
+                    // Hand-drawn graphite border closes gently onto the plate as it begins tilting
+                    const frameRaw = clamp01((p - 0.06) / 0.46);
+                    if (frameRaw <= 0) {
+                        plateFrameEl.style.opacity = "0";
+                        plateFrameEl.style.transform = `scale(${INTRO_GEOMETRY.frameOpenScale})`;
+                    } else if (frameRaw >= 1) {
+                        clearLayerInline(plateFrameEl);
+                    } else {
+                        const fe = easeFrameIn(frameRaw);
+                        const fScale = 1 + (INTRO_GEOMETRY.frameOpenScale - 1) * (1 - fe);
+                        plateFrameEl.style.opacity = smoothstep(0.0, 0.55, frameRaw).toFixed(3);
+                        plateFrameEl.style.transform = fScale > 1.0005 ? `scale(${fScale.toFixed(4)})` : "";
+                    }
+
+                    // 7x7 pixel sampling grid & warm paper wash blooms radially outward behind raccoon
+                    const gridRaw = clamp01((p - 0.14) / 0.54);
+                    if (gridRaw <= 0) {
+                        plateGridEl.style.opacity = "0";
+                        setMask(plateGridEl, "");
+                    } else if (gridRaw >= 1) {
+                        clearLayerInline(plateGridEl);
+                    } else {
+                        const ge = easeGridBloom(gridRaw);
+                        const feather = 44;
+                        const outer = ge * (106 + feather);
+                        const inner = outer - feather;
+                        plateGridEl.style.opacity = smoothstep(0.0, 0.45, gridRaw).toFixed(3);
+                        setMask(
+                            plateGridEl,
+                            `radial-gradient(circle at 50% 50%, rgba(0,0,0,1) ${inner.toFixed(1)}%, rgba(0,0,0,0) ${outer.toFixed(1)}%)`
+                        );
+                    }
+                }
+            }
+
+            // 2. Unified rigid 3D trajectory of the entire plate
             if (p <= 0) {
                 baseEl.style.transform =
-                    `translate3d(0, ${INTRO_GEOMETRY.startY}%, 0) scale(${INTRO_GEOMETRY.startScale})`;
+                    `translate3d(0, ${INTRO_GEOMETRY.startY}%, 0) scale(${INTRO_GEOMETRY.freeScale.toFixed(4)})`;
                 return;
             }
 
@@ -424,7 +487,6 @@
             const tiltP = useLiftCurve ? easeLift(p) : easeDropTilt(p);
             const remPos = 1 - posP;
 
-            // Smooth perspective distance transition: tactile 3D mid-flight -> exact rest fit
             const perspBlend = smoothstep(0.60, 1.0, tiltP);
             const perspPx = stageW * (
                 INTRO_GEOMETRY.midPerspectiveScale * (1 - perspBlend)
@@ -432,7 +494,7 @@
             );
 
             const dy = INTRO_GEOMETRY.startY * remPos;
-            const sc = 1 + (INTRO_GEOMETRY.startScale - 1) * remPos;
+            const sc = 1 + (INTRO_GEOMETRY.freeScale - 1) * remPos;
             const rotX = INTRO_GEOMETRY.targetRotateXDeg * tiltP;
             const rotZ = INTRO_GEOMETRY.targetRotateZDeg * tiltP;
 
@@ -446,14 +508,14 @@
             baseEl.setAttribute(
                 "aria-label",
                 isCollapsed
-                    ? "Drop raccoon into perspective and play manifold composition"
-                    : "Fold manifolds back into flat raccoon input"
+                    ? "Drop raccoon onto coordinate grid and play manifold composition"
+                    : "Fold manifolds and lift raccoon back onto blank paper"
             );
         };
 
         const setHiddenVisual = () => {
-            applyPlatePose(0, measureStageWidth(), false);
-            if (label0El && timeline.introDur > 0) {
+            applyPlateTransition(0, measureStageWidth(), false);
+            if (label0El && timeline.dropDur > 0) {
                 label0El.style.opacity = "0";
                 label0El.style.transform = "translate3d(-8px, 0, 0)";
                 setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
@@ -487,31 +549,30 @@
         const renderForwardAt = (elapsedMs, stageW) => {
             const w = stageW || measureStageWidth();
 
-            // Beat 0: Unified Rigid 3D Perspective Fold (flat square -> isometric diamond x)
-            if (timeline.introDur > 0) {
-                applyPlatePose(elapsedMs / timeline.introDur, w, false);
+            // Beat 0: Continuous borderless -> 7x7 grid + 3D fold into x
+            const dropP = timeline.dropDur > 0 ? clamp01(elapsedMs / timeline.dropDur) : 1;
+            applyPlateTransition(dropP, w, false);
 
-                if (label0El) {
-                    const l0Local = elapsedMs - timeline.label0Start;
-                    if (l0Local <= 0) {
-                        label0El.style.opacity = "0";
-                        label0El.style.transform = "translate3d(-8px, 0, 0)";
-                        setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
-                    } else if (l0Local >= timeline.label0Dur) {
-                        clearLayerInline(label0El);
-                    } else {
-                        const rawL = clamp01(l0Local / timeline.label0Dur);
-                        const lp = easeLabel(rawL);
-                        const feather = 48;
-                        const clearAt = lp * (100 + feather);
-                        const solidAt = clearAt - feather;
-                        label0El.style.opacity = smoothstep(0.0, 0.38, rawL).toFixed(3);
-                        label0El.style.transform = `translate3d(${(-8 * (1 - lp)).toFixed(2)}px, 0, 0)`;
-                        setMask(
-                            label0El,
-                            `linear-gradient(to right, rgba(0,0,0,1) ${solidAt.toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
-                        );
-                    }
+            if (label0El && timeline.label0Dur > 0) {
+                const l0Local = elapsedMs - timeline.label0Start;
+                if (l0Local <= 0) {
+                    label0El.style.opacity = "0";
+                    label0El.style.transform = "translate3d(-8px, 0, 0)";
+                    setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
+                } else if (l0Local >= timeline.label0Dur) {
+                    clearLayerInline(label0El);
+                } else {
+                    const rawL = clamp01(l0Local / timeline.label0Dur);
+                    const lp = easeLabel(rawL);
+                    const feather = 48;
+                    const clearAt = lp * (100 + feather);
+                    const solidAt = clearAt - feather;
+                    label0El.style.opacity = smoothstep(0.0, 0.38, rawL).toFixed(3);
+                    label0El.style.transform = `translate3d(${(-8 * (1 - lp)).toFixed(2)}px, 0, 0)`;
+                    setMask(
+                        label0El,
+                        `linear-gradient(to right, rgba(0,0,0,1) ${solidAt.toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
+                    );
                 }
             }
 
@@ -689,7 +750,8 @@
 
         /**
          * Top-down reverse pass folding f_n -> f_2 -> f_1 back into x, then lifting
-         * the tilted diamond smoothly back up into the flat upright square raccoon.
+         * the diamond in one unbroken gesture back to the big borderless raccoon while
+         * the 7x7 grid and frame dissolve naturally mid-lift.
          */
         const collapse = (animate = true) => {
             if (isDisposed) return;
@@ -719,8 +781,8 @@
             const manifoldsDoneMs = (STAGE_SPECS.length - 1) * stagger + arrowDelay + arrowDur;
             const label0Start = manifoldsDoneMs - 140;
             const label0Dur = 160;
-            const liftStart = timeline.introDur > 0 ? manifoldsDoneMs - 85 : manifoldsDoneMs;
-            const liftDur = timeline.introDur > 0 ? Math.round(timeline.introDur * 0.88) : 0;
+            const liftStart = timeline.dropDur > 0 ? manifoldsDoneMs - 85 : manifoldsDoneMs;
+            const liftDur = timeline.dropDur > 0 ? Math.round(timeline.dropDur * 0.84) : 0;
             const totalCollapseMs = Math.max(manifoldsDoneMs, liftStart + liftDur) + 30;
             const startTime = performance.now();
 
@@ -764,15 +826,16 @@
                     }
                 });
 
-                // 2. Fade "x" formula out and lift diamond back up into flat upright square
-                if (timeline.introDur > 0) {
-                    if (label0El) {
-                        const l0p = easeRetract(clamp01((elapsed - label0Start) / label0Dur));
-                        label0El.style.opacity = (1 - l0p).toFixed(3);
-                        label0El.style.transform = `translate3d(${(-6 * l0p).toFixed(2)}px, 0, 0)`;
-                    }
-                    const liftProgress = clamp01((elapsed - liftStart) / Math.max(1, liftDur));
-                    applyPlatePose(1 - liftProgress, stageW, true);
+                // 2. Fade "x" and smoothly lift diamond back to big borderless raccoon in one breath
+                if (label0El && timeline.dropDur > 0) {
+                    const l0p = easeRetract(clamp01((elapsed - label0Start) / label0Dur));
+                    label0El.style.opacity = (1 - l0p).toFixed(3);
+                    label0El.style.transform = `translate3d(${(-6 * l0p).toFixed(2)}px, 0, 0)`;
+                }
+
+                if (liftDur > 0) {
+                    const liftProgress = clamp01((elapsed - liftStart) / liftDur);
+                    applyPlateTransition(1 - liftProgress, stageW, true);
                 }
 
                 if (elapsed >= totalCollapseMs) {
