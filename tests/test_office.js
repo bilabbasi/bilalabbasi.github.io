@@ -6,8 +6,9 @@
  * - Strict isolation from Kitchen theme/layer-stack styles
  * - Analytical damped spring convergence and zero wild overshoot
  * - Pre-paint reduced-motion & disabled fast paths
- * - Deterministic sequential progression (Arrow 1 -> f1 -> Arrow 2 -> f2 -> Dashed Arrow 3 -> fn)
- * - Clean resting settlement (all inline masks/clips/transforms cleared) & click-to-toggle state
+ * - Unified single-plane 3D fold from flat upright square into isometric diamond x
+ * - Sequential propagation (Arrow 1 -> f1 -> Arrow 2 -> f2 -> Dashed Arrow 3 -> fn)
+ * - Clean resting settlement & click-to-toggle accessibility state
  */
 
 const assert = require('assert');
@@ -32,8 +33,12 @@ function makeEl(classes = []) {
     const cls = new Set(classes);
     const attrs = {};
     const listeners = {};
+    const customProps = {};
     return {
-        style: {},
+        style: {
+            setProperty: (k, v) => { customProps[k] = v; },
+            getPropertyValue: (k) => customProps[k] || ''
+        },
         dataset: {},
         classList: {
             add: (...c) => c.forEach(x => cls.add(x)),
@@ -58,6 +63,7 @@ function createStageHarness({ reducedMotion = false } = {}) {
     const stage = makeEl(['manifold-stage']);
     const parts = {
         '.manifold-base': makeEl(['manifold-layer', 'manifold-base']),
+        '.manifold-label-0': makeEl(['manifold-layer', 'manifold-label-0']),
         '.manifold-arrow-1-shaft': makeEl(['manifold-layer', 'manifold-arrow-1-shaft']),
         '.manifold-arrow-1-head': makeEl(['manifold-layer', 'manifold-arrow-1-head']),
         '.manifold-body-1': makeEl(['manifold-layer', 'manifold-body', 'manifold-body-1']),
@@ -131,48 +137,63 @@ function createStageHarness({ reducedMotion = false } = {}) {
     ctrl.destroy();
 }
 
-// 5. Sequential progression via seekTo(ms) and clean settled restoration
+// 5. Unified single-plane 3D drop -> sequential arrows & manifolds -> clean settlement
 {
     const { ctx, stage, parts } = createStageHarness();
     const ctrl = ctx.OfficeManifoldStage.init(stage, { directDelayMs: 99999 });
 
-    // Before launch: upper layers hidden
+    // Before launch: collapsed into centered flat raccoon plate
     assert.strictEqual(stage.classList.contains('is-collapsed'), true);
-    assert.strictEqual(parts['.manifold-body-1'].style.opacity, '0');
+    assert.strictEqual(parts['.manifold-base'].getAttribute('role'), 'button');
+    assert.strictEqual(parts['.manifold-base'].getAttribute('tabindex'), '0');
+    assert.strictEqual(parts['.manifold-base'].getAttribute('aria-pressed'), 'false');
 
-    // Early Beat 1 (t = 120ms): Arrow 1 is actively climbing while Stage 2 & 3 remain hidden
-    ctrl.seekTo(120);
-    assert.ok(parts['.manifold-arrow-1-shaft'].style.clipPath.startsWith('inset('), 'Arrow 1 shaft should clip progressively at 120ms');
+    // Beat 0 start (t = 0ms): unified plate stands upright flat (no rotateX/rotateZ)
+    ctrl.seekTo(0);
+    assert.ok(parts['.manifold-base'].style.transform.includes('translate3d(0, -184.67%, 0)'), 'Plate starts centered flat at t=0');
+    assert.ok(!parts['.manifold-base'].style.transform.includes('rotateX('), 'Plate has zero tilt at t=0');
+    assert.strictEqual(parts['.manifold-label-0'].style.opacity, '0', 'x formula waits until plane lands');
+    assert.strictEqual(parts['.manifold-body-1'].style.opacity, '0', 'Manifold 1 hidden at t=0');
+
+    // Beat 0 mid-drop (t = 350ms): single rigid plate actively folding in 3D perspective
+    ctrl.seekTo(350);
+    assert.ok(parts['.manifold-base'].style.transform.includes('perspective('), 'Plate uses 3D perspective mid-drop');
+    assert.ok(parts['.manifold-base'].style.transform.includes('rotateX('), 'Plate pitches in rotateX mid-drop');
+    assert.ok(parts['.manifold-base'].style.transform.includes('rotateZ(-'), 'Plate rotates -45deg into diamond mid-drop');
+
+    // Beat 1 early (t = 740ms): plate landed in isometric diamond, Arrow 1 climbing while Stage 2 & 3 stay hidden
+    ctrl.seekTo(740);
+    assert.ok(parts['.manifold-base'].style.transform.includes('rotateX(61deg) rotateZ(-45deg)'), 'Plate lands cleanly at exact diamond angles');
+    assert.ok(parts['.manifold-arrow-1-shaft'].style.clipPath.startsWith('inset('), 'Arrow 1 shaft clips progressively at 740ms');
     assert.notStrictEqual(parts['.manifold-arrow-1-shaft'].style.clipPath, 'inset(100% 0 0 0)');
-    assert.strictEqual(parts['.manifold-body-2'].style.opacity, '0', 'Manifold 2 must still be hidden at 120ms');
-    assert.strictEqual(parts['.manifold-body-3'].style.opacity, '0', 'Manifold 3 must still be hidden at 120ms');
+    assert.strictEqual(parts['.manifold-body-2'].style.opacity, '0', 'Manifold 2 still hidden at 740ms');
+    assert.strictEqual(parts['.manifold-body-3'].style.opacity, '0', 'Manifold 3 still hidden at 740ms');
 
-    // Mid Beat 1 (t = 310ms): Manifold 1 is blooming with feathered watercolor wash mask
-    ctrl.seekTo(310);
-    assert.ok(Number(parts['.manifold-body-1'].style.opacity) > 0, 'Manifold 1 should be blooming at 310ms');
-    assert.ok((parts['.manifold-body-1'].style.maskImage || '').includes('linear-gradient(to top'), 'Manifold 1 should apply upward feathered wash mask');
-    assert.strictEqual(parts['.manifold-arrow-2-shaft'].style.opacity, '0', 'Arrow 2 must wait until stage 2 beat');
+    // Beat 1 mid (t = 930ms): Manifold 1 blooming with feathered watercolor wash mask
+    ctrl.seekTo(930);
+    assert.ok(Number(parts['.manifold-body-1'].style.opacity) > 0, 'Manifold 1 blooming at 930ms');
+    assert.ok((parts['.manifold-body-1'].style.maskImage || '').includes('linear-gradient(to top'), 'Manifold 1 applies upward feathered wash mask');
+    assert.strictEqual(parts['.manifold-arrow-2-shaft'].style.opacity, '0', 'Arrow 2 waits until stage 2 beat');
 
-    // Beat 3 dashed arrow active (t = 1040ms): Stage 1 settled, Arrow 3 climbing
-    ctrl.seekTo(1040);
-    assert.strictEqual(parts['.manifold-arrow-1-shaft'].style.clipPath, '', 'Arrow 1 should be fully settled at 1040ms');
-    assert.ok(parts['.manifold-arrow-3-shaft'].style.clipPath.startsWith('inset('), 'Dashed Arrow 3 should be drawing at 1040ms');
-    assert.ok(Number(parts['.manifold-arrow-3-head'].style.opacity) > 0, 'Arrow 3 head should be visible at 1040ms');
+    // Beat 3 dashed arrow active (t = 1660ms): Stage 1 settled, Arrow 3 climbing
+    ctrl.seekTo(1660);
+    assert.strictEqual(parts['.manifold-arrow-1-shaft'].style.clipPath, '', 'Arrow 1 settled at 1660ms');
+    assert.ok(parts['.manifold-arrow-3-shaft'].style.clipPath.startsWith('inset('), 'Dashed Arrow 3 drawing at 1660ms');
+    assert.ok(Number(parts['.manifold-arrow-3-head'].style.opacity) > 0, 'Arrow 3 head visible at 1660ms');
 
-    // After total duration: fully settled, zero inline masks/transforms remaining
+    // Settled state: all inline overrides cleared so CSS owns exact resting poses
     const endMs = ctrl.getTotalDurationMs() + 50;
     ctrl.seekTo(endMs);
-    assert.strictEqual(stage.classList.contains('is-expanded'), true, 'Stage should be marked is-expanded when settled');
-    assert.strictEqual(stage.classList.contains('is-animating'), false, 'is-animating should clear when settled');
+    assert.strictEqual(stage.classList.contains('is-expanded'), true);
+    assert.strictEqual(stage.classList.contains('is-animating'), false);
     Object.values(parts).forEach(el => {
-        assert.strictEqual(el.style.transform || '', '', 'Settled layer should have cleared inline transform');
-        assert.strictEqual(el.style.clipPath || '', '', 'Settled layer should have cleared inline clipPath');
-        assert.strictEqual(el.style.maskImage || '', '', 'Settled layer should have cleared inline maskImage');
-        assert.strictEqual(el.style.opacity || '', '', 'Settled layer should have cleared inline opacity');
+        assert.strictEqual(el.style.transform || '', '', 'Settled layer clears inline transform');
+        assert.strictEqual(el.style.clipPath || '', '', 'Settled layer clears inline clipPath');
+        assert.strictEqual(el.style.maskImage || '', '', 'Settled layer clears inline maskImage');
+        assert.strictEqual(el.style.opacity || '', '', 'Settled layer clears inline opacity');
     });
 
-    // Click toggle on base (x)
-    assert.strictEqual(parts['.manifold-base'].getAttribute('role'), 'button');
+    // Click toggle between expanded diamond and collapsed flat square
     assert.strictEqual(parts['.manifold-base'].getAttribute('aria-pressed'), 'true');
     ctrl.collapse(false);
     assert.strictEqual(ctrl.isCollapsed(), true);

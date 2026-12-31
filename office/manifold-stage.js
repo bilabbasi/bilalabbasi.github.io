@@ -2,26 +2,28 @@
  * office/manifold-stage.js — Sequential Manifold Illustration Choreography
  *
  * Animates the hand-inked watercolor functional-composition diagram on /office/:
- *   x  -->  f_1(x)  -->  f_2(f_1(x))  - - ->  f_n(f_{n-1}(...(x)))
+ *   [Flat 2D Raccoon Image] --(rigid 3D fold)--> x --> f_1(x) --> f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x)))
  *
- * Each mapping step runs frame-locked in a single 120Hz fixed-timestep engine:
- *   1. Arrowhead leads smoothly upward along the vertical axis while the exact
- *      hand-inked shaft (or 6-dash ellipsis for f_n) reveals right behind its notch.
- *   2. Before the arrow settles, the target watercolor manifold unfolds upward
- *      from the arrowhead's arrival point via a near-critically damped harmonic
- *      spring paired with a soft bottom-to-top watercolor wash mask.
- *   3. The paired LaTeX formula glides left-to-right beside the settling manifold.
+ * Beat 0 (Unified Single-Plane 3D Perspective Fold):
+ *   - Opens with a flat, eye-level square watercolor illustration of the raccoon
+ *     on a 7x7 grid (base_input_flat.png) centered calmly in the visual column.
+ *   - Glides smoothly down to the bottom anchor while tilting as one rigid 2D
+ *     image sheet in real CSS 3D perspective (rotateX 0 -> 61deg, rotateZ 0 -> -45deg),
+ *     landing cleanly in the exact isometric diamond plane x with zero crossfade.
  *
- * Also supports:
- *   - Gateway portal curtain handoff (html.portal-enter-curtain) without first-frame flash
- *   - Mobile viewport entry via IntersectionObserver when the artwork sits below the fold
- *   - Clicking/tapping the raccoon base (x) to smoothly fold and replay the forward pass
- *   - Desktop hover upstream-path illumination (x -> ... -> f_k)
- *   - Full prefers-reduced-motion and zero-dependency local file:/// support
+ * Beats 1-3 (Sequential Mapping Propagation):
+ *   1. Hand-inked arrowhead leads smoothly upward while its exact shaft (or
+ *      6-dash ellipsis for f_n) reveals frame-locked behind its chevron notch.
+ *   2. Target watercolor manifold blooms upward from the arrow tip via a
+ *      near-critically damped harmonic spring + soft feathered ink wash mask.
+ *   3. Paired LaTeX formula writes left-to-right beside the settling manifold.
+ *
+ * Clicking/tapping the raccoon reverses the entire choreography smoothly back
+ * up into the flat upright square raccoon, and clicking again replays it.
  *
  * Public API (window.OfficeManifoldStage):
  *   - OfficeManifoldStage.init(stageEl, options?)
- *   - Controller: { expand(animate?), collapse(animate?), toggle(), isCollapsed(), seekTo(ms), destroy() }
+ *   - Controller: { expand(animate?), collapse(animate?), toggle(), isCollapsed(), seekTo(ms), getTotalDurationMs(), destroy() }
  */
 (function (global) {
     "use strict";
@@ -29,9 +31,11 @@
     const DEFAULT_OPTIONS = {
         enabled: true,
         oncePerSession: false,
-        directDelayMs: 120,
-        afterPortalDelayMs: 0,
-        portalLaunchRatio: 0.48,
+        directDelayMs: 260,
+        afterPortalDelayMs: 120,
+        portalLaunchRatio: 0.55,
+        introDropMs: 700,
+        introOverlapMs: 80,
         stageStaggerMs: 400,
         dashedExtraPauseMs: 60,
         arrowDurationMs: 340,
@@ -45,8 +49,19 @@
         sessionKey: "office-manifold-played"
     };
 
+    // Exact rigid 3D CSS projection geometry solved against original diamond corners
+    const INTRO_GEOMETRY = {
+        targetRotateXDeg: 61.0,
+        targetRotateZDeg: -45.0,
+        // Perspective distance as multiples of stage width (rich mid-tilt -> exact rest fit)
+        midPerspectiveScale: 2.35,
+        restPerspectiveScale: 6.10,
+        // Flat centered starting pose across from Bilal's bio (~43% stage height)
+        startY: -184.67,
+        startScale: 1.18
+    };
+
     // Exact pixel heights from assets/office/watercolor_office_image_transparent.png (1200 x 1789)
-    // travelPct = (shaftHeight / headHeight) * 100 translates the arrowhead notch cleanly to the shaft tail
     const STAGE_SPECS = [
         {
             index: 1,
@@ -54,7 +69,6 @@
             shaftH: 126,
             headH: 37,
             travelPct: (126 / 37) * 100,
-            // Spring params: near-critically damped (zeta ~ 0.90) for silky, zero-clunk settle
             omega: 11.4,
             zeta: 0.90,
             initialRisePct: 7.2,
@@ -79,7 +93,6 @@
             shaftH: 131,
             headH: 38,
             travelPct: (131 / 38) * 100,
-            // Slightly calmer natural frequency for the larger apex steel-blue manifold
             omega: 9.8,
             zeta: 0.92,
             initialRisePct: 5.8,
@@ -137,7 +150,10 @@
         };
     }
 
-    // Editorial draftsman curves: calligraphic acceleration off origin, silk-smooth settle
+    // Editorial draftsman curves: calm launch, fluid glide, velvety settle
+    const easeDropPos = makeCubicBezier(0.36, 0.0, 0.20, 1.0);
+    const easeDropTilt = makeCubicBezier(0.32, 0.04, 0.18, 1.0);
+    const easeLift = makeCubicBezier(0.34, 0.02, 0.20, 1.0);
     const easeArrowSolid = makeCubicBezier(0.36, 0.04, 0.22, 1.0);
     const easeArrowDashed = makeCubicBezier(0.32, 0.06, 0.24, 1.0);
     const easeWash = makeCubicBezier(0.22, 1.0, 0.36, 1.0);
@@ -146,9 +162,7 @@
 
     /**
      * Exact analytical response of a normalized damped harmonic oscillator
-     * starting at displacement 1 (velocity 0) relaxing toward target 0:
-     *   x'' + 2*zeta*omega*x' + omega^2*x = 0
-     * Returns remaining displacement in [~-0.002, 1] at time tSec >= 0.
+     * starting at displacement 1 (velocity 0) relaxing toward target 0.
      */
     function evalDampedSpring(tSec, omega, zeta) {
         if (tSec <= 0) return 1;
@@ -208,8 +222,13 @@
     }
 
     function buildTimeline(cfg) {
+        const introDur = cfg.introDropMs > 0 ? cfg.introDropMs : 0;
+        const flowOffset = introDur > 0 ? Math.max(0, introDur - Math.min(introDur * 0.35, cfg.introOverlapMs || 0)) : 0;
+        const label0Start = introDur > 0 ? Math.round(introDur * 0.72) : 0;
+        const label0Dur = introDur > 0 ? Math.round(cfg.labelDurationMs * 0.85) : 0;
+
         const stages = [];
-        let cursorMs = 0;
+        let cursorMs = flowOffset;
 
         STAGE_SPECS.forEach((spec, idx) => {
             if (idx > 0) {
@@ -221,9 +240,12 @@
             const washDur = spec.dashed ? Math.round(cfg.manifoldWashMs * 1.08) : cfg.manifoldWashMs;
             const labelStart = manifoldStart + cfg.labelDelayMs;
             const labelDur = spec.dashed ? Math.round(cfg.labelDurationMs * 1.12) : cfg.labelDurationMs;
-            // Analytical settling tail: spring decays < 0.002 around ~580-680ms
             const springSettleMs = Math.round(6.6 / (spec.zeta * spec.omega) * 1000);
-            const stageEnd = Math.max(arrowStart + arrowDur, manifoldStart + Math.max(washDur, springSettleMs), labelStart + labelDur);
+            const stageEnd = Math.max(
+                arrowStart + arrowDur,
+                manifoldStart + Math.max(washDur, springSettleMs),
+                labelStart + labelDur
+            );
 
             stages.push(Object.assign({}, spec, {
                 arrowStart,
@@ -236,8 +258,12 @@
             }));
         });
 
-        const totalDurationMs = stages.reduce((max, s) => Math.max(max, s.stageEnd), 0);
-        return { stages, totalDurationMs };
+        const totalDurationMs = Math.max(
+            introDur,
+            label0Start + label0Dur,
+            stages.reduce((max, s) => Math.max(max, s.stageEnd), 0)
+        );
+        return { introDur, flowOffset, label0Start, label0Dur, stages, totalDurationMs };
     }
 
     function waitForImages(stageEl, timeoutMs) {
@@ -282,6 +308,8 @@
         const cfg = resolveOptions(options);
         const reducedMotion = isReducedMotion();
         const baseEl = stage.querySelector(".manifold-base");
+        const label0El = stage.querySelector(".manifold-label-0");
+
         const stageParts = STAGE_SPECS.map(spec => ({
             index: spec.index,
             shaft: stage.querySelector(`.manifold-arrow-${spec.index}-shaft`),
@@ -291,6 +319,7 @@
         }));
 
         const allAnimatedEls = [];
+        if (label0El) allAnimatedEls.push(label0El);
         stageParts.forEach(p => {
             if (p.shaft) allAnimatedEls.push(p.shaft);
             if (p.head) allAnimatedEls.push(p.head);
@@ -303,7 +332,23 @@
             if (baseEl) clearLayerInline(baseEl);
         };
 
-        if (!cfg.enabled || reducedMotion || allAnimatedEls.length === 0) {
+        const measureStageWidth = () => {
+            if (typeof stage.getBoundingClientRect === "function") {
+                const r = stage.getBoundingClientRect();
+                if (r && r.width > 40) return r.width;
+            }
+            return 506;
+        };
+
+        const syncRestPerspectiveVar = () => {
+            if (stage.style && typeof stage.style.setProperty === "function") {
+                const restPersp = measureStageWidth() * INTRO_GEOMETRY.restPerspectiveScale;
+                stage.style.setProperty("--manifold-rest-persp", `${restPersp.toFixed(1)}px`);
+            }
+        };
+        syncRestPerspectiveVar();
+
+        if (!cfg.enabled || reducedMotion || stageParts.every(p => !p.body)) {
             if (root && root.classList) root.classList.remove("office-manifold-pending");
             stage.classList.remove("is-collapsed", "is-animating", "is-interactive", "has-hover-highlight");
             stage.classList.add("is-expanded");
@@ -314,6 +359,7 @@
                 toggle: () => {},
                 isCollapsed: () => false,
                 seekTo: () => {},
+                getTotalDurationMs: () => 0,
                 destroy: () => {}
             };
         }
@@ -353,7 +399,65 @@
             stage.removeAttribute("data-hover-stage");
         };
 
+        /**
+         * Renders Beat 0: single rigid 2D square plate folding from flat upright (p = 0)
+         * smoothly down into the exact isometric diamond plane x (p = 1).
+         */
+        const applyPlatePose = (pRaw, stageW, useLiftCurve) => {
+            if (!baseEl) return;
+            const p = clamp01(pRaw);
+            const restPersp = stageW * INTRO_GEOMETRY.restPerspectiveScale;
+
+            if (p <= 0) {
+                baseEl.style.transform =
+                    `translate3d(0, ${INTRO_GEOMETRY.startY}%, 0) scale(${INTRO_GEOMETRY.startScale})`;
+                return;
+            }
+
+            if (p >= 1) {
+                baseEl.style.transform =
+                    `perspective(${restPersp.toFixed(1)}px) rotateX(${INTRO_GEOMETRY.targetRotateXDeg}deg) rotateZ(${INTRO_GEOMETRY.targetRotateZDeg}deg)`;
+                return;
+            }
+
+            const posP = useLiftCurve ? easeLift(p) : easeDropPos(p);
+            const tiltP = useLiftCurve ? easeLift(p) : easeDropTilt(p);
+            const remPos = 1 - posP;
+
+            // Smooth perspective distance transition: tactile 3D mid-flight -> exact rest fit
+            const perspBlend = smoothstep(0.60, 1.0, tiltP);
+            const perspPx = stageW * (
+                INTRO_GEOMETRY.midPerspectiveScale * (1 - perspBlend)
+                + INTRO_GEOMETRY.restPerspectiveScale * perspBlend
+            );
+
+            const dy = INTRO_GEOMETRY.startY * remPos;
+            const sc = 1 + (INTRO_GEOMETRY.startScale - 1) * remPos;
+            const rotX = INTRO_GEOMETRY.targetRotateXDeg * tiltP;
+            const rotZ = INTRO_GEOMETRY.targetRotateZDeg * tiltP;
+
+            baseEl.style.transform =
+                `translate3d(0, ${dy.toFixed(3)}%, 0) perspective(${perspPx.toFixed(1)}px) rotateX(${rotX.toFixed(3)}deg) rotateZ(${rotZ.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
+        };
+
+        const syncTriggerAccessibility = () => {
+            if (!cfg.clickToggle || !baseEl) return;
+            baseEl.setAttribute("aria-pressed", isCollapsed ? "false" : "true");
+            baseEl.setAttribute(
+                "aria-label",
+                isCollapsed
+                    ? "Drop raccoon into perspective and play manifold composition"
+                    : "Fold manifolds back into flat raccoon input"
+            );
+        };
+
         const setHiddenVisual = () => {
+            applyPlatePose(0, measureStageWidth(), false);
+            if (label0El && timeline.introDur > 0) {
+                label0El.style.opacity = "0";
+                label0El.style.transform = "translate3d(-8px, 0, 0)";
+                setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
+            }
             stageParts.forEach((part, idx) => {
                 const spec = STAGE_SPECS[idx];
                 if (part.shaft) {
@@ -379,22 +483,39 @@
 
         /**
          * Renders the exact state of the forward pass at `elapsedMs` (>= 0).
-         * Used both by the 60/120fps requestAnimationFrame loop and for deterministic inspection.
          */
-        const renderForwardAt = (elapsedMs) => {
-            // Whisper-light causal poise impulse on base (x) at t = 0..420ms (~1.4px max)
-            if (baseEl) {
-                if (elapsedMs > 0 && elapsedMs < 460) {
-                    const t = elapsedMs / 1000;
-                    // Smooth single pulse downward then gentle settle to 0
-                    const pulse = Math.sin(Math.min(Math.PI, t * 14.5)) * Math.exp(-t * 9.5);
-                    const yPx = 1.6 * pulse;
-                    baseEl.style.transform = Math.abs(yPx) > 0.03 ? `translate3d(0, ${yPx.toFixed(2)}px, 0)` : "";
-                } else {
-                    baseEl.style.transform = "";
+        const renderForwardAt = (elapsedMs, stageW) => {
+            const w = stageW || measureStageWidth();
+
+            // Beat 0: Unified Rigid 3D Perspective Fold (flat square -> isometric diamond x)
+            if (timeline.introDur > 0) {
+                applyPlatePose(elapsedMs / timeline.introDur, w, false);
+
+                if (label0El) {
+                    const l0Local = elapsedMs - timeline.label0Start;
+                    if (l0Local <= 0) {
+                        label0El.style.opacity = "0";
+                        label0El.style.transform = "translate3d(-8px, 0, 0)";
+                        setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
+                    } else if (l0Local >= timeline.label0Dur) {
+                        clearLayerInline(label0El);
+                    } else {
+                        const rawL = clamp01(l0Local / timeline.label0Dur);
+                        const lp = easeLabel(rawL);
+                        const feather = 48;
+                        const clearAt = lp * (100 + feather);
+                        const solidAt = clearAt - feather;
+                        label0El.style.opacity = smoothstep(0.0, 0.38, rawL).toFixed(3);
+                        label0El.style.transform = `translate3d(${(-8 * (1 - lp)).toFixed(2)}px, 0, 0)`;
+                        setMask(
+                            label0El,
+                            `linear-gradient(to right, rgba(0,0,0,1) ${solidAt.toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
+                        );
+                    }
                 }
             }
 
+            // Beats 1-3: Sequential arrows, watercolor manifolds, and math labels
             timeline.stages.forEach((s, idx) => {
                 const part = stageParts[idx];
 
@@ -509,12 +630,20 @@
         const markExpandedFinal = () => {
             stopAnimation();
             isCollapsed = false;
+            syncRestPerspectiveVar();
             stage.classList.remove("is-animating", "is-collapsed");
             stage.classList.add("is-expanded");
             clearAllInline();
-            if (baseEl && cfg.clickToggle) {
-                baseEl.setAttribute("aria-pressed", "true");
-            }
+            syncTriggerAccessibility();
+        };
+
+        const markCollapsedFinal = () => {
+            stopAnimation();
+            isCollapsed = true;
+            stage.classList.remove("is-animating", "is-expanded");
+            stage.classList.add("is-collapsed");
+            clearAllInline();
+            syncTriggerAccessibility();
         };
 
         const expand = (animate = true) => {
@@ -526,9 +655,8 @@
             if (root && root.classList) {
                 root.classList.remove("office-manifold-pending");
             }
-            if (baseEl && cfg.clickToggle) {
-                baseEl.setAttribute("aria-pressed", "true");
-            }
+            syncRestPerspectiveVar();
+            syncTriggerAccessibility();
             try {
                 if (typeof sessionStorage !== "undefined" && cfg.sessionKey) {
                     sessionStorage.setItem(cfg.sessionKey, "1");
@@ -540,6 +668,7 @@
                 return;
             }
 
+            const stageW = measureStageWidth();
             stage.classList.remove("is-collapsed", "is-expanded");
             stage.classList.add("is-animating");
             setHiddenVisual();
@@ -552,14 +681,15 @@
                     markExpandedFinal();
                     return;
                 }
-                renderForwardAt(elapsed);
+                renderForwardAt(elapsed, stageW);
                 activeRafId = requestAnimationFrame(tick);
             };
             activeRafId = requestAnimationFrame(tick);
         };
 
         /**
-         * Top-down reverse pass folding f_n -> f_2 -> f_1 cleanly back into x.
+         * Top-down reverse pass folding f_n -> f_2 -> f_1 back into x, then lifting
+         * the tilted diamond smoothly back up into the flat upright square raccoon.
          */
         const collapse = (animate = true) => {
             if (isDisposed) return;
@@ -570,46 +700,46 @@
             if (root && root.classList) {
                 root.classList.remove("office-manifold-pending");
             }
-            if (baseEl && cfg.clickToggle) {
-                baseEl.setAttribute("aria-pressed", "false");
-            }
+            syncTriggerAccessibility();
 
             if (!animate || typeof requestAnimationFrame !== "function") {
-                stage.classList.remove("is-expanded", "is-animating");
-                stage.classList.add("is-collapsed");
-                setHiddenVisual();
+                markCollapsedFinal();
                 return;
             }
 
+            const stageW = measureStageWidth();
             stage.classList.remove("is-expanded", "is-collapsed");
             stage.classList.add("is-animating");
 
-            const stagger = 95;
-            const bodyDur = 230;
-            const arrowDelay = 70;
-            const arrowDur = 220;
-            const labelDur = 170;
-            const totalCollapseMs = (STAGE_SPECS.length - 1) * stagger + arrowDelay + arrowDur + 40;
+            const stagger = 90;
+            const bodyDur = 220;
+            const arrowDelay = 65;
+            const arrowDur = 210;
+            const labelDur = 165;
+            const manifoldsDoneMs = (STAGE_SPECS.length - 1) * stagger + arrowDelay + arrowDur;
+            const label0Start = manifoldsDoneMs - 140;
+            const label0Dur = 160;
+            const liftStart = timeline.introDur > 0 ? manifoldsDoneMs - 85 : manifoldsDoneMs;
+            const liftDur = timeline.introDur > 0 ? Math.round(timeline.introDur * 0.88) : 0;
+            const totalCollapseMs = Math.max(manifoldsDoneMs, liftStart + liftDur) + 30;
             const startTime = performance.now();
 
             const tickCollapse = (now) => {
                 if (isDisposed || !isCollapsed) return;
                 const elapsed = Math.max(0, now - startTime);
 
-                // Iterate top-down: index 2 (f_n), index 1 (f_2), index 0 (f_1)
+                // 1. Fold stages 3 -> 2 -> 1 cleanly back down
                 STAGE_SPECS.forEach((spec, idx) => {
                     const part = stageParts[idx];
                     const revOrder = (STAGE_SPECS.length - 1) - idx;
                     const t0 = revOrder * stagger;
 
-                    // Label folds out right-to-left softly
                     if (part.label) {
                         const lp = easeRetract(clamp01((elapsed - t0) / labelDur));
                         part.label.style.opacity = (1 - lp).toFixed(3);
                         part.label.style.transform = `translate3d(${(-6 * lp).toFixed(2)}px, 0, 0)`;
                     }
 
-                    // Manifold folds gently downward into arrow tip
                     if (part.body) {
                         const bp = easeRetract(clamp01((elapsed - t0) / bodyDur));
                         const dy = spec.initialRisePct * 0.85 * bp;
@@ -619,7 +749,6 @@
                         part.body.style.transform = `translate3d(0, ${dy.toFixed(3)}%, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
                     }
 
-                    // Arrow retracts smoothly down along its shaft
                     const ap = easeRetract(clamp01((elapsed - (t0 + arrowDelay)) / arrowDur));
                     const remain = 1 - ap;
                     if (part.shaft) {
@@ -635,12 +764,19 @@
                     }
                 });
 
+                // 2. Fade "x" formula out and lift diamond back up into flat upright square
+                if (timeline.introDur > 0) {
+                    if (label0El) {
+                        const l0p = easeRetract(clamp01((elapsed - label0Start) / label0Dur));
+                        label0El.style.opacity = (1 - l0p).toFixed(3);
+                        label0El.style.transform = `translate3d(${(-6 * l0p).toFixed(2)}px, 0, 0)`;
+                    }
+                    const liftProgress = clamp01((elapsed - liftStart) / Math.max(1, liftDur));
+                    applyPlatePose(1 - liftProgress, stageW, true);
+                }
+
                 if (elapsed >= totalCollapseMs) {
-                    stopAnimation();
-                    stage.classList.remove("is-animating", "is-expanded");
-                    stage.classList.add("is-collapsed");
-                    setHiddenVisual();
-                    if (baseEl) clearLayerInline(baseEl);
+                    markCollapsedFinal();
                     return;
                 }
                 activeRafId = requestAnimationFrame(tickCollapse);
@@ -657,6 +793,7 @@
         const seekTo = (ms) => {
             stopAnimation();
             isCollapsed = false;
+            syncRestPerspectiveVar();
             if (root && root.classList) root.classList.remove("office-manifold-pending");
             if (ms >= timeline.totalDurationMs) {
                 markExpandedFinal();
@@ -664,17 +801,23 @@
             }
             stage.classList.remove("is-collapsed", "is-expanded");
             stage.classList.add("is-animating");
-            renderForwardAt(Math.max(0, ms));
+            renderForwardAt(Math.max(0, ms), measureStageWidth());
         };
 
-        // Interactive click/tap easter egg on base (x)
+        // Keep CSS perspective variable synchronized on viewport resize
+        let removeResizeListener = null;
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+            const onResize = () => syncRestPerspectiveVar();
+            window.addEventListener("resize", onResize, { passive: true });
+            removeResizeListener = () => window.removeEventListener("resize", onResize);
+        }
+
+        // Single accessible interactive toggle on the unified raccoon plate
         let removeToggleListeners = null;
         if (cfg.clickToggle && baseEl) {
             stage.classList.add("is-interactive");
             baseEl.setAttribute("role", "button");
             baseEl.setAttribute("tabindex", "0");
-            baseEl.setAttribute("aria-label", "Replay manifold composition animation from input x");
-            baseEl.setAttribute("aria-pressed", "true");
 
             const onKeyDown = (e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -739,7 +882,7 @@
             isCollapsed = true;
             stage.classList.remove("is-expanded", "is-animating");
             stage.classList.add("is-collapsed");
-            setHiddenVisual();
+            syncTriggerAccessibility();
 
             const launchWhenVisible = () => {
                 if (isDisposed) return;
@@ -751,17 +894,14 @@
                     });
                 };
 
-                // Wait until the anchor base (x) is actually visible in the viewport (e.g. when
-                // mobile users scroll past the bio) so they watch the arrows draw upward out of x.
-                const watchEl = baseEl || stage;
-                const rect = typeof watchEl.getBoundingClientRect === "function" ? watchEl.getBoundingClientRect() : null;
+                const rect = typeof stage.getBoundingClientRect === "function" ? stage.getBoundingClientRect() : null;
                 const vh = typeof window !== "undefined" ? (window.innerHeight || 800) : 800;
                 const visibleHeight = rect
                     ? Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0))
                     : vh;
                 const visibleRatio = rect && rect.height > 0 ? visibleHeight / rect.height : 1;
 
-                if (visibleRatio < 0.35 && typeof IntersectionObserver === "function") {
+                if (visibleRatio < 0.62 && typeof IntersectionObserver === "function") {
                     observer = new IntersectionObserver((entries) => {
                         for (const entry of entries) {
                             if (entry.isIntersecting) {
@@ -773,8 +913,8 @@
                                 break;
                             }
                         }
-                    }, { threshold: 0.25 });
-                    observer.observe(watchEl);
+                    }, { threshold: 0.58 });
+                    observer.observe(stage);
                 } else {
                     triggerLaunch();
                 }
@@ -797,7 +937,6 @@
                         portalCleanup();
                         portalCleanup = null;
                     }
-                    // Keep `portal-enter-curtain` on <html> so removing it never reverts to `page-enter`
                     if (root && root.dataset) root.dataset.portalEnterDone = "1";
                     if (cfg.afterPortalDelayMs > 0) {
                         schedule(launchWhenVisible, cfg.afterPortalDelayMs);
@@ -850,6 +989,7 @@
                 observer.disconnect();
                 observer = null;
             }
+            if (removeResizeListener) removeResizeListener();
             if (removeToggleListeners) removeToggleListeners();
             if (removeHoverListeners) removeHoverListeners();
         };
@@ -867,6 +1007,7 @@
 
     global.OfficeManifoldStage = {
         DEFAULT_OPTIONS,
+        INTRO_GEOMETRY,
         STAGE_SPECS,
         evalDampedSpring,
         init
