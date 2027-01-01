@@ -11,6 +11,7 @@ const path = require('path');
 const testFiles = [
     'test_theme.js',
     'test_styles.js',
+    'test_office.js',
     'test_nav.js',
     'test_gateway.js'
 ];

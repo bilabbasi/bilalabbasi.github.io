@@ -177,6 +177,32 @@ const OFFICE_CONFIG = {
     // Icon size (in px) for the LinkedIn / Google Scholar / GitHub icons below the bio
     iconSize: 30,
 
+    // Sequential Manifold Illustration Choreography (office/manifold-stage.js)
+    // Opens on the large, borderless watercolor raccoon freely on the paper;
+    // in one continuous glide it settles into 3D isometric perspective as x
+    // while the hand-drawn 7x7 coordinate grid emerges naturally around it,
+    // then draws each mapping arrow and unfolds the watercolor manifolds
+    // (f_1, f_2, f_n). Clicking reverses cleanly all the way back to borderless.
+    manifoldAnimation: {
+        enabled: true,              // Master switch (false = static resting diagram)
+        oncePerSession: false,      // Play on each visit to /office/ (true = once per session)
+        directDelayMs: 280,         // Calm beat showing borderless raccoon before transition begins
+        afterPortalDelayMs: 120,    // Brief breath after gateway curtain settles
+        portalLaunchRatio: 0.55,    // Fraction of portal-curtain-enter duration to launch
+        introDropMs: 820,           // Single fluid glide: borderless raccoon -> grid emergence + 3D fold into x
+        introOverlapMs: 90,         // Overlap between end of 3D drop and Arrow 1 launch
+        stageStaggerMs: 400,        // Cadence between sequential f_1, f_2, f_n beats
+        dashedExtraPauseMs: 60,     // Subtle musical breath before the dashed ... -> f_n leap
+        arrowDurationMs: 340,       // Upward draw duration for solid mapping arrows
+        dashedArrowDurationMs: 440, // Slightly unhurried glide so each ellipsis dash ticks in cleanly
+        manifoldOverlapRatio: 0.58, // Arrow progress when the target manifold begins blooming
+        manifoldWashMs: 520,        // Upward feathered watercolor wash duration per manifold
+        labelDelayMs: 140,          // Delay after manifold bloom starts before formula writes in
+        labelDurationMs: 360,       // Left-to-right ink glide duration for each math label
+        hoverHighlight: true,       // Upstream composition path focus & gentle lift on desktop hover
+        clickToggle: true           // Click/tap raccoon to reverse all the way to borderless & replay
+    },
+
     // Links to your profiles (LinkedIn, Google Scholar, GitHub, etc.)
     links: [
         {
