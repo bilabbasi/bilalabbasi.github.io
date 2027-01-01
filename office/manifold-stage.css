@@ -5,10 +5,10 @@
    raccoon input plate composed of 3 pixel-locked layers inside `.manifold-base`
    (base_plate_grid, base_plate_frame, base_plate_raccoon):
      1. Opens as a generous, borderless watercolor raccoon freely on the paper
-     2. Captures it onto the hand-drawn 7x7 coordinate grid (frame + radial grid)
-     3. Folds the entire rigid plate in CSS 3D perspective (rotateX 61deg,
-        rotateZ -45deg) into the isometric diamond plane x
-     4. Unfolds arrows, watercolor manifolds, and LaTeX formulas sequentially.
+     2. Glides in one continuous CSS 3D perspective fold (rotateX 61deg,
+        rotateZ -45deg) into isometric diamond x while the hand-drawn frame and
+        7x7 coordinate grid emerge organically around it mid-flight
+     3. Unfolds arrows, watercolor manifolds, and LaTeX formulas sequentially.
 
    CSS owns exact geometry, multiply paper blend, pre-paint borderless opening,
    resting 3D diamond pose, upstream hover path focus, and reduced-motion.
@@ -16,7 +16,7 @@
 
 .manifold-stage {
     position: relative;
-    width: min(100%, calc((100vh - 215px) * 1200 / 1789));
+    width: min(100%, calc((100vh - 145px) * 1200 / 1789));
     aspect-ratio: 1200 / 1789;
     height: auto;
     margin: 0;
@@ -30,14 +30,8 @@
     --manifold-rest-persp: 3085px;
 }
 
-@media (min-width: 901px) {
-    .office-sketch .manifold-stage {
-        width: min(100%, calc((100vh - 145px) * 1200 / 1789));
-    }
-}
-
 @media (max-width: 900px) {
-    .office-sketch .manifold-stage {
+    .manifold-stage {
         width: min(100%, calc(52vh * 1200 / 1789));
     }
 }
@@ -241,14 +235,8 @@ html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating
    Pre-paint & Collapsed States (Show only centered borderless raccoon)
    ------------------------------------------------------------------------- */
 
-html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-label-0,
-html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer[data-stage-index="1"],
-html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer[data-stage-index="2"],
-html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer[data-stage-index="3"],
-.manifold-stage.is-collapsed .manifold-label-0,
-.manifold-stage.is-collapsed .manifold-layer[data-stage-index="1"],
-.manifold-stage.is-collapsed .manifold-layer[data-stage-index="2"],
-.manifold-stage.is-collapsed .manifold-layer[data-stage-index="3"] {
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer:not(.manifold-base),
+.manifold-stage.is-collapsed .manifold-layer:not(.manifold-base) {
     opacity: 0;
     pointer-events: none;
 }
@@ -340,10 +328,6 @@ html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating
     html.office-manifold-pending .manifold-stage .manifold-base,
     .manifold-stage .manifold-base {
         transform: perspective(var(--manifold-rest-persp, 3085px)) rotateX(61deg) rotateZ(-45deg) !important;
-        opacity: 1 !important;
-    }
-
-    html.office-manifold-pending .manifold-stage .manifold-layer {
         opacity: 1 !important;
     }
 }

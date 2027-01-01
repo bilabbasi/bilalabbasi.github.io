@@ -6,10 +6,9 @@
  * - Strict isolation from Kitchen theme/layer-stack styles
  * - Analytical damped spring convergence and zero wild overshoot
  * - Pre-paint reduced-motion & disabled fast paths
- * - Beat 0A (large borderless raccoon -> captured by frame & radial 7x7 grid)
- * - Beat 0B (unified single-plane 3D fold into isometric diamond x)
+ * - Beat 0 (large borderless raccoon -> continuous 3D fold + radial 7x7 grid emergence into x)
  * - Beats 1-3 (Arrow 1 -> f1 -> Arrow 2 -> f2 -> Dashed Arrow 3 -> fn)
- * - Clean resting settlement & click-to-toggle accessibility state
+ * - Clean resting settlement, Office HTML/CSS hygiene & click-to-toggle accessibility state
  */
 
 const assert = require('assert');
@@ -21,10 +20,15 @@ const rootDir = path.resolve(__dirname, '..');
 const configCode = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf-8');
 const stageCode = fs.readFileSync(path.join(rootDir, 'office', 'manifold-stage.js'), 'utf-8');
 const stageCss = fs.readFileSync(path.join(rootDir, 'office', 'manifold-stage.css'), 'utf-8');
+const officeCss = fs.readFileSync(path.join(rootDir, 'office', 'office.css'), 'utf-8');
 const officeHtml = fs.readFileSync(path.join(rootDir, 'office', 'index.html'), 'utf-8');
 
-// 1. Strict isolation: /office/ must never reference Kitchen theme or layer-stack assets
+// 1. Strict isolation & Office markup/CSS hygiene
 assert.doesNotMatch(officeHtml, /js\/theme\.js|layer-stack/, 'office/index.html must never load Kitchen theme.js or layer-stack');
+assert.doesNotMatch(officeHtml, /loading="eager"/, 'office/index.html should not repeat default loading="eager" attributes');
+assert.match(officeHtml, /<h1[^>]*id="main-title"[^>]*>[^<\s][^<]*<\/h1>/, 'office/index.html should pre-populate #main-title for first paint');
+assert.match(officeHtml, /<h2[^>]*id="main-subtitle"[^>]*>[^<\s][^<]*<\/h2>/, 'office/index.html should pre-populate #main-subtitle for first paint');
+assert.doesNotMatch(officeCss, /\.sketch-img\b/, 'office/office.css should not retain dead .sketch-img rules');
 assert.doesNotMatch(stageCss, /var\(--color-accent|var\(--color-urdu|var\(--color-pop|layer-stack/, 'office/manifold-stage.css must remain strictly isolated from Kitchen theme variables');
 assert.match(stageCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, 'office/manifold-stage.css must honor prefers-reduced-motion');
 assert.match(stageCss, /html\.office-manifold-pending/, 'office/manifold-stage.css must guard against first-frame flash');
@@ -213,6 +217,24 @@ function createStageHarness({ reducedMotion = false } = {}) {
     assert.strictEqual(ctrl.isCollapsed(), false);
     assert.strictEqual(parts['.manifold-base'].getAttribute('aria-pressed'), 'true');
 
+    ctrl.destroy();
+}
+
+// 6. Manual expand() cancels any pending IntersectionObserver auto-launch
+{
+    const { ctx, stage } = createStageHarness();
+    let disconnected = false;
+    let observed = false;
+    stage.getBoundingClientRect = () => ({ top: 1200, bottom: 1800, height: 600, width: 300 });
+    ctx.IntersectionObserver = class {
+        constructor(cb) { this.cb = cb; }
+        observe() { observed = true; }
+        disconnect() { disconnected = true; }
+    };
+    const ctrl = ctx.OfficeManifoldStage.init(stage, { directDelayMs: 0 });
+    assert.strictEqual(observed, true, 'Below-fold stage should wait on IntersectionObserver');
+    ctrl.expand(false);
+    assert.strictEqual(disconnected, true, 'Manual expand() must disconnect pending IntersectionObserver');
     ctrl.destroy();
 }
 

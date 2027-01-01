@@ -4,25 +4,6 @@
  * Animates the hand-inked watercolor functional-composition diagram on /office/:
  *   [Borderless Raccoon] --(continuous 3D fold + grid emergence)--> x --> f_1(x) --> f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x)))
  *
- * Beat 0 (Single Fluid Transition into Coordinate Plane x):
- *   - Opens with the generous, borderless flat watercolor raccoon freely on the
- *     white paper (scale 1.76, zero grid/frame).
- *   - In ONE unbroken fluid glide, the raccoon descends, scales (1.76 -> 1.0),
- *     and folds in true CSS 3D perspective (rotateX 0 -> 61deg, rotateZ 0 -> -45deg)
- *     into the isometric diamond input x while the hand-drawn graphite square
- *     frame and 7x7 pixel grid emerge organically around it mid-transition.
- *
- * Beats 1-3 (Sequential Mapping Propagation):
- *   1. Hand-inked arrowhead leads smoothly upward while its exact shaft (or
- *      6-dash ellipsis for f_n) reveals frame-locked behind its chevron notch.
- *   2. Target watercolor manifold blooms upward from the arrow tip via a
- *      near-critically damped harmonic spring + soft feathered ink wash mask.
- *   3. Paired LaTeX formula writes left-to-right beside the settling manifold.
- *
- * Clicking/tapping the raccoon reverses smoothly: manifolds fold down, then
- * the tilted diamond lifts back up in one fluid gesture as the 7x7 grid and
- * frame dissolve away, returning to the big borderless raccoon on white paper.
- *
  * Public API (window.OfficeManifoldStage):
  *   - OfficeManifoldStage.init(stageEl, options?)
  *   - Controller: { expand(animate?), collapse(animate?), toggle(), isCollapsed(), seekTo(ms), getTotalDurationMs(), destroy() }
@@ -51,20 +32,18 @@
         sessionKey: "office-manifold-played"
     };
 
-    // Exact rigid 3D CSS projection geometry solved against original diamond corners
+    // Rigid 3D CSS projection geometry solved against original diamond corners
     const INTRO_GEOMETRY = {
         targetRotateXDeg: 61.0,
         targetRotateZDeg: -45.0,
         midPerspectiveScale: 2.35,
         restPerspectiveScale: 6.10,
-        // Centered vertical pose across from Bilal's bio (~43% stage height)
         startY: -184.67,
-        // Generous borderless opening scale smoothly easing to 1.0 resting diamond
         freeScale: 1.76,
         frameOpenScale: 1.08
     };
 
-    // Exact pixel heights from assets/office/watercolor_office_image_transparent.png (1200 x 1789)
+    // Exact pixel heights from 1200 x 1789 source canvas
     const STAGE_SPECS = [
         {
             index: 1,
@@ -113,9 +92,6 @@
         return t * t * (3 - 2 * t);
     }
 
-    /**
-     * Exact cubic-bezier(x1, y1, x2, y2) evaluator (Newton-Raphson with bisection fallback).
-     */
     function makeCubicBezier(x1, y1, x2, y2) {
         const ax = 3 * x1 - 3 * x2 + 1;
         const bx = 3 * x2 - 6 * x1;
@@ -153,21 +129,15 @@
         };
     }
 
-    // Editorial draftsman curves: unified continuous glide + organic ink emergence
-    const easeDropPos = makeCubicBezier(0.34, 0.0, 0.18, 1.0);
-    const easeDropTilt = makeCubicBezier(0.38, 0.02, 0.18, 1.0);
-    const easeFrameIn = makeCubicBezier(0.22, 1.0, 0.36, 1.0);
-    const easeGridBloom = makeCubicBezier(0.24, 0.96, 0.32, 1.0);
-    const easeLift = makeCubicBezier(0.34, 0.02, 0.20, 1.0);
-    const easeArrowSolid = makeCubicBezier(0.36, 0.04, 0.22, 1.0);
-    const easeArrowDashed = makeCubicBezier(0.32, 0.06, 0.24, 1.0);
-    const easeWash = makeCubicBezier(0.22, 1.0, 0.36, 1.0);
-    const easeLabel = makeCubicBezier(0.22, 1.0, 0.36, 1.0);
+    // Four purposeful motion curves covering organic ink emergence, glide, 3D tilt lag, and retract
+    const easeEditorial = makeCubicBezier(0.22, 1.0, 0.36, 1.0);
+    const easeGlide = makeCubicBezier(0.34, 0.02, 0.20, 1.0);
+    const easeTilt = makeCubicBezier(0.38, 0.02, 0.18, 1.0);
     const easeRetract = makeCubicBezier(0.42, 0.0, 0.24, 1.0);
 
     /**
      * Exact analytical response of a normalized damped harmonic oscillator
-     * starting at displacement 1 (velocity 0) relaxing toward target 0.
+     * starting at displacement 1 (velocity 0) relaxing toward 0.
      */
     function evalDampedSpring(tSec, omega, zeta) {
         if (tSec <= 0) return 1;
@@ -177,33 +147,19 @@
             const wd = omega * Math.sqrt(1 - zeta * zeta);
             return decay * (Math.cos(wd * tSec) + (zeta * omega / wd) * Math.sin(wd * tSec));
         }
-        if (zeta === 1) {
-            return decay * (1 + omega * tSec);
-        }
+        if (zeta === 1) return decay * (1 + omega * tSec);
         const root = Math.sqrt(zeta * zeta - 1);
         const r1 = -omega * (zeta - root);
         const r2 = -omega * (zeta + root);
-        const c1 = -r2 / (r1 - r2);
-        const c2 = r1 / (r1 - r2);
-        return c1 * Math.exp(r1 * tSec) + c2 * Math.exp(r2 * tSec);
+        return (-r2 / (r1 - r2)) * Math.exp(r1 * tSec) + (r1 / (r1 - r2)) * Math.exp(r2 * tSec);
     }
 
-    function isReducedMotion() {
+    function matchesMedia(query, fallback) {
         try {
-            return typeof window !== "undefined"
-                && typeof window.matchMedia === "function"
-                && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (typeof window === "undefined" || typeof window.matchMedia !== "function") return fallback;
+            return window.matchMedia(query).matches;
         } catch (_) {
-            return false;
-        }
-    }
-
-    function supportsFineHover() {
-        try {
-            if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
-            return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-        } catch (_) {
-            return true;
+            return fallback;
         }
     }
 
@@ -234,10 +190,8 @@
         const label0Start = dropDur > 0 ? Math.round(dropDur * 0.72) : 0;
         const label0Dur = dropDur > 0 ? Math.round(cfg.labelDurationMs * 0.85) : 0;
 
-        const stages = [];
         let cursorMs = flowOffset;
-
-        STAGE_SPECS.forEach((spec, idx) => {
+        const stages = STAGE_SPECS.map((spec, idx) => {
             if (idx > 0) {
                 cursorMs += cfg.stageStaggerMs + (spec.dashed ? cfg.dashedExtraPauseMs : 0);
             }
@@ -253,16 +207,9 @@
                 manifoldStart + Math.max(washDur, springSettleMs),
                 labelStart + labelDur
             );
-
-            stages.push(Object.assign({}, spec, {
-                arrowStart,
-                arrowDur,
-                manifoldStart,
-                washDur,
-                labelStart,
-                labelDur,
-                stageEnd
-            }));
+            return Object.assign({}, spec, {
+                arrowStart, arrowDur, manifoldStart, washDur, labelStart, labelDur, stageEnd
+            });
         });
 
         const totalDurationMs = Math.max(
@@ -270,38 +217,250 @@
             label0Start + label0Dur,
             stages.reduce((max, s) => Math.max(max, s.stageEnd), 0)
         );
-        return { dropDur, flowOffset, label0Start, label0Dur, stages, totalDurationMs };
+        return { dropDur, label0Start, label0Dur, stages, totalDurationMs };
     }
 
     function waitForImages(stageEl, timeoutMs) {
         const imgs = Array.from(stageEl.querySelectorAll("img"));
-        if (imgs.length === 0 || typeof Promise === "undefined") {
-            return Promise.resolve();
-        }
+        if (imgs.length === 0 || typeof Promise === "undefined") return Promise.resolve();
         const decodePromises = imgs.map(img => {
-            if (img.complete && img.naturalWidth > 0) {
-                return typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve();
-            }
+            const decode = () => (typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve());
+            if (img.complete && img.naturalWidth > 0) return decode();
             return new Promise(resolve => {
                 const done = () => {
                     img.removeEventListener("load", done);
                     img.removeEventListener("error", done);
-                    if (typeof img.decode === "function") {
-                        img.decode().catch(() => {}).then(resolve);
-                    } else {
-                        resolve();
-                    }
+                    decode().then(resolve);
                 };
                 img.addEventListener("load", done);
                 img.addEventListener("error", done);
             });
         });
-
         return Promise.race([
             Promise.all(decodePromises),
             new Promise(resolve => setTimeout(resolve, timeoutMs || 1100))
         ]);
     }
+
+    // --- Pure Frame Renderers ---
+
+    function renderPlateTransition(baseEl, frameEl, gridEl, pRaw, stageW, useLiftCurve) {
+        if (!baseEl) return;
+        const p = clamp01(pRaw);
+        const restPersp = stageW * INTRO_GEOMETRY.restPerspectiveScale;
+
+        // Frame & 7x7 radial grid emerge naturally mid-flight during the 3D fold
+        if (frameEl && gridEl) {
+            if (p <= 0) {
+                frameEl.style.opacity = "0";
+                frameEl.style.transform = `scale(${INTRO_GEOMETRY.frameOpenScale})`;
+                gridEl.style.opacity = "0";
+                setMask(gridEl, "");
+            } else if (p >= 0.72) {
+                clearLayerInline(frameEl);
+                clearLayerInline(gridEl);
+            } else {
+                const frameRaw = clamp01((p - 0.06) / 0.46);
+                if (frameRaw <= 0) {
+                    frameEl.style.opacity = "0";
+                    frameEl.style.transform = `scale(${INTRO_GEOMETRY.frameOpenScale})`;
+                } else if (frameRaw >= 1) {
+                    clearLayerInline(frameEl);
+                } else {
+                    const fe = easeEditorial(frameRaw);
+                    const fScale = 1 + (INTRO_GEOMETRY.frameOpenScale - 1) * (1 - fe);
+                    frameEl.style.opacity = smoothstep(0.0, 0.55, frameRaw).toFixed(3);
+                    frameEl.style.transform = fScale > 1.0005 ? `scale(${fScale.toFixed(4)})` : "";
+                }
+
+                const gridRaw = clamp01((p - 0.14) / 0.54);
+                if (gridRaw <= 0) {
+                    gridEl.style.opacity = "0";
+                    setMask(gridEl, "");
+                } else if (gridRaw >= 1) {
+                    clearLayerInline(gridEl);
+                } else {
+                    const feather = 44;
+                    const outer = easeEditorial(gridRaw) * (106 + feather);
+                    gridEl.style.opacity = smoothstep(0.0, 0.45, gridRaw).toFixed(3);
+                    setMask(
+                        gridEl,
+                        `radial-gradient(circle at 50% 50%, rgba(0,0,0,1) ${(outer - feather).toFixed(1)}%, rgba(0,0,0,0) ${outer.toFixed(1)}%)`
+                    );
+                }
+            }
+        }
+
+        if (p <= 0) {
+            baseEl.style.transform = `translate3d(0, ${INTRO_GEOMETRY.startY}%, 0) scale(${INTRO_GEOMETRY.freeScale.toFixed(4)})`;
+            return;
+        }
+        if (p >= 1) {
+            baseEl.style.transform = `perspective(${restPersp.toFixed(1)}px) rotateX(${INTRO_GEOMETRY.targetRotateXDeg}deg) rotateZ(${INTRO_GEOMETRY.targetRotateZDeg}deg)`;
+            return;
+        }
+
+        const posP = easeGlide(p);
+        const tiltP = useLiftCurve ? posP : easeTilt(p);
+        const remPos = 1 - posP;
+        const perspBlend = smoothstep(0.60, 1.0, tiltP);
+        const perspPx = stageW * (
+            INTRO_GEOMETRY.midPerspectiveScale * (1 - perspBlend)
+            + INTRO_GEOMETRY.restPerspectiveScale * perspBlend
+        );
+
+        const dy = INTRO_GEOMETRY.startY * remPos;
+        const sc = 1 + (INTRO_GEOMETRY.freeScale - 1) * remPos;
+        const rotX = INTRO_GEOMETRY.targetRotateXDeg * tiltP;
+        const rotZ = INTRO_GEOMETRY.targetRotateZDeg * tiltP;
+        baseEl.style.transform =
+            `translate3d(0, ${dy.toFixed(3)}%, 0) perspective(${perspPx.toFixed(1)}px) rotateX(${rotX.toFixed(3)}deg) rotateZ(${rotZ.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
+    }
+
+    function renderFormulaReveal(el, localMs, durMs) {
+        if (!el || durMs <= 0) return;
+        if (localMs <= 0) {
+            el.style.opacity = "0";
+            el.style.transform = "translate3d(-8px, 0, 0)";
+            setMask(el, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
+            return;
+        }
+        if (localMs >= durMs) {
+            clearLayerInline(el);
+            return;
+        }
+        const raw = clamp01(localMs / durMs);
+        const lp = easeEditorial(raw);
+        const feather = 48;
+        const clearAt = lp * (100 + feather);
+        el.style.opacity = smoothstep(0.0, 0.38, raw).toFixed(3);
+        el.style.transform = `translate3d(${(-8 * (1 - lp)).toFixed(2)}px, 0, 0)`;
+        setMask(
+            el,
+            `linear-gradient(to right, rgba(0,0,0,1) ${(clearAt - feather).toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
+        );
+    }
+
+    function renderFormulaRetract(el, elapsedMs, startMs, durMs) {
+        if (!el) return;
+        const lp = easeRetract(clamp01((elapsedMs - startMs) / durMs));
+        el.style.opacity = (1 - lp).toFixed(3);
+        el.style.transform = `translate3d(${(-6 * lp).toFixed(2)}px, 0, 0)`;
+    }
+
+    function renderArrowReveal(part, spec, localMs, durMs) {
+        if (localMs <= 0) {
+            if (part.shaft) {
+                part.shaft.style.opacity = "0";
+                part.shaft.style.clipPath = "inset(100% 0 0 0)";
+            }
+            if (part.head) {
+                part.head.style.opacity = "0";
+                part.head.style.transform = `translate3d(0, ${spec.travelPct.toFixed(3)}%, 0) scale(0.8)`;
+            }
+            return;
+        }
+        if (localMs >= durMs) {
+            clearLayerInline(part.shaft);
+            clearLayerInline(part.head);
+            return;
+        }
+        const rawP = clamp01(localMs / durMs);
+        const p = easeGlide(rawP);
+        const alpha = smoothstep(0.0, 0.20, rawP).toFixed(3);
+        const headScale = 0.80 + 0.20 * smoothstep(0.0, 0.36, rawP);
+        if (part.shaft) {
+            part.shaft.style.opacity = alpha;
+            part.shaft.style.clipPath = `inset(${((1 - p) * 100).toFixed(3)}% 0 0 0)`;
+        }
+        if (part.head) {
+            part.head.style.opacity = alpha;
+            const sc = headScale < 0.999 ? ` scale(${headScale.toFixed(4)})` : "";
+            part.head.style.transform = `translate3d(0, ${((1 - p) * spec.travelPct).toFixed(3)}%, 0)${sc}`;
+        }
+    }
+
+    function renderManifoldReveal(bodyEl, spec, localMs, washDur) {
+        if (!bodyEl) return;
+        if (localMs <= 0) {
+            bodyEl.style.opacity = "0";
+            bodyEl.style.transform = `translate3d(0, ${spec.initialRisePct}%, 0) scale(${spec.initialScaleX}, ${spec.initialScaleY})`;
+            setMask(bodyEl, "linear-gradient(to top, rgba(0,0,0,1) -55%, rgba(0,0,0,0) 0%)");
+            return;
+        }
+        const rem = evalDampedSpring(localMs / 1000, spec.omega, spec.zeta);
+        const washRaw = clamp01(localMs / washDur);
+        const washP = easeEditorial(washRaw);
+        if (washRaw >= 1 && Math.abs(rem) < 0.0018) {
+            clearLayerInline(bodyEl);
+            return;
+        }
+        const dyPct = spec.initialRisePct * rem;
+        const sx = 1 - (1 - spec.initialScaleX) * rem;
+        const sy = 1 - (1 - spec.initialScaleY) * rem;
+        bodyEl.style.transform = `translate3d(0, ${dyPct.toFixed(3)}%, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+        bodyEl.style.opacity = smoothstep(0.0, 0.34, washRaw).toFixed(3);
+        if (washP >= 0.998) {
+            setMask(bodyEl, "");
+        } else {
+            const feather = 56;
+            const clearAt = washP * (100 + feather);
+            setMask(
+                bodyEl,
+                `linear-gradient(to top, rgba(0,0,0,1) ${(clearAt - feather).toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
+            );
+        }
+    }
+
+    function awaitPortalEnter(root, appWrapper, cfg, schedule, cancelTimer, onReady) {
+        let done = false;
+        let fallbackId = null;
+        let removeListener = null;
+
+        const finish = () => {
+            if (done) return;
+            done = true;
+            cancelTimer(fallbackId);
+            fallbackId = null;
+            if (removeListener) {
+                removeListener();
+                removeListener = null;
+            }
+            if (root && root.dataset) root.dataset.portalEnterDone = "1";
+            if (cfg.afterPortalDelayMs > 0) schedule(onReady, cfg.afterPortalDelayMs);
+            else onReady();
+        };
+
+        const computedAnim = typeof window !== "undefined" && typeof window.getComputedStyle === "function"
+            ? window.getComputedStyle(appWrapper).animationName
+            : "";
+        if (computedAnim === "none") {
+            finish();
+            return null;
+        }
+
+        const onAnimEnd = (e) => {
+            if (e.target === appWrapper && e.animationName === "portal-curtain-enter") finish();
+        };
+        appWrapper.addEventListener("animationend", onAnimEnd);
+        removeListener = () => appWrapper.removeEventListener("animationend", onAnimEnd);
+
+        const rawDur = root.style ? root.style.getPropertyValue("--portal-enter-duration") : "";
+        const parsedDur = parseInt(rawDur, 10);
+        const enterDurMs = (Number.isFinite(parsedDur) && parsedDur > 0) ? parsedDur : 520;
+        const ratio = (typeof cfg.portalLaunchRatio === "number" && cfg.portalLaunchRatio > 0 && cfg.portalLaunchRatio <= 1)
+            ? cfg.portalLaunchRatio
+            : 1;
+        fallbackId = schedule(finish, ratio < 1 ? Math.round(enterDurMs * ratio) : enterDurMs + 60);
+
+        return () => {
+            done = true;
+            cancelTimer(fallbackId);
+            if (removeListener) removeListener();
+        };
+    }
+
+    // --- Stage Controller ---
 
     function init(stageEl, options) {
         if (typeof document === "undefined") return null;
@@ -313,12 +472,11 @@
         }
 
         const cfg = resolveOptions(options);
-        const reducedMotion = isReducedMotion();
+        const reducedMotion = matchesMedia("(prefers-reduced-motion: reduce)", false);
         const baseEl = stage.querySelector(".manifold-base");
         const plateGridEl = stage.querySelector(".manifold-plate-grid");
         const plateFrameEl = stage.querySelector(".manifold-plate-frame");
         const label0El = stage.querySelector(".manifold-label-0");
-        const hasGridLayers = Boolean(plateGridEl && plateFrameEl);
 
         const stageParts = STAGE_SPECS.map(spec => ({
             index: spec.index,
@@ -328,21 +486,9 @@
             label: stage.querySelector(`.manifold-label-${spec.index}`)
         }));
 
-        const allAnimatedEls = [];
-        if (plateGridEl) allAnimatedEls.push(plateGridEl);
-        if (plateFrameEl) allAnimatedEls.push(plateFrameEl);
-        if (label0El) allAnimatedEls.push(label0El);
-        stageParts.forEach(p => {
-            if (p.shaft) allAnimatedEls.push(p.shaft);
-            if (p.head) allAnimatedEls.push(p.head);
-            if (p.body) allAnimatedEls.push(p.body);
-            if (p.label) allAnimatedEls.push(p.label);
-        });
-
-        const clearAllInline = () => {
-            allAnimatedEls.forEach(clearLayerInline);
-            if (baseEl) clearLayerInline(baseEl);
-        };
+        const allAnimatedEls = [baseEl, plateGridEl, plateFrameEl, label0El];
+        stageParts.forEach(p => allAnimatedEls.push(p.shaft, p.head, p.body, p.label));
+        const clearAllInline = () => allAnimatedEls.forEach(clearLayerInline);
 
         const measureStageWidth = () => {
             if (typeof stage.getBoundingClientRect === "function") {
@@ -354,8 +500,10 @@
 
         const syncRestPerspectiveVar = () => {
             if (stage.style && typeof stage.style.setProperty === "function") {
-                const restPersp = measureStageWidth() * INTRO_GEOMETRY.restPerspectiveScale;
-                stage.style.setProperty("--manifold-rest-persp", `${restPersp.toFixed(1)}px`);
+                stage.style.setProperty(
+                    "--manifold-rest-persp",
+                    `${(measureStageWidth() * INTRO_GEOMETRY.restPerspectiveScale).toFixed(1)}px`
+                );
             }
         };
         syncRestPerspectiveVar();
@@ -381,6 +529,7 @@
         let activeRafId = null;
         let portalCleanup = null;
         let observer = null;
+        let launchCancelled = false;
         let isCollapsed = false;
         let isDisposed = false;
 
@@ -400,6 +549,20 @@
             }
         };
 
+        const cancelPendingLaunch = () => {
+            launchCancelled = true;
+            timers.forEach(id => clearTimeout(id));
+            timers.clear();
+            if (portalCleanup) {
+                portalCleanup();
+                portalCleanup = null;
+            }
+            if (observer) {
+                observer.disconnect();
+                observer = null;
+            }
+        };
+
         const stopAnimation = () => {
             if (activeRafId !== null && typeof cancelAnimationFrame === "function") {
                 cancelAnimationFrame(activeRafId);
@@ -407,100 +570,7 @@
             }
         };
 
-        const clearHoverStage = () => {
-            stage.removeAttribute("data-hover-stage");
-        };
-
-        /**
-         * Renders Beat 0 as ONE single continuous transition (p: 0 -> 1):
-         *   - p = 0: big borderless watercolor raccoon (scale 1.76, zero grid/frame)
-         *   - 0 < p < 1: raccoon glides smoothly downward and tilts into 3D perspective
-         *     while the outer hand-drawn frame (p in 0.06..0.52) and 7x7 pixel grid
-         *     (p in 0.14..0.68) materialize organically around it mid-flight
-         *   - p = 1: settled isometric diamond plane x (scale 1.0, 61deg / -45deg)
-         */
-        const applyPlateTransition = (pRaw, stageW, useLiftCurve) => {
-            if (!baseEl) return;
-            const p = clamp01(pRaw);
-            const restPersp = stageW * INTRO_GEOMETRY.restPerspectiveScale;
-
-            // 1. Sub-layers (outer frame & 7x7 pixel grid) emerge naturally during mid-transition
-            if (hasGridLayers) {
-                if (p <= 0) {
-                    plateFrameEl.style.opacity = "0";
-                    plateFrameEl.style.transform = `scale(${INTRO_GEOMETRY.frameOpenScale})`;
-                    plateGridEl.style.opacity = "0";
-                    setMask(plateGridEl, "");
-                } else if (p >= 0.72) {
-                    clearLayerInline(plateFrameEl);
-                    clearLayerInline(plateGridEl);
-                } else {
-                    // Hand-drawn graphite border closes gently onto the plate as it begins tilting
-                    const frameRaw = clamp01((p - 0.06) / 0.46);
-                    if (frameRaw <= 0) {
-                        plateFrameEl.style.opacity = "0";
-                        plateFrameEl.style.transform = `scale(${INTRO_GEOMETRY.frameOpenScale})`;
-                    } else if (frameRaw >= 1) {
-                        clearLayerInline(plateFrameEl);
-                    } else {
-                        const fe = easeFrameIn(frameRaw);
-                        const fScale = 1 + (INTRO_GEOMETRY.frameOpenScale - 1) * (1 - fe);
-                        plateFrameEl.style.opacity = smoothstep(0.0, 0.55, frameRaw).toFixed(3);
-                        plateFrameEl.style.transform = fScale > 1.0005 ? `scale(${fScale.toFixed(4)})` : "";
-                    }
-
-                    // 7x7 pixel sampling grid & warm paper wash blooms radially outward behind raccoon
-                    const gridRaw = clamp01((p - 0.14) / 0.54);
-                    if (gridRaw <= 0) {
-                        plateGridEl.style.opacity = "0";
-                        setMask(plateGridEl, "");
-                    } else if (gridRaw >= 1) {
-                        clearLayerInline(plateGridEl);
-                    } else {
-                        const ge = easeGridBloom(gridRaw);
-                        const feather = 44;
-                        const outer = ge * (106 + feather);
-                        const inner = outer - feather;
-                        plateGridEl.style.opacity = smoothstep(0.0, 0.45, gridRaw).toFixed(3);
-                        setMask(
-                            plateGridEl,
-                            `radial-gradient(circle at 50% 50%, rgba(0,0,0,1) ${inner.toFixed(1)}%, rgba(0,0,0,0) ${outer.toFixed(1)}%)`
-                        );
-                    }
-                }
-            }
-
-            // 2. Unified rigid 3D trajectory of the entire plate
-            if (p <= 0) {
-                baseEl.style.transform =
-                    `translate3d(0, ${INTRO_GEOMETRY.startY}%, 0) scale(${INTRO_GEOMETRY.freeScale.toFixed(4)})`;
-                return;
-            }
-
-            if (p >= 1) {
-                baseEl.style.transform =
-                    `perspective(${restPersp.toFixed(1)}px) rotateX(${INTRO_GEOMETRY.targetRotateXDeg}deg) rotateZ(${INTRO_GEOMETRY.targetRotateZDeg}deg)`;
-                return;
-            }
-
-            const posP = useLiftCurve ? easeLift(p) : easeDropPos(p);
-            const tiltP = useLiftCurve ? easeLift(p) : easeDropTilt(p);
-            const remPos = 1 - posP;
-
-            const perspBlend = smoothstep(0.60, 1.0, tiltP);
-            const perspPx = stageW * (
-                INTRO_GEOMETRY.midPerspectiveScale * (1 - perspBlend)
-                + INTRO_GEOMETRY.restPerspectiveScale * perspBlend
-            );
-
-            const dy = INTRO_GEOMETRY.startY * remPos;
-            const sc = 1 + (INTRO_GEOMETRY.freeScale - 1) * remPos;
-            const rotX = INTRO_GEOMETRY.targetRotateXDeg * tiltP;
-            const rotZ = INTRO_GEOMETRY.targetRotateZDeg * tiltP;
-
-            baseEl.style.transform =
-                `translate3d(0, ${dy.toFixed(3)}%, 0) perspective(${perspPx.toFixed(1)}px) rotateX(${rotX.toFixed(3)}deg) rotateZ(${rotZ.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
-        };
+        const clearHoverStage = () => stage.removeAttribute("data-hover-stage");
 
         const syncTriggerAccessibility = () => {
             if (!cfg.clickToggle || !baseEl) return;
@@ -513,209 +583,38 @@
             );
         };
 
-        const setHiddenVisual = () => {
-            applyPlateTransition(0, measureStageWidth(), false);
-            if (label0El && timeline.dropDur > 0) {
-                label0El.style.opacity = "0";
-                label0El.style.transform = "translate3d(-8px, 0, 0)";
-                setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
-            }
-            stageParts.forEach((part, idx) => {
-                const spec = STAGE_SPECS[idx];
-                if (part.shaft) {
-                    part.shaft.style.opacity = "0";
-                    part.shaft.style.clipPath = "inset(100% 0 0 0)";
-                }
-                if (part.head) {
-                    part.head.style.opacity = "0";
-                    part.head.style.transform = `translate3d(0, ${spec.travelPct.toFixed(3)}%, 0) scale(0.8)`;
-                }
-                if (part.body) {
-                    part.body.style.opacity = "0";
-                    part.body.style.transform = `translate3d(0, ${spec.initialRisePct}%, 0) scale(${spec.initialScaleX}, ${spec.initialScaleY})`;
-                    setMask(part.body, "linear-gradient(to top, rgba(0,0,0,1) -55%, rgba(0,0,0,0) 0%)");
-                }
-                if (part.label) {
-                    part.label.style.opacity = "0";
-                    part.label.style.transform = "translate3d(-8px, 0, 0)";
-                    setMask(part.label, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
-                }
-            });
-        };
-
-        /**
-         * Renders the exact state of the forward pass at `elapsedMs` (>= 0).
-         */
         const renderForwardAt = (elapsedMs, stageW) => {
             const w = stageW || measureStageWidth();
-
-            // Beat 0: Continuous borderless -> 7x7 grid + 3D fold into x
             const dropP = timeline.dropDur > 0 ? clamp01(elapsedMs / timeline.dropDur) : 1;
-            applyPlateTransition(dropP, w, false);
+            renderPlateTransition(baseEl, plateFrameEl, plateGridEl, dropP, w, false);
+            renderFormulaReveal(label0El, elapsedMs - timeline.label0Start, timeline.label0Dur);
 
-            if (label0El && timeline.label0Dur > 0) {
-                const l0Local = elapsedMs - timeline.label0Start;
-                if (l0Local <= 0) {
-                    label0El.style.opacity = "0";
-                    label0El.style.transform = "translate3d(-8px, 0, 0)";
-                    setMask(label0El, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
-                } else if (l0Local >= timeline.label0Dur) {
-                    clearLayerInline(label0El);
-                } else {
-                    const rawL = clamp01(l0Local / timeline.label0Dur);
-                    const lp = easeLabel(rawL);
-                    const feather = 48;
-                    const clearAt = lp * (100 + feather);
-                    const solidAt = clearAt - feather;
-                    label0El.style.opacity = smoothstep(0.0, 0.38, rawL).toFixed(3);
-                    label0El.style.transform = `translate3d(${(-8 * (1 - lp)).toFixed(2)}px, 0, 0)`;
-                    setMask(
-                        label0El,
-                        `linear-gradient(to right, rgba(0,0,0,1) ${solidAt.toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
-                    );
-                }
-            }
-
-            // Beats 1-3: Sequential arrows, watercolor manifolds, and math labels
             timeline.stages.forEach((s, idx) => {
                 const part = stageParts[idx];
-
-                // 1. Arrow (tip-riding arrowhead + synchronized shaft reveal behind notch)
-                const arrowLocal = elapsedMs - s.arrowStart;
-                if (arrowLocal <= 0) {
-                    if (part.shaft) {
-                        part.shaft.style.opacity = "0";
-                        part.shaft.style.clipPath = "inset(100% 0 0 0)";
-                    }
-                    if (part.head) {
-                        part.head.style.opacity = "0";
-                        part.head.style.transform = `translate3d(0, ${s.travelPct.toFixed(3)}%, 0) scale(0.8)`;
-                    }
-                } else if (arrowLocal >= s.arrowDur) {
-                    if (part.shaft) {
-                        part.shaft.style.opacity = "";
-                        part.shaft.style.clipPath = "";
-                    }
-                    if (part.head) {
-                        part.head.style.opacity = "";
-                        part.head.style.transform = "";
-                    }
-                } else {
-                    const rawP = clamp01(arrowLocal / s.arrowDur);
-                    const p = s.dashed ? easeArrowDashed(rawP) : easeArrowSolid(rawP);
-                    const clipTopPct = (1 - p) * 100;
-                    const headOffsetPct = (1 - p) * s.travelPct;
-                    const headAlpha = smoothstep(0.0, 0.20, rawP);
-                    const headScale = 0.80 + 0.20 * smoothstep(0.0, 0.36, rawP);
-
-                    if (part.shaft) {
-                        part.shaft.style.opacity = headAlpha.toFixed(3);
-                        part.shaft.style.clipPath = `inset(${clipTopPct.toFixed(3)}% 0 0 0)`;
-                    }
-                    if (part.head) {
-                        part.head.style.opacity = headAlpha.toFixed(3);
-                        const sc = headScale < 0.999 ? ` scale(${headScale.toFixed(4)})` : "";
-                        part.head.style.transform = `translate3d(0, ${headOffsetPct.toFixed(3)}%, 0)${sc}`;
-                    }
-                }
-
-                // 2. Watercolor Manifold (damped harmonic spring unfold + upward feathered ink wash)
-                const manLocal = elapsedMs - s.manifoldStart;
-                if (part.body) {
-                    if (manLocal <= 0) {
-                        part.body.style.opacity = "0";
-                        part.body.style.transform = `translate3d(0, ${s.initialRisePct}%, 0) scale(${s.initialScaleX}, ${s.initialScaleY})`;
-                        setMask(part.body, "linear-gradient(to top, rgba(0,0,0,1) -55%, rgba(0,0,0,0) 0%)");
-                    } else {
-                        const tSec = manLocal / 1000;
-                        const rem = evalDampedSpring(tSec, s.omega, s.zeta);
-                        const washRaw = clamp01(manLocal / s.washDur);
-                        const washP = easeWash(washRaw);
-                        const settled = washRaw >= 1 && Math.abs(rem) < 0.0018;
-
-                        if (settled) {
-                            clearLayerInline(part.body);
-                        } else {
-                            const dyPct = s.initialRisePct * rem;
-                            const sx = 1 - (1 - s.initialScaleX) * rem;
-                            const sy = 1 - (1 - s.initialScaleY) * rem;
-                            part.body.style.transform = `translate3d(0, ${dyPct.toFixed(3)}%, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-
-                            const baseAlpha = smoothstep(0.0, 0.34, washRaw);
-                            part.body.style.opacity = baseAlpha.toFixed(3);
-
-                            if (washP >= 0.998) {
-                                setMask(part.body, "");
-                            } else {
-                                const feather = 56;
-                                const clearAt = washP * (100 + feather);
-                                const solidAt = clearAt - feather;
-                                setMask(
-                                    part.body,
-                                    `linear-gradient(to top, rgba(0,0,0,1) ${solidAt.toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
-                                );
-                            }
-                        }
-                    }
-                }
-
-                // 3. Mathematical Formula (left-to-right feathered ink glide)
-                const labLocal = elapsedMs - s.labelStart;
-                if (part.label) {
-                    if (labLocal <= 0) {
-                        part.label.style.opacity = "0";
-                        part.label.style.transform = "translate3d(-8px, 0, 0)";
-                        setMask(part.label, "linear-gradient(to right, rgba(0,0,0,1) -45%, rgba(0,0,0,0) 0%)");
-                    } else if (labLocal >= s.labelDur) {
-                        clearLayerInline(part.label);
-                    } else {
-                        const rawL = clamp01(labLocal / s.labelDur);
-                        const lp = easeLabel(rawL);
-                        const dxPx = -8 * (1 - lp);
-                        const alpha = smoothstep(0.0, 0.38, rawL);
-                        const feather = 48;
-                        const clearAt = lp * (100 + feather);
-                        const solidAt = clearAt - feather;
-
-                        part.label.style.opacity = alpha.toFixed(3);
-                        part.label.style.transform = `translate3d(${dxPx.toFixed(2)}px, 0, 0)`;
-                        setMask(
-                            part.label,
-                            `linear-gradient(to right, rgba(0,0,0,1) ${solidAt.toFixed(2)}%, rgba(0,0,0,0) ${clearAt.toFixed(2)}%)`
-                        );
-                    }
-                }
+                renderArrowReveal(part, s, elapsedMs - s.arrowStart, s.arrowDur);
+                renderManifoldReveal(part.body, s, elapsedMs - s.manifoldStart, s.washDur);
+                renderFormulaReveal(part.label, elapsedMs - s.labelStart, s.labelDur);
             });
         };
 
-        const markExpandedFinal = () => {
+        const settle = (collapsed) => {
             stopAnimation();
-            isCollapsed = false;
-            syncRestPerspectiveVar();
-            stage.classList.remove("is-animating", "is-collapsed");
-            stage.classList.add("is-expanded");
-            clearAllInline();
-            syncTriggerAccessibility();
-        };
-
-        const markCollapsedFinal = () => {
-            stopAnimation();
-            isCollapsed = true;
-            stage.classList.remove("is-animating", "is-expanded");
-            stage.classList.add("is-collapsed");
+            isCollapsed = collapsed;
+            if (!collapsed) syncRestPerspectiveVar();
+            stage.classList.remove("is-animating", collapsed ? "is-expanded" : "is-collapsed");
+            stage.classList.add(collapsed ? "is-collapsed" : "is-expanded");
             clearAllInline();
             syncTriggerAccessibility();
         };
 
         const expand = (animate = true) => {
             if (isDisposed) return;
+            cancelPendingLaunch();
             stopAnimation();
             clearHoverStage();
             isCollapsed = false;
 
-            if (root && root.classList) {
-                root.classList.remove("office-manifold-pending");
-            }
+            if (root && root.classList) root.classList.remove("office-manifold-pending");
             syncRestPerspectiveVar();
             syncTriggerAccessibility();
             try {
@@ -725,21 +624,21 @@
             } catch (_) {}
 
             if (!animate || typeof requestAnimationFrame !== "function") {
-                markExpandedFinal();
+                settle(false);
                 return;
             }
 
             const stageW = measureStageWidth();
             stage.classList.remove("is-collapsed", "is-expanded");
             stage.classList.add("is-animating");
-            setHiddenVisual();
+            renderForwardAt(0, stageW);
 
             const startTime = performance.now();
             const tick = (now) => {
                 if (isDisposed || isCollapsed) return;
                 const elapsed = Math.max(0, now - startTime);
                 if (elapsed >= timeline.totalDurationMs + 30) {
-                    markExpandedFinal();
+                    settle(false);
                     return;
                 }
                 renderForwardAt(elapsed, stageW);
@@ -748,24 +647,18 @@
             activeRafId = requestAnimationFrame(tick);
         };
 
-        /**
-         * Top-down reverse pass folding f_n -> f_2 -> f_1 back into x, then lifting
-         * the diamond in one unbroken gesture back to the big borderless raccoon while
-         * the 7x7 grid and frame dissolve naturally mid-lift.
-         */
         const collapse = (animate = true) => {
             if (isDisposed) return;
+            cancelPendingLaunch();
             stopAnimation();
             clearHoverStage();
             isCollapsed = true;
 
-            if (root && root.classList) {
-                root.classList.remove("office-manifold-pending");
-            }
+            if (root && root.classList) root.classList.remove("office-manifold-pending");
             syncTriggerAccessibility();
 
             if (!animate || typeof requestAnimationFrame !== "function") {
-                markCollapsedFinal();
+                settle(true);
                 return;
             }
 
@@ -780,7 +673,6 @@
             const labelDur = 165;
             const manifoldsDoneMs = (STAGE_SPECS.length - 1) * stagger + arrowDelay + arrowDur;
             const label0Start = manifoldsDoneMs - 140;
-            const label0Dur = 160;
             const liftStart = timeline.dropDur > 0 ? manifoldsDoneMs - 85 : manifoldsDoneMs;
             const liftDur = timeline.dropDur > 0 ? Math.round(timeline.dropDur * 0.84) : 0;
             const totalCollapseMs = Math.max(manifoldsDoneMs, liftStart + liftDur) + 30;
@@ -790,17 +682,11 @@
                 if (isDisposed || !isCollapsed) return;
                 const elapsed = Math.max(0, now - startTime);
 
-                // 1. Fold stages 3 -> 2 -> 1 cleanly back down
                 STAGE_SPECS.forEach((spec, idx) => {
                     const part = stageParts[idx];
-                    const revOrder = (STAGE_SPECS.length - 1) - idx;
-                    const t0 = revOrder * stagger;
+                    const t0 = ((STAGE_SPECS.length - 1) - idx) * stagger;
 
-                    if (part.label) {
-                        const lp = easeRetract(clamp01((elapsed - t0) / labelDur));
-                        part.label.style.opacity = (1 - lp).toFixed(3);
-                        part.label.style.transform = `translate3d(${(-6 * lp).toFixed(2)}px, 0, 0)`;
-                    }
+                    renderFormulaRetract(part.label, elapsed, t0, labelDur);
 
                     if (part.body) {
                         const bp = easeRetract(clamp01((elapsed - t0) / bodyDur));
@@ -813,33 +699,34 @@
 
                     const ap = easeRetract(clamp01((elapsed - (t0 + arrowDelay)) / arrowDur));
                     const remain = 1 - ap;
+                    const arrowAlpha = smoothstep(0.0, 0.25, remain).toFixed(3);
                     if (part.shaft) {
-                        part.shaft.style.opacity = smoothstep(0.0, 0.25, remain).toFixed(3);
+                        part.shaft.style.opacity = arrowAlpha;
                         part.shaft.style.clipPath = `inset(${(ap * 100).toFixed(3)}% 0 0 0)`;
                     }
                     if (part.head) {
-                        const headOffset = ap * spec.travelPct;
-                        const headAlpha = smoothstep(0.0, 0.25, remain);
-                        const headScale = 0.82 + 0.18 * remain;
-                        part.head.style.opacity = headAlpha.toFixed(3);
-                        part.head.style.transform = `translate3d(0, ${headOffset.toFixed(3)}%, 0) scale(${headScale.toFixed(4)})`;
+                        part.head.style.opacity = arrowAlpha;
+                        part.head.style.transform =
+                            `translate3d(0, ${(ap * spec.travelPct).toFixed(3)}%, 0) scale(${(0.82 + 0.18 * remain).toFixed(4)})`;
                     }
                 });
 
-                // 2. Fade "x" and smoothly lift diamond back to big borderless raccoon in one breath
-                if (label0El && timeline.dropDur > 0) {
-                    const l0p = easeRetract(clamp01((elapsed - label0Start) / label0Dur));
-                    label0El.style.opacity = (1 - l0p).toFixed(3);
-                    label0El.style.transform = `translate3d(${(-6 * l0p).toFixed(2)}px, 0, 0)`;
+                if (timeline.dropDur > 0) {
+                    renderFormulaRetract(label0El, elapsed, label0Start, 160);
                 }
-
                 if (liftDur > 0) {
-                    const liftProgress = clamp01((elapsed - liftStart) / liftDur);
-                    applyPlateTransition(1 - liftProgress, stageW, true);
+                    renderPlateTransition(
+                        baseEl,
+                        plateFrameEl,
+                        plateGridEl,
+                        1 - clamp01((elapsed - liftStart) / liftDur),
+                        stageW,
+                        true
+                    );
                 }
 
                 if (elapsed >= totalCollapseMs) {
-                    markCollapsedFinal();
+                    settle(true);
                     return;
                 }
                 activeRafId = requestAnimationFrame(tickCollapse);
@@ -847,19 +734,16 @@
             activeRafId = requestAnimationFrame(tickCollapse);
         };
 
-        const toggle = () => {
-            if (isCollapsed) expand(true);
-            else collapse(true);
-        };
+        const toggle = () => (isCollapsed ? expand(true) : collapse(true));
 
-        // Deterministic seek helper for visual verification & debugging
         const seekTo = (ms) => {
+            cancelPendingLaunch();
             stopAnimation();
             isCollapsed = false;
             syncRestPerspectiveVar();
             if (root && root.classList) root.classList.remove("office-manifold-pending");
             if (ms >= timeline.totalDurationMs) {
-                markExpandedFinal();
+                settle(false);
                 return;
             }
             stage.classList.remove("is-collapsed", "is-expanded");
@@ -867,21 +751,17 @@
             renderForwardAt(Math.max(0, ms), measureStageWidth());
         };
 
-        // Keep CSS perspective variable synchronized on viewport resize
-        let removeResizeListener = null;
+        const cleanups = [];
+
         if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-            const onResize = () => syncRestPerspectiveVar();
-            window.addEventListener("resize", onResize, { passive: true });
-            removeResizeListener = () => window.removeEventListener("resize", onResize);
+            window.addEventListener("resize", syncRestPerspectiveVar, { passive: true });
+            cleanups.push(() => window.removeEventListener("resize", syncRestPerspectiveVar));
         }
 
-        // Single accessible interactive toggle on the unified raccoon plate
-        let removeToggleListeners = null;
         if (cfg.clickToggle && baseEl) {
             stage.classList.add("is-interactive");
             baseEl.setAttribute("role", "button");
             baseEl.setAttribute("tabindex", "0");
-
             const onKeyDown = (e) => {
                 if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -890,47 +770,36 @@
             };
             baseEl.addEventListener("click", toggle);
             baseEl.addEventListener("keydown", onKeyDown);
-            removeToggleListeners = () => {
+            cleanups.push(() => {
                 baseEl.removeEventListener("click", toggle);
                 baseEl.removeEventListener("keydown", onKeyDown);
-            };
+            });
         }
 
-        // Upstream composition path focus on desktop fine-pointer hover
-        let removeHoverListeners = null;
-        if (cfg.hoverHighlight && supportsFineHover()) {
+        if (cfg.hoverHighlight && matchesMedia("(hover: hover) and (pointer: fine)", true)) {
             stage.classList.add("has-hover-highlight");
-            const hoverCleanups = [];
-
             stageParts.forEach(part => {
-                const targets = [part.body, part.label].filter(Boolean);
-                targets.forEach(el => {
+                [part.body, part.label].filter(Boolean).forEach(el => {
                     const onEnter = () => {
-                        if (isDisposed || isCollapsed || stage.classList.contains("is-animating")) return;
-                        stage.setAttribute("data-hover-stage", String(part.index));
+                        if (!isDisposed && !isCollapsed && !stage.classList.contains("is-animating")) {
+                            stage.setAttribute("data-hover-stage", String(part.index));
+                        }
                     };
                     const onLeave = () => {
-                        if (stage.getAttribute("data-hover-stage") === String(part.index)) {
-                            clearHoverStage();
-                        }
+                        if (stage.getAttribute("data-hover-stage") === String(part.index)) clearHoverStage();
                     };
                     el.addEventListener("mouseenter", onEnter);
                     el.addEventListener("mouseleave", onLeave);
-                    hoverCleanups.push(() => {
+                    cleanups.push(() => {
                         el.removeEventListener("mouseenter", onEnter);
                         el.removeEventListener("mouseleave", onLeave);
                     });
                 });
             });
-
-            const onStageLeave = () => clearHoverStage();
-            stage.addEventListener("mouseleave", onStageLeave);
-            hoverCleanups.push(() => stage.removeEventListener("mouseleave", onStageLeave));
-
-            removeHoverListeners = () => hoverCleanups.forEach(fn => fn());
+            stage.addEventListener("mouseleave", clearHoverStage);
+            cleanups.push(() => stage.removeEventListener("mouseleave", clearHoverStage));
         }
 
-        // Decide whether to play on arrival or render settled immediately
         let alreadyPlayed = false;
         try {
             if (cfg.oncePerSession === true && cfg.sessionKey) {
@@ -948,12 +817,11 @@
             syncTriggerAccessibility();
 
             const launchWhenVisible = () => {
-                if (isDisposed) return;
-
+                if (isDisposed || launchCancelled) return;
                 const triggerLaunch = () => {
-                    if (isDisposed) return;
+                    if (isDisposed || launchCancelled) return;
                     waitForImages(stage, 1100).then(() => {
-                        if (!isDisposed) expand(true);
+                        if (!isDisposed && !launchCancelled) expand(true);
                     });
                 };
 
@@ -966,15 +834,10 @@
 
                 if (visibleRatio < 0.62 && typeof IntersectionObserver === "function") {
                     observer = new IntersectionObserver((entries) => {
-                        for (const entry of entries) {
-                            if (entry.isIntersecting) {
-                                if (observer) {
-                                    observer.disconnect();
-                                    observer = null;
-                                }
-                                triggerLaunch();
-                                break;
-                            }
+                        if (entries.some(e => e.isIntersecting)) {
+                            observer.disconnect();
+                            observer = null;
+                            triggerLaunch();
                         }
                     }, { threshold: 0.58 });
                     observer.observe(stage);
@@ -989,49 +852,7 @@
             const appWrapper = document.querySelector(".app-wrapper");
 
             if (hasPortalEnter && appWrapper) {
-                let portalStarted = false;
-                let portalFallbackId = null;
-                const onPortalDone = () => {
-                    if (portalStarted || isDisposed) return;
-                    portalStarted = true;
-                    cancelTimer(portalFallbackId);
-                    portalFallbackId = null;
-                    if (portalCleanup) {
-                        portalCleanup();
-                        portalCleanup = null;
-                    }
-                    if (root && root.dataset) root.dataset.portalEnterDone = "1";
-                    if (cfg.afterPortalDelayMs > 0) {
-                        schedule(launchWhenVisible, cfg.afterPortalDelayMs);
-                    } else {
-                        launchWhenVisible();
-                    }
-                };
-
-                const computedAnim = typeof window !== "undefined" && typeof window.getComputedStyle === "function"
-                    ? window.getComputedStyle(appWrapper).animationName
-                    : "";
-
-                if (computedAnim === "none") {
-                    onPortalDone();
-                } else {
-                    const onAnimEnd = (e) => {
-                        if (e.target === appWrapper && e.animationName === "portal-curtain-enter") {
-                            onPortalDone();
-                        }
-                    };
-                    appWrapper.addEventListener("animationend", onAnimEnd);
-                    portalCleanup = () => appWrapper.removeEventListener("animationend", onAnimEnd);
-
-                    const rawDur = root.style ? root.style.getPropertyValue("--portal-enter-duration") : "";
-                    const parsedDur = parseInt(rawDur, 10);
-                    const enterDurMs = (Number.isFinite(parsedDur) && parsedDur > 0) ? parsedDur : 520;
-                    const ratio = (typeof cfg.portalLaunchRatio === "number" && cfg.portalLaunchRatio > 0 && cfg.portalLaunchRatio <= 1)
-                        ? cfg.portalLaunchRatio
-                        : 1;
-                    const waitMs = ratio < 1 ? Math.round(enterDurMs * ratio) : enterDurMs + 60;
-                    portalFallbackId = schedule(onPortalDone, waitMs);
-                }
+                portalCleanup = awaitPortalEnter(root, appWrapper, cfg, schedule, cancelTimer, launchWhenVisible);
             } else if (cfg.directDelayMs > 0) {
                 schedule(launchWhenVisible, cfg.directDelayMs);
             } else {
@@ -1041,20 +862,9 @@
 
         const destroy = () => {
             isDisposed = true;
+            cancelPendingLaunch();
             stopAnimation();
-            timers.forEach(id => clearTimeout(id));
-            timers.clear();
-            if (portalCleanup) {
-                portalCleanup();
-                portalCleanup = null;
-            }
-            if (observer) {
-                observer.disconnect();
-                observer = null;
-            }
-            if (removeResizeListener) removeResizeListener();
-            if (removeToggleListeners) removeToggleListeners();
-            if (removeHoverListeners) removeHoverListeners();
+            cleanups.forEach(fn => fn());
         };
 
         return {
