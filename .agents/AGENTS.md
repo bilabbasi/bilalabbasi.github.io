@@ -142,4 +142,5 @@ Register each recipe in `KITCHEN_CONFIG.recipes` using its folder `url`:
 * Always inspect `git status` and `git diff` before committing.
 * Do not stage or commit changes unless explicitly requested by the user.
 * Avoid committing sensitive files (`.env`, credentials, SSH keys).
+* **PR Major Changes Section**: Every PR description must include a `## Major Changes` section near the top that explains the biggest changes in plain, layman-friendly terms—avoiding low-level implementation jargon so anyone can understand what changed at a glance.
 * **PR Examples Mandate**: For any PR that changes the developer or content-authoring workflow (e.g. recipe schema updates, new fields like `note`, validators, scaffolders, or CLI tools), always include concrete usage/code examples alongside the documented changes in the PR description.
