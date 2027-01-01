@@ -17,16 +17,31 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 
-    <!-- Stylesheets: Shared base + Office-specific styles -->
+    <!-- Stylesheets: Shared base + Office-specific styles + Manifold Stage -->
     <link rel="stylesheet" href="../index.css">
     <link rel="stylesheet" href="office.css">
+    <link rel="stylesheet" href="manifold-stage.css">
 
     <!-- Match incoming gateway curtain transition before first paint -->
     <script src="../js/portal-enter.js" data-target="office"></script>
 
-    <!-- Markdown Parser, Configuration, and Office Controller -->
+    <!-- Configuration (synchronous so pre-paint manifold state arms cleanly without flash) -->
+    <script src="../config.js"></script>
+    <script>
+        (function () {
+            var cfg = typeof OFFICE_CONFIG !== "undefined" && OFFICE_CONFIG.manifoldAnimation;
+            if (cfg && cfg.enabled === false) return;
+            try {
+                if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                if (cfg && cfg.oncePerSession === true && sessionStorage.getItem(cfg.sessionKey || "office-manifold-played") === "1") return;
+            } catch (_) {}
+            document.documentElement.classList.add("office-manifold-pending");
+        })();
+    </script>
+
+    <!-- Markdown Parser, Manifold Stage Engine, and Office Controller -->
     <script src="../assets/marked.min.js" defer></script>
-    <script src="../config.js" defer></script>
+    <script src="manifold-stage.js" defer></script>
     <script src="office.js" defer></script>
 </head>
 
@@ -36,7 +51,7 @@
 
         <!-- Header: Fixed-height bar preserving 160px baseline with stealthy back arrow -->
         <header class="navbar office-navbar">
-            <a href="../" class="stealth-back-link office-back-link" id="office-back-link" aria-label="Back to gateway">
+            <a href="../" class="stealth-back-link" id="office-back-link" aria-label="Back to gateway">
                 <svg class="stealth-back-icon" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="16" y1="6" x2="2.5" y2="6"></line>
                     <polyline points="6.5 2 2 6 6.5 10"></polyline>
@@ -50,8 +65,8 @@
             <!-- Left Column: Biography headings and profile links -->
             <div class="info-column">
                 <div class="heading-group">
-                    <h1 class="main-title" id="main-title"><span id="name-text"></span></h1>
-                    <h2 class="main-subtitle" id="main-subtitle"><span id="title-text"></span></h2>
+                    <h1 class="main-title" id="main-title">Bilal Abbasi</h1>
+                    <h2 class="main-subtitle" id="main-subtitle">Research Scientist, PhD</h2>
                 </div>
 
                 <!-- Main bio text (loaded from office/bio.md by office.js) -->
@@ -61,11 +76,63 @@
                 <div class="external-links" id="links-list"></div>
             </div>
 
-            <!-- Right Column: Watercolor illustration -->
+            <!-- Right Column: Animated Watercolor Manifold Composition -->
             <div class="visual-column">
                 <div class="sketch-container office-sketch">
-                    <img src="../assets/office/watercolor_office_image_transparent.png"
-                        alt="Watercolor illustration of a raccoon mapped through layered mathematical manifolds" class="sketch-img">
+                    <figure class="manifold-stage" id="office-manifold-stage"
+                        aria-label="Watercolor illustration of a raccoon (x) mapped sequentially through layered mathematical manifolds f1(x), f2(f1(x)), and fn(fn-1(...(x)))">
+                        <!-- Unified 2D->3D Input Plate: borderless raccoon -> continuous 3D fold + 7x7 grid emergence into x -->
+                        <div class="manifold-layer manifold-base" data-stage-index="0">
+                            <img src="../assets/office/layers/base_plate_grid.png" alt="" class="manifold-plate-img manifold-plate-grid" decoding="async">
+                            <img src="../assets/office/layers/base_plate_frame.png" alt="" class="manifold-plate-img manifold-plate-frame" decoding="async">
+                            <img src="../assets/office/layers/base_plate_raccoon.png" alt="" class="manifold-plate-img manifold-plate-raccoon" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-label-0" data-stage-index="0">
+                            <img src="../assets/office/layers/label_0.png" alt="" decoding="async">
+                        </div>
+
+                        <!-- Stage 1: x -> f_1(x) -->
+                        <div class="manifold-layer manifold-arrow-1-shaft" data-stage-index="1">
+                            <img src="../assets/office/layers/arrow_1_shaft.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-arrow-1-head" data-stage-index="1">
+                            <img src="../assets/office/layers/arrow_1_head.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-body manifold-body-1" data-stage-index="1">
+                            <img src="../assets/office/layers/manifold_1.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-formula manifold-label-1" data-stage-index="1">
+                            <img src="../assets/office/layers/label_1.png" alt="" decoding="async">
+                        </div>
+
+                        <!-- Stage 2: f_1(x) -> f_2(f_1(x)) -->
+                        <div class="manifold-layer manifold-arrow-2-shaft" data-stage-index="2">
+                            <img src="../assets/office/layers/arrow_2_shaft.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-arrow-2-head" data-stage-index="2">
+                            <img src="../assets/office/layers/arrow_2_head.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-body manifold-body-2" data-stage-index="2">
+                            <img src="../assets/office/layers/manifold_2.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-formula manifold-label-2" data-stage-index="2">
+                            <img src="../assets/office/layers/label_2.png" alt="" decoding="async">
+                        </div>
+
+                        <!-- Stage 3: f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x))) -->
+                        <div class="manifold-layer manifold-arrow-3-shaft" data-stage-index="3">
+                            <img src="../assets/office/layers/arrow_3_shaft.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-arrow-3-head" data-stage-index="3">
+                            <img src="../assets/office/layers/arrow_3_head.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-body manifold-body-3" data-stage-index="3">
+                            <img src="../assets/office/layers/manifold_3.png" alt="" decoding="async">
+                        </div>
+                        <div class="manifold-layer manifold-formula manifold-label-3" data-stage-index="3">
+                            <img src="../assets/office/layers/label_3.png" alt="" decoding="async">
+                        </div>
+                    </figure>
                 </div>
             </div>
 
@@ -81,7 +148,7 @@
     <div class="contact-modal" id="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" aria-hidden="true">
         <div class="contact-modal-card">
             <div class="contact-modal-header">
-                <h2 class="contact-modal-title" id="contact-modal-title"></h2>
+                <h2 class="contact-modal-title" id="contact-modal-title">Let's get to work</h2>
                 <button type="button" class="contact-modal-close" id="contact-close" aria-label="Close message box">&times;</button>
             </div>
             <form class="contact-form" id="contact-form">
