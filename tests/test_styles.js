@@ -21,6 +21,12 @@ assert.match(indexCss, /\.stealth-back-link/, 'index.css should retain .stealth-
 assert.match(officeCss, /\.contact-modal/, 'office/office.css should define .contact-modal');
 assert.match(officeCss, /\.office-back-link/, 'office/office.css should define .office-back-link');
 
+const manifoldStageCss = fs.readFileSync(__dirname + '/../office/manifold-stage.css', 'utf-8');
+const manifoldStageJs = fs.readFileSync(__dirname + '/../office/manifold-stage.js', 'utf-8');
+assert.match(manifoldStageCss, /\.manifold-stage\.is-collapsed/, 'office/manifold-stage.css should define collapsed stage state');
+assert.match(manifoldStageCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, 'office/manifold-stage.css should honor prefers-reduced-motion');
+assert.match(manifoldStageJs, /OfficeManifoldStage\s*=\s*\{/, 'office/manifold-stage.js should expose window.OfficeManifoldStage API');
+
 // -----------------------------------------------------------------------------
 // 1. kitchen.css Invariants
 // -----------------------------------------------------------------------------

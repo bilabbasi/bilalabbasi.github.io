@@ -1,0 +1,333 @@
+/* =========================================================================
+   OFFICE MANIFOLD ILLUSTRATION STAGE (office/manifold-stage.css)
+   =========================================================================
+   Scoped strictly to /office/index.html. Renders the unified flat watercolor
+   raccoon input plate composed of 3 pixel-locked layers inside `.manifold-base`
+   (base_plate_grid, base_plate_frame, base_plate_raccoon):
+     1. Opens as a generous, borderless watercolor raccoon freely on the paper
+     2. Glides in one continuous CSS 3D perspective fold (rotateX 61deg,
+        rotateZ -45deg) into isometric diamond x while the hand-drawn frame and
+        7x7 coordinate grid emerge organically around it mid-flight
+     3. Unfolds arrows, watercolor manifolds, and LaTeX formulas sequentially.
+
+   CSS owns exact geometry, multiply paper blend, pre-paint borderless opening,
+   resting 3D diamond pose, upstream hover path focus, and reduced-motion.
+   ========================================================================= */
+
+.manifold-stage {
+    position: relative;
+    width: min(100%, calc((100vh - 145px) * 1200 / 1789));
+    aspect-ratio: 1200 / 1789;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    overflow: visible;
+    /* Blend the entire watercolor stack directly onto pure paper white (#ffffff) */
+    mix-blend-mode: multiply;
+    filter: contrast(1.04) saturate(1.03);
+    opacity: 0.98;
+    --manifold-rest-persp: 3085px;
+}
+
+@media (max-width: 900px) {
+    .manifold-stage {
+        width: min(100%, calc(52vh * 1200 / 1789));
+    }
+}
+
+/* -------------------------------------------------------------------------
+   Shared Layer Primitives (percentage-locked to 1200 x 1789 source canvas)
+   ------------------------------------------------------------------------- */
+
+.manifold-layer {
+    position: absolute;
+    display: block;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.manifold-layer img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.manifold-stage.is-animating .manifold-layer,
+.manifold-stage.is-animating .manifold-plate-img {
+    transition: none;
+    will-change: transform, opacity;
+}
+
+/* --- Unified Input Plate (x): 415x415 square centered on exact diamond center (538.25, 1536.5) --- */
+
+.manifold-base {
+    left: 27.559583%;
+    top: 74.285355%;
+    width: 34.589167%;
+    height: 23.20123%;
+    z-index: 4;
+    transform-origin: 50% 50%;
+    backface-visibility: hidden;
+    /* Default / resting pose: exact isometric diamond plane (also used for no-JS & reduced-motion) */
+    transform: perspective(var(--manifold-rest-persp, 3085px)) rotateX(61deg) rotateZ(-45deg);
+}
+
+/* Pixel-locked sub-layers flattened onto .manifold-base's single rigid 2D/3D plane */
+.manifold-base .manifold-plate-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 50%;
+    transition: none;
+}
+
+.manifold-plate-grid {
+    z-index: 1;
+}
+
+.manifold-plate-frame {
+    z-index: 2;
+}
+
+.manifold-plate-raccoon {
+    z-index: 3;
+}
+
+/* Opening & collapsed pose: generous, borderless watercolor raccoon centered freely on white paper */
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-base,
+.manifold-stage.is-collapsed .manifold-base {
+    transform: translate3d(0, -184.67%, 0) scale(1.76);
+}
+
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-plate-grid,
+.manifold-stage.is-collapsed .manifold-plate-grid {
+    opacity: 0;
+}
+
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-plate-frame,
+.manifold-stage.is-collapsed .manifold-plate-frame {
+    opacity: 0;
+    transform: scale(1.08);
+}
+
+.manifold-label-0 {
+    left: 71.083333%;
+    top: 85.410844%;
+    width: 3.75%;
+    height: 2.34768%;
+    z-index: 4;
+}
+
+/* Stage 1: x -> f_1(x) */
+.manifold-arrow-1-shaft {
+    left: 44.666667%;
+    top: 70.318614%;
+    width: 0.75%;
+    height: 7.043041%;
+    z-index: 2;
+}
+
+.manifold-arrow-1-head {
+    left: 43.916667%;
+    top: 68.697596%;
+    width: 2.166667%;
+    height: 2.068195%;
+    z-index: 3;
+    transform-origin: 50% 78.4%;
+}
+
+.manifold-body-1 {
+    left: 26%;
+    top: 54.779206%;
+    width: 38.166667%;
+    height: 16.825042%;
+    z-index: 5;
+    transform-origin: 50% 84%;
+}
+
+.manifold-label-1 {
+    left: 70.916667%;
+    top: 61.598658%;
+    width: 9.166667%;
+    height: 3.242035%;
+    z-index: 5;
+}
+
+/* Stage 2: f_1(x) -> f_2(f_1(x)) */
+.manifold-arrow-2-shaft {
+    left: 44.666667%;
+    top: 49.468977%;
+    width: 0.666667%;
+    height: 7.657909%;
+    z-index: 2;
+}
+
+.manifold-arrow-2-head {
+    left: 43.833333%;
+    top: 47.792063%;
+    width: 2.333333%;
+    height: 2.068195%;
+    z-index: 3;
+    transform-origin: 50% 81.1%;
+}
+
+.manifold-body-2 {
+    left: 25.833333%;
+    top: 32.140861%;
+    width: 38.333333%;
+    height: 17.719396%;
+    z-index: 6;
+    transform-origin: 50% 84%;
+}
+
+.manifold-label-2 {
+    left: 70.25%;
+    top: 39.575182%;
+    width: 16.5%;
+    height: 3.242035%;
+    z-index: 6;
+}
+
+/* Stage 3: f_2(f_1(x)) - - -> f_n(f_{n-1}(...(x))) */
+.manifold-arrow-3-shaft {
+    left: 44.666667%;
+    top: 26.718837%;
+    width: 0.666667%;
+    height: 7.322527%;
+    z-index: 2;
+}
+
+.manifold-arrow-3-head {
+    left: 43.833333%;
+    top: 24.986026%;
+    width: 2.25%;
+    height: 2.124092%;
+    z-index: 3;
+    transform-origin: 50% 81.6%;
+}
+
+.manifold-body-3 {
+    left: 25.583333%;
+    top: 4.30408%;
+    width: 38.75%;
+    height: 22.694243%;
+    z-index: 7;
+    transform-origin: 50% 86%;
+}
+
+.manifold-label-3 {
+    left: 69.25%;
+    top: 14.645053%;
+    width: 28.583333%;
+    height: 3.242035%;
+    z-index: 7;
+}
+
+/* -------------------------------------------------------------------------
+   Pre-paint & Collapsed States (Show only centered borderless raccoon)
+   ------------------------------------------------------------------------- */
+
+html.office-manifold-pending .manifold-stage:not(.is-expanded):not(.is-animating) .manifold-layer:not(.manifold-base),
+.manifold-stage.is-collapsed .manifold-layer:not(.manifold-base) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------
+   Interactive Anchor (x) & Upstream Composition Path Hover (Desktop)
+   ------------------------------------------------------------------------- */
+
+.manifold-stage.is-interactive .manifold-base {
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* When expanded (laid flat at 61deg), hovering subtly tilts the plane 1.8deg upward toward the viewer */
+.manifold-stage.is-interactive.is-expanded:not(.is-animating) .manifold-base:hover {
+    transform: translate3d(0, -3px, 0) perspective(var(--manifold-rest-persp, 3085px)) rotateX(59.2deg) rotateZ(-45deg) scale(1.018);
+}
+
+.manifold-stage.is-interactive.is-expanded:not(.is-animating) .manifold-base:active {
+    transform: translate3d(0, 0.5px, 0) perspective(var(--manifold-rest-persp, 3085px)) rotateX(61.4deg) rotateZ(-45deg) scale(0.992);
+}
+
+/* When collapsed (large borderless raccoon), hovering gives a gentle lift */
+.manifold-stage.is-interactive.is-collapsed:not(.is-animating) .manifold-base:hover {
+    transform: translate3d(0, -186.2%, 0) scale(1.79);
+}
+
+.manifold-stage.is-interactive.is-collapsed:not(.is-animating) .manifold-base:active {
+    transform: translate3d(0, -184.2%, 0) scale(1.74);
+}
+
+.manifold-stage.is-interactive .manifold-base:focus-visible {
+    outline: 2px solid var(--scientist-color, #3d68a8);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    /* Enable pointer hit areas on resting manifolds & math labels for path inspection */
+    .manifold-stage.has-hover-highlight.is-expanded:not(.is-animating) .manifold-body,
+    .manifold-stage.has-hover-highlight.is-expanded:not(.is-animating) .manifold-formula {
+        pointer-events: auto;
+    }
+
+    /* Upstream composition focus: gently step back downstream layers above hovered stage */
+    .manifold-stage[data-hover-stage="1"] .manifold-layer[data-stage-index="2"],
+    .manifold-stage[data-hover-stage="1"] .manifold-layer[data-stage-index="3"] {
+        opacity: 0.4;
+    }
+
+    .manifold-stage[data-hover-stage="2"] .manifold-layer[data-stage-index="3"] {
+        opacity: 0.4;
+    }
+
+    /* Whisper-smooth levitation of the inspected manifold + gentle margin nudge on its formula */
+    .manifold-stage[data-hover-stage="1"] .manifold-body-1,
+    .manifold-stage[data-hover-stage="2"] .manifold-body-2,
+    .manifold-stage[data-hover-stage="3"] .manifold-body-3 {
+        transform: translate3d(0, -4px, 0) scale(1.014);
+    }
+
+    .manifold-stage[data-hover-stage="1"] .manifold-label-1,
+    .manifold-stage[data-hover-stage="2"] .manifold-label-2,
+    .manifold-stage[data-hover-stage="3"] .manifold-label-3 {
+        transform: translate3d(3px, 0, 0);
+    }
+}
+
+/* -------------------------------------------------------------------------
+   Reduced Motion Accessibility Override
+   ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .manifold-layer,
+    .manifold-plate-img {
+        transition-duration: 0.01ms !important;
+        clip-path: none !important;
+        -webkit-mask-image: none !important;
+        mask-image: none !important;
+    }
+
+    .manifold-layer:not(.manifold-base),
+    .manifold-plate-img {
+        transform: none !important;
+        opacity: 1 !important;
+    }
+
+    html.office-manifold-pending .manifold-stage .manifold-base,
+    .manifold-stage .manifold-base {
+        transform: perspective(var(--manifold-rest-persp, 3085px)) rotateX(61deg) rotateZ(-45deg) !important;
+        opacity: 1 !important;
+    }
+}

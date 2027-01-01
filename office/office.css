@@ -76,7 +76,6 @@
 }
 
 .office-content .bio-paragraph a:hover,
-.office-content .bio-paragraph a:focus,
 .office-content .bio-paragraph a:focus-visible,
 .bio-contact-trigger:hover,
 .bio-contact-trigger:focus-visible {
@@ -219,26 +218,29 @@
     margin-top: 4px;
 }
 
-.contact-submit {
+.contact-submit,
+.contact-secondary-btn {
     font-family: var(--font-sans);
     font-size: 0.9rem;
     font-weight: 500;
-    color: #ffffff;
-    background: var(--text-title, #18181b);
-    border: none;
     border-radius: 5px;
-    padding: 9px 18px;
     cursor: pointer;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
+}
+
+.contact-submit {
+    color: #ffffff;
+    background: var(--text-title, #18181b);
+    border: none;
+    padding: 9px 18px;
     transition: opacity 0.18s ease;
 }
 
 .contact-submit:hover,
 .contact-submit:focus-visible {
     opacity: 0.86;
-    outline: none;
 }
 
 .contact-fallback-note {
@@ -255,25 +257,22 @@
 }
 
 .contact-secondary-btn {
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
-    font-weight: 500;
     color: var(--text-title, #18181b);
     background: transparent;
     border: 1px solid var(--border-color, #e5e7eb);
-    border-radius: 5px;
     padding: 8px 14px;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
     transition: border-color 0.18s ease;
 }
 
 .contact-secondary-btn:hover,
 .contact-secondary-btn:focus-visible {
     border-color: var(--text-title, #18181b);
+}
+
+.contact-submit:focus-visible,
+.contact-secondary-btn:focus-visible {
     outline: none;
+    box-shadow: 0 0 0 2px var(--bg-main, #ffffff), 0 0 0 3.5px var(--scientist-color, var(--text-title));
 }
 
 /* --- Icon-only External Profile Links (expand label on hover/focus) --- */
@@ -468,12 +467,6 @@
     .office-sketch {
         margin-top: -45px;
     }
-
-    .office-sketch .sketch-img {
-        max-height: calc(100vh - 145px);
-        opacity: 0.98;
-        filter: contrast(1.04) saturate(1.03);
-    }
 }
 
 @media (max-width: 900px) {
@@ -489,12 +482,6 @@
 
     .office-sketch {
         max-width: 460px;
-    }
-
-    .office-sketch .sketch-img {
-        max-height: 52vh;
-        opacity: 0.98;
-        filter: contrast(1.04) saturate(1.03);
     }
 
     .external-link {
@@ -513,6 +500,9 @@
 @media (prefers-reduced-motion: reduce) {
     .office-content .bio-paragraph a,
     .bio-contact-trigger,
+    .contact-modal,
+    .contact-modal-card,
+    .stealth-back-link,
     .external-link svg,
     .external-link-label,
     .icon-sch-cap-group,
