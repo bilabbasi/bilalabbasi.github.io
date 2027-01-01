@@ -165,7 +165,11 @@
                     <textarea id="contact-message" class="contact-textarea" rows="4" placeholder="Write your message..." required></textarea>
                 </label>
                 <div class="contact-actions">
-                    <button type="submit" class="contact-submit">Send message</button>
+                    <button type="button" id="contact-form-copy-btn" class="contact-secondary-btn">Copy email</button>
+                    <div class="contact-actions-right">
+                        <button type="button" id="contact-cancel" class="contact-secondary-btn">Cancel</button>
+                        <button type="submit" class="contact-submit">Open in mail app</button>
+                    </div>
                 </div>
             </form>
             <div class="contact-fallback" id="contact-fallback" hidden>
@@ -174,6 +178,7 @@
                     <a id="contact-gmail-link" class="contact-submit" target="_blank" rel="noopener noreferrer">Open in Gmail</a>
                     <a id="contact-mailto-link" class="contact-secondary-btn">Open mail app</a>
                     <button type="button" id="contact-copy-btn" class="contact-secondary-btn">Copy email</button>
+                    <button type="button" id="contact-edit-btn" class="contact-secondary-btn">Edit draft</button>
                 </div>
             </div>
         </div>
