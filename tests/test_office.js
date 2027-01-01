@@ -21,6 +21,7 @@ const configCode = fs.readFileSync(path.join(rootDir, 'config.js'), 'utf-8');
 const stageCode = fs.readFileSync(path.join(rootDir, 'office', 'manifold-stage.js'), 'utf-8');
 const stageCss = fs.readFileSync(path.join(rootDir, 'office', 'manifold-stage.css'), 'utf-8');
 const officeCss = fs.readFileSync(path.join(rootDir, 'office', 'office.css'), 'utf-8');
+const officeJs = fs.readFileSync(path.join(rootDir, 'office', 'office.js'), 'utf-8');
 const officeHtml = fs.readFileSync(path.join(rootDir, 'office', 'index.html'), 'utf-8');
 
 // 1. Strict isolation & Office markup/CSS hygiene
@@ -28,7 +29,13 @@ assert.doesNotMatch(officeHtml, /js\/theme\.js|layer-stack/, 'office/index.html 
 assert.doesNotMatch(officeHtml, /loading="eager"/, 'office/index.html should not repeat default loading="eager" attributes');
 assert.match(officeHtml, /<h1[^>]*id="main-title"[^>]*>[^<\s][^<]*<\/h1>/, 'office/index.html should pre-populate #main-title for first paint');
 assert.match(officeHtml, /<h2[^>]*id="main-subtitle"[^>]*>[^<\s][^<]*<\/h2>/, 'office/index.html should pre-populate #main-subtitle for first paint');
+assert.match(officeHtml, /id="contact-cancel"/, 'office/index.html contact modal should include a Cancel button');
+assert.match(officeHtml, /id="contact-form-copy-btn"/, 'office/index.html contact modal should offer upfront Copy email');
+assert.match(officeHtml, /id="contact-edit-btn"/, 'office/index.html contact fallback should allow returning to edit draft');
 assert.doesNotMatch(officeCss, /\.sketch-img\b/, 'office/office.css should not retain dead .sketch-img rules');
+assert.match(officeCss, /\.bio-contact-trigger\s*\{[^}]*font-weight:\s*500;[^}]*color:\s*var\(--text-title/, 'office/office.css should distinguish .bio-contact-trigger with Charcoal Ink medium typography');
+assert.match(officeCss, /\.bio-contact-trigger:focus-visible\s*\{[^}]*box-shadow:/, 'office/office.css should provide a visible focus ring on .bio-contact-trigger');
+assert.doesNotMatch(officeJs, /form\.reset\s*\(/, 'office/office.js should preserve the user draft rather than wiping it with form.reset() on submit');
 assert.doesNotMatch(stageCss, /var\(--color-accent|var\(--color-urdu|var\(--color-pop|layer-stack/, 'office/manifold-stage.css must remain strictly isolated from Kitchen theme variables');
 assert.match(stageCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, 'office/manifold-stage.css must honor prefers-reduced-motion');
 assert.match(stageCss, /html\.office-manifold-pending/, 'office/manifold-stage.css must guard against first-frame flash');

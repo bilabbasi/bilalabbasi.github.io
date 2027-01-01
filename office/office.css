@@ -30,7 +30,7 @@
 }
 
 .office-content .bio-paragraph > * + .bio-contact-line {
-    margin-top: 1.15em;
+    margin-top: 1.45em;
 }
 
 .office-content .external-links {
@@ -51,9 +51,8 @@
     color: var(--text-title);
 }
 
-/* Shared sweeping underline style for bio links and the contact trigger button */
-.office-content .bio-paragraph a,
-.bio-contact-trigger {
+/* Sweeping hairline underline for inline bio reference links */
+.office-content .bio-paragraph a {
     text-decoration: none;
     background-image:
         linear-gradient(var(--scientist-color, #3d68a8), var(--scientist-color, #3d68a8)),
@@ -65,27 +64,47 @@
     transition: color 0.22s ease, text-shadow 0.22s ease, background-size 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bio-contact-trigger {
-    background-color: transparent;
-    border: none;
-    padding: 0 0 2px 0;
-    margin: 0;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-}
-
 .office-content .bio-paragraph a:hover,
-.office-content .bio-paragraph a:focus-visible,
-.bio-contact-trigger:hover,
-.bio-contact-trigger:focus-visible {
+.office-content .bio-paragraph a:focus-visible {
     color: var(--scientist-color, #3d68a8);
     text-shadow: 0 0 0.015em currentColor;
     background-size: 100% 1px, 100% 1px;
 }
 
+/* Primary contact CTA: pure typography — Charcoal Ink step-up + firmer underline sweep */
+.bio-contact-trigger {
+    display: inline-flex;
+    align-items: center;
+    background-color: transparent;
+    background-image:
+        linear-gradient(var(--scientist-color, #3d68a8), var(--scientist-color, #3d68a8)),
+        linear-gradient(rgba(24, 24, 27, 0.42), rgba(24, 24, 27, 0.42));
+    background-size: 0% 1px, 100% 1px;
+    background-position: 0 100%, 0 100%;
+    background-repeat: no-repeat;
+    border: none;
+    border-radius: 2px;
+    padding: 0 0 3px 0;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.98rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-title, #18181b);
+    cursor: pointer;
+    transition: color 0.22s ease, background-size 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bio-contact-trigger:hover,
+.bio-contact-trigger:focus-visible {
+    color: var(--scientist-color, #3d68a8);
+    background-size: 100% 1px, 100% 1px;
+}
+
 .bio-contact-trigger:focus-visible {
     outline: none;
+    box-shadow: 0 0 0 2px var(--bg-main, #ffffff), 0 0 0 3.5px var(--scientist-color, #3d68a8);
 }
 
 /* --- Contact Message Modal --- */
@@ -214,8 +233,18 @@
 
 .contact-actions {
     display: flex;
-    justify-content: flex-end;
-    margin-top: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.contact-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
 }
 
 .contact-submit,
@@ -482,6 +511,11 @@
 
     .office-sketch {
         max-width: 460px;
+    }
+
+    .bio-contact-trigger {
+        padding: 10px 0;
+        background-position: 0 calc(100% - 8px), 0 calc(100% - 8px);
     }
 
     .external-link {
