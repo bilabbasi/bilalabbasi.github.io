@@ -120,7 +120,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // 5. Contact modal with XOR-obfuscated mailto delivery + fallback actions
     const modal = document.getElementById("contact-modal");
     const closeBtn = document.getElementById("contact-close");
+    const cancelBtn = document.getElementById("contact-cancel");
     const form = document.getElementById("contact-form");
+    const formCopyBtn = document.getElementById("contact-form-copy-btn");
     const nameInput = document.getElementById("contact-name");
     const subjectInput = document.getElementById("contact-subject");
     const messageInput = document.getElementById("contact-message");
@@ -128,11 +130,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const mailtoLink = document.getElementById("contact-mailto-link");
     const gmailLink = document.getElementById("contact-gmail-link");
     const copyBtn = document.getElementById("contact-copy-btn");
+    const editDraftBtn = document.getElementById("contact-edit-btn");
 
     function decodeContactEmail() {
         const cfg = OFFICE_CONFIG.contact;
         if (!cfg || !Array.isArray(cfg.codes)) return "";
         return cfg.codes.map(c => String.fromCharCode(c ^ cfg.key)).join("");
+    }
+
+    async function copyEmailFromButton(btn) {
+        if (!btn) return;
+        const recipient = decodeContactEmail();
+        if (!recipient) return;
+        try {
+            await navigator.clipboard.writeText(recipient);
+            btn.textContent = "Copied!";
+        } catch {
+            btn.textContent = recipient;
+        }
     }
 
     function getModalFocusables() {
@@ -145,6 +160,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!modal) return;
         if (fallbackBox) fallbackBox.hidden = true;
         if (form) form.hidden = false;
+        if (formCopyBtn) formCopyBtn.textContent = "Copy email";
+        if (copyBtn) copyBtn.textContent = "Copy email";
         modal.classList.add("is-open");
         modal.setAttribute("aria-hidden", "false");
         const firstField = nameInput || messageInput;
@@ -168,6 +185,16 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
         if (closeBtn) closeBtn.addEventListener("click", closeModal);
+        if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+        if (formCopyBtn) formCopyBtn.addEventListener("click", () => copyEmailFromButton(formCopyBtn));
+        if (copyBtn) copyBtn.addEventListener("click", () => copyEmailFromButton(copyBtn));
+        if (editDraftBtn) {
+            editDraftBtn.addEventListener("click", () => {
+                if (fallbackBox) fallbackBox.hidden = true;
+                if (form) form.hidden = false;
+                if (messageInput) messageInput.focus();
+            });
+        }
         modal.addEventListener("click", (e) => {
             if (e.target === modal) closeModal();
         });
@@ -219,20 +246,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (mailtoLink) mailtoLink.href = mailtoUrl;
             if (gmailLink) gmailLink.href = gmailUrl;
-            if (copyBtn) {
-                copyBtn.textContent = "Copy email";
-                copyBtn.onclick = async () => {
-                    try {
-                        await navigator.clipboard.writeText(recipient);
-                        copyBtn.textContent = "Copied!";
-                    } catch {
-                        copyBtn.textContent = recipient;
-                    }
-                };
-            }
+            if (copyBtn) copyBtn.textContent = "Copy email";
             form.hidden = true;
             if (fallbackBox) fallbackBox.hidden = false;
-            form.reset();
             const nextFocus = gmailLink || mailtoLink || copyBtn || closeBtn;
             if (nextFocus) nextFocus.focus();
         });
